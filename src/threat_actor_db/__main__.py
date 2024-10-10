@@ -5,6 +5,7 @@ Description: Main Program that loads env vars and launches database
 @author Derek Garcia
 """
 import argparse
+
 import yaml
 
 from db.ThreatActorDatabase import ThreatActorDatabase
