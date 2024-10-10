@@ -6,8 +6,8 @@ Description: Sqlite database interface for handling threat actor data
 """
 import os
 from contextlib import contextmanager
-from sqlite3 import Connection, Cursor, connect
-from typing import List
+from sqlite3 import Connection, Cursor, connect, IntegrityError
+from typing import List, Set
 
 DEFAULT_DB_PATH = "data/db/threat_actor.db"
 DEFAULT_DDL_PATH = "data/ddl"
@@ -88,6 +88,8 @@ class ThreatActorDatabase:
                 try:
                     cur.execute("INSERT INTO threat_actor (name) VALUES (?);", (threat_actor.lower(),))
                     conn.commit()
+                except IntegrityError as ie:
+                    print(ie)  # todo handle
                 finally:
                     conn.commit()
                     return self._get_threat_actor_id(threat_actor)
@@ -104,6 +106,8 @@ class ThreatActorDatabase:
                 try:
                     cur.execute("INSERT INTO cve (cve_id) VALUES (?);", (cve_id.upper(),))
                     conn.commit()
+                except IntegrityError as ie:
+                    print(ie)  # todo handle
                 finally:
                     conn.commit()
                     return cve_id.upper()
@@ -120,6 +124,8 @@ class ThreatActorDatabase:
                 try:
                     cur.execute("INSERT INTO cwe (cwe_id) VALUES (?);", (cwe_id.upper(),))
                     conn.commit()
+                except IntegrityError as ie:
+                    print(ie)  # todo handle
                 finally:
                     conn.commit()
                     return cwe_id.upper()
@@ -134,7 +140,18 @@ class ThreatActorDatabase:
         """
         actor_id = self._insert_threat_actor(threat_actor)
         self._insert_cve(cve_id)
-        self._attach_threat_actor_cve(actor_id, cve_id, source)
+        self._attribute_cve_to_threat_actor(actor_id, cve_id, source)
+
+    def add_cwe(self, cve_id: str, cwe_id: str) -> None:
+        """
+        Attribute CWE to a CVE. Will add the CVE and CWE to database if it doesn't exist
+
+        :param cve_id: CVE to attribute to the cwe to
+        :param cwe_id: CWE to add
+        """
+        self._insert_cve(cve_id)
+        self._insert_cwe(cwe_id)
+        self._attribute_cwe_to_cve(cwe_id, cve_id)
 
     # READ
     def _get_threat_actor_id(self, threat_actor: str) -> int:
@@ -173,23 +190,32 @@ class ThreatActorDatabase:
                 finally:
                     conn.commit()
 
-    # UPDATE
-    def _attach_technical_impact(self, cwe_id: str, impact_id: int) -> None:
+    def get_associated_cwes(self, threat_actor: str) -> List[str]:
         """
-        Add technical impact associated with the cwe
+        Get all the associated CWEs associated with a threat actor
 
-        :param cwe_id: CWE ID
-        :param impact_id: ID of the technical impact
+        :param threat_actor: Name of threat actor
+        :return: list of CWEs associated to the threat actor
         """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 try:
-                    cur.execute("INSERT INTO cwe__technical_impact VALUES (?, ?);", (cwe_id.upper(), impact_id))
-                    conn.commit()
+                    cve_ids = self.get_associated_cves(threat_actor)
+                    cwe_ids: Set[str] = set()
+                    for cve_id in cve_ids:
+                        # Join cve and cwe table via join table
+                        cur.execute("SELECT cw.cwe_id FROM cwe cw "
+                                    "JOIN cve_cwe cc ON cw.cwe_id = cc.cwe_id "
+                                    "JOIN cve cv ON cv.cve_id = cc.cve_id "
+                                    "WHERE cv.cve_id = (?);", (cve_id,))
+                        cwe_ids.update({entry[0] for entry in cur.fetchall()})  # flatten list of tuples
+                    return list(cwe_ids)
                 finally:
                     conn.commit()
 
-    def _attach_threat_actor_cve(self, actor_id: int, cve_id: str, source: str) -> None:
+    # UPDATE
+
+    def _attribute_cve_to_threat_actor(self, actor_id: int, cve_id: str, source: str) -> None:
         """
         Add a CVE associated with a threat actor
 
@@ -202,5 +228,41 @@ class ThreatActorDatabase:
                 try:
                     cur.execute("INSERT INTO threat_actor__cve VALUES (?, ?, ?);", (actor_id, cve_id.upper(), source))
                     conn.commit()
+                except IntegrityError as ie:
+                    print(ie)  # todo handle
+                finally:
+                    conn.commit()
+
+    def _attribute_cwe_to_cve(self, cwe_id: str, cve_id: str):
+        """
+        Add a CWE to a CVE
+
+        :param cwe_id: CWE to add
+        :param cve_id: CVE to attribute to the CWE to
+        """
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                try:
+                    cur.execute("INSERT INTO cve_cwe VALUES (?, ?);", (cve_id.upper(), cwe_id.upper()))
+                    conn.commit()
+                except IntegrityError as ie:
+                    print(ie)  # todo handle
+                finally:
+                    conn.commit()
+
+    def _attribute_technical_impact_to_cwe(self, cwe_id: str, impact_id: int) -> None:
+        """
+        Add technical impact associated with the cwe
+
+        :param cwe_id: CWE ID
+        :param impact_id: ID of the technical impact
+        """
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                try:
+                    cur.execute("INSERT INTO cwe__technical_impact VALUES (?, ?);", (cwe_id.upper(), impact_id))
+                    conn.commit()
+                except IntegrityError as ie:
+                    print(ie)  # todo handle
                 finally:
                     conn.commit()
