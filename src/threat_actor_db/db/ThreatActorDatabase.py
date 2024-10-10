@@ -265,7 +265,7 @@ class ThreatActorDatabase:
                 finally:
                     conn.commit()
 
-    def _attribute_technical_impact_to_cwe(self, cwe_id: str, impact_id: int) -> None:
+    def attribute_technical_impact_to_cwe(self, cwe_id: str, impact_id: int) -> None:
         """
         Add technical impact associated with the cwe
 

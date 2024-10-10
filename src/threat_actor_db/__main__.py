@@ -39,6 +39,24 @@ def _upload_threat_actors(threat_actor_file: str, search_for_cwes: bool) -> None
                 threat_actor_db.add_cwe(cve_id, cwe_id)
 
 
+def _upload_technical_impact(technical_impacts_file: str) -> None:
+    """
+    Parse technical impact data from yaml file and upload to db
+
+    :param technical_impacts_file: Path to technical impact
+    """
+    threat_actor_db = ThreatActorDatabase()
+
+    # Load the YAML file
+    with open(technical_impacts_file, 'r') as file:
+        data = yaml.safe_load(file)
+
+    # upload technical impact for cwe
+    for cwe in data['technical_impact']:
+        for impact_id in cwe['cwe']['technical_impact']:
+            threat_actor_db.attribute_technical_impact_to_cwe(cwe['cwe']['id'], impact_id)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Database of threat actors and associated CVEs and CWEs')
 
@@ -47,6 +65,11 @@ if __name__ == '__main__':
         description='Update database with threat actors')
     threat_actor.add_argument("-t", "--threat_actors",
                               help="Path to file with threat actor details",
+                              metavar="<path>",
+                              required=True)
+
+    threat_actor.add_argument("-c", "--config_cwe",
+                              help="Add technical impact data for CWEs",
                               metavar="<path>",
                               required=True)
 
@@ -59,3 +82,5 @@ if __name__ == '__main__':
     if args.threat_actors:
         _upload_threat_actors(args.threat_actors, args.update)
 
+    if args.config_cwe:
+        _upload_technical_impact(args.config_cwe)
