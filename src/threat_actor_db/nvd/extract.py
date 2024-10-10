@@ -1,14 +1,15 @@
-import math
 import time
 from typing import List, Dict
 
-import requests
 import json
-import re
-from datetime import date, timedelta, datetime
+import time
+from datetime import timedelta, datetime
+from typing import List, Dict
+
+import requests
 
 """
-file: nvd_extract.py
+file: extract.py
 Description: pulls CVE data from NVD
 Documentation: https://nvd.nist.gov/developers/vulnerabilities
 
@@ -16,17 +17,10 @@ Documentation: https://nvd.nist.gov/developers/vulnerabilities
 """
 NVD_SLEEP = 6  # prevent rate limiting
 
-
-DEFAULT_OUT_FILE = "nvd_cves_cwes.json"
 NVD_CVE_ENDPOINT = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 
 
-#
-# NVD Methods
-#
-
-
-def nvd_sleep(last_request_time):
+def _nvd_sleep(last_request_time):
     """
     Dynamically calculate sleep time based on last request
 
@@ -43,7 +37,7 @@ def nvd_sleep(last_request_time):
     time.sleep(sleep_remaining.total_seconds())
 
 
-def query_nvd(last_request_time, cve_id: str) -> json:
+def _query_nvd(last_request_time, cve_id: str) -> json:
     """
     Query NVD using the CVE endpoint
 
@@ -56,18 +50,19 @@ def query_nvd(last_request_time, cve_id: str) -> json:
     print(f"Querying NVD | {cve_id} | Endpoint: {url}")
 
     # Sleep and request
-    nvd_sleep(last_request_time)
+    _nvd_sleep(last_request_time)
     r = requests.get(url)
     print("Complete")
 
     return r.json()
 
-def pull(cve_ids: List[str]) -> Dict[str, List[str]]:
+
+def get_cwe_ids(cve_ids: List[str]) -> Dict[str, List[str]]:
     """
-    Pull data from NVD
+    Get CWEs for the CVEs from NVD
 
     :param cve_ids: list of CVEs to get cwes for
-    :return: cve: [cwes]
+    :return: Dictionaries of CVEs and CWEs associated with them
     """
 
     # init count vars for progress
@@ -91,15 +86,15 @@ def pull(cve_ids: List[str]) -> Dict[str, List[str]]:
     for cve_id in cve_ids:
 
         # query NVD
-        cve = query_nvd(last_request_time, cve_id)['vulnerabilities'][0]['cve']   # only 1
+        cve = _query_nvd(last_request_time, cve_id)['vulnerabilities'][0]['cve']  # only 1
         last_request_time = datetime.now()
-        cwes = {}
+        cwe_ids = set()
         # add cwe data, skipp dup
         for cwe in cve['weaknesses']:
-            cwes.add(cwe['description'][0]['value'])
+            cwe_ids.update(cwe['description'][0]['value'])
 
         # convert to list
-        nvd_data[cve_id] = list(cwes)
+        nvd_data[cve_id] = list(cwe_ids)
         count += 1
         if progress != 100 * round(count / total_requests, 1):
             print(f'\rProgress: {100 * round(count / total_requests, 1)}%')
@@ -107,37 +102,3 @@ def pull(cve_ids: List[str]) -> Dict[str, List[str]]:
         progress = 100 * round(count / total_requests, 1)
 
     return nvd_data
-
-
-if __name__ == '__main__':
-    print("[ NVD CVE and CWE Extraction ]")
-
-    # read cves
-    with open('cves_top_exploit.txt', 'r') as file:
-        cve_ids = [l.strip() for l in file.readlines()]
-
-    # get output file
-    output_file = DEFAULT_OUT_FILE
-
-    # Query NVD
-    try:
-        print("\nAccessing NVD")
-        start_time = datetime.now()
-        data = pull(cve_ids)
-        print("\nPulled data successfully.")
-        print(f"Time elapsed: {datetime.now() - start_time}\n")
-    except Exception as e:
-        print("There was an issue pulling from NVD")
-        print(f"Error: {str(e)}")
-        exit(1)
-
-    # Write to file
-    try:
-        print(f"Writing to {output_file}")
-        with open(output_file, 'w') as json_file:
-            json.dump(data, json_file, indent=4)
-            print(f"Data written to {output_file}\n")
-    except Exception as e:
-        print("There was an issue writing to file")
-        print(f"Error: {str(e)}")
-        exit(0)
