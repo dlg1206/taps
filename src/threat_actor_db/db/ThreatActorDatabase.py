@@ -7,6 +7,7 @@ Description: Sqlite database interface for handling threat actor data
 import os
 from contextlib import contextmanager
 from sqlite3 import Connection, Cursor, connect
+from typing import List
 
 DEFAULT_DB_PATH = "data/db/threat_actor.db"
 DEFAULT_DDL_PATH = "data/ddl"
@@ -75,21 +76,21 @@ class ThreatActorDatabase:
                 cur.close()
 
     # CREATE
-    def _insert_threat_actor(self, name: str) -> int:
+    def _insert_threat_actor(self, threat_actor: str) -> int:
         """
         Insert a new threat actor.
 
-        :param name: Name of thread actor
+        :param threat_actor: Name of thread actor
         :return: ID of threat actor
         """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 try:
-                    cur.execute("INSERT INTO threat_actor (name) VALUES (?);", (name.lower(),))
+                    cur.execute("INSERT INTO threat_actor (name) VALUES (?);", (threat_actor.lower(),))
                     conn.commit()
                 finally:
                     conn.commit()
-                    return self.get_threat_actor_id(name)
+                    return self._get_threat_actor_id(threat_actor)
 
     def _insert_cve(self, cve_id: str) -> str:
         """
@@ -123,31 +124,52 @@ class ThreatActorDatabase:
                     conn.commit()
                     return cwe_id.upper()
 
-    def add_threat_actor(self, name: str, cve_id: str, source: str) -> None:
+    def add_threat_actor(self, threat_actor: str, cve_id: str, source: str) -> None:
         """
         Add a new threat actor to the database. If the actor already exists, update it with the CVE and source info
 
-        :param name: Name of threat actor
+        :param threat_actor: Name of threat actor
         :param cve_id: CVE to attribute to the threat actor
         :param source: URL or source that attributes the CVE to the threat actor
         """
-        actor_id = self._insert_threat_actor(name)
+        actor_id = self._insert_threat_actor(threat_actor)
         self._insert_cve(cve_id)
         self._attach_threat_actor_cve(actor_id, cve_id, source)
 
     # READ
-    def get_threat_actor_id(self, name: str) -> int:
+    def _get_threat_actor_id(self, threat_actor: str) -> int:
         """
         Get the id of a threat actor
 
-        :param name: Name of threat actor
+        :param threat_actor: Name of threat actor
         :return: ID of the threat actor
         """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 try:
-                    actor_id = cur.execute("SELECT actor_id FROM threat_actor WHERE name == (?);", (name.lower(),))
+                    actor_id = cur.execute("SELECT actor_id FROM threat_actor WHERE name == (?);",
+                                           (threat_actor.lower(),))
                     return actor_id.fetchall()[0][0]  # unpack resulting tuple
+                finally:
+                    conn.commit()
+
+    def get_associated_cves(self, threat_actor: str) -> List[str]:
+        """
+        Get all the associated CVEs associated with a threat actor
+
+        :param threat_actor: Name of threat actor
+        :return: list of CVEs associated to the threat actor
+        """
+        actor_id = self._get_threat_actor_id(threat_actor)
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                try:
+                    # Join threat actor and cve table via join table
+                    cur.execute("SELECT c.cve_id FROM cve c "
+                                "JOIN threat_actor__cve tc ON c.cve_id = tc.cve_id "
+                                "JOIN threat_actor t ON tc.actor_id = t.actor_id "
+                                "WHERE t.actor_id = (?);", (actor_id,))
+                    return [entry[0] for entry in cur.fetchall()]  # flatten list of tuples
                 finally:
                     conn.commit()
 
