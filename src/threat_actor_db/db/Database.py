@@ -6,7 +6,7 @@ Description: Sqlite database interface for handling threat actor data
 """
 import os
 from contextlib import contextmanager
-from sqlite3 import Connection, Cursor, OperationalError, connect
+from sqlite3 import Connection, Cursor, OperationalError, connect, IntegrityError
 
 DEFAULT_DB_PATH = "data/db/threat_actor.db"
 DEFAULT_DDL_PATH = "data/ddl"
@@ -66,3 +66,39 @@ class Database:
         finally:
             if cur:
                 cur.close()
+
+
+    # CREATE
+    def _insert_threat_actor(self, name: str) -> int:
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                try:
+                    cur.execute("INSERT INTO threat_actor (name) VALUES (?);", (name.lower(),))
+                    conn.commit()
+                except IntegrityError as ie:
+                    # actor already exists
+                    print(ie)  # todo - adv error handling
+                finally:
+                    conn.commit()
+                    return self.get_threat_actor_id(name)
+
+    # READ
+    def get_threat_actor_id(self, name: str) -> int:
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                try:
+                    actor_id = cur.execute("SELECT actor_id FROM threat_actor WHERE name == (?);", (name.lower(),))
+                    return actor_id.fetchall()[0][0]
+                finally:
+                    conn.commit()
+
+    # get tid
+    # add threat actor and cve
+    # -add ta
+    # -add cve
+    # -add cwe
+
+    # add cve, cwe
+    # add cve
+
+    # get threat actor and CWE
