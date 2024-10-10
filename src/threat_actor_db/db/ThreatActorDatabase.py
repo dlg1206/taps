@@ -170,6 +170,18 @@ class ThreatActorDatabase:
                 finally:
                     conn.commit()
 
+    def get_all_cves(self) -> List[str]:
+        """
+        Get all CVEs in the database
+        """
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                try:
+                    cur.execute("SELECT cve_id FROM cve;")
+                    return [entry[0] for entry in cur.fetchall()]  # flatten list of tuples
+                finally:
+                    conn.commit()
+
     def get_associated_cves(self, threat_actor: str) -> List[str]:
         """
         Get all the associated CVEs associated with a threat actor

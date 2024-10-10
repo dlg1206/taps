@@ -8,13 +8,15 @@ import argparse
 import yaml
 
 from db.ThreatActorDatabase import ThreatActorDatabase
+from nvd.cwe_search import get_cwe_ids
 
 
-def _upload_threat_actors(threat_actor_file: str) -> None:
+def _upload_threat_actors(threat_actor_file: str, search_for_cwes: bool) -> None:
     """
     Parse threat actor data from yaml file and upload to db
 
     :param threat_actor_file: File to parse
+    :param search_for_cwes: Boolean to search for CWEs in the NVD if true
     """
     threat_actor_db = ThreatActorDatabase()
 
@@ -27,6 +29,15 @@ def _upload_threat_actors(threat_actor_file: str) -> None:
         for cve in actor['cves']:
             threat_actor_db.add_threat_actor(actor['name'], cve['id'], cve['source'])
 
+    # Search NVD for cves
+    if search_for_cwes:
+        cve_ids = threat_actor_db.get_all_cves()
+        results = get_cwe_ids(cve_ids)
+        # update db
+        for cve_id, cwe_ids in results.items():
+            for cwe_id in cwe_ids:
+                threat_actor_db.add_cwe(cve_id, cwe_id)
+
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Database of threat actors and associated CVEs and CWEs')
@@ -38,7 +49,13 @@ if __name__ == '__main__':
                               help="Path to file with threat actor details",
                               metavar="<path>",
                               required=True)
+
+    threat_actor.add_argument("-u", "--update",
+                              help="Query NVD database to search for CWEs",
+                              action="store_true",
+                              default=False)
     args = parser.parse_args()
 
     if args.threat_actors:
-        _upload_threat_actors(args.threat_actors)
+        _upload_threat_actors(args.threat_actors, args.update)
+

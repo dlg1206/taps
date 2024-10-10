@@ -6,7 +6,7 @@ from typing import List, Dict
 import requests
 
 """
-file: extract.py
+file: cwe_search.py
 Description: pulls CVE data from NVD
 Documentation: https://nvd.nist.gov/developers/vulnerabilities
 
@@ -88,7 +88,7 @@ def get_cwe_ids(cve_ids: List[str]) -> Dict[str, List[str]]:
         cwe_ids = set()
         # add cwe data, skipp dup
         for cwe in cve['weaknesses']:
-            cwe_ids.update(cwe['description'][0]['value'])
+            cwe_ids.add(cwe['description'][0]['value'])
 
         # convert to list
         nvd_data[cve_id] = list(cwe_ids)
