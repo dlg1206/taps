@@ -4,7 +4,6 @@ CREATE TABLE IF NOT EXISTS kev_ranking
     ranking INT PRIMARY KEY,
     year INT,
     cwe_id int unique references cwe(cwe_id)
-
 );
 -- From https://cwe.mitre.org/top25/archive/2023/2023_kev_list.html
 INSERT INTO kev_ranking VALUES (1, 2023, 416);

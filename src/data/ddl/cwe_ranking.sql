@@ -1,33 +1,33 @@
 -- Create cwe_ranking table
 CREATE TABLE IF NOT EXISTS cwe_ranking
 (
-    cwe INT PRIMARY KEY,
+    ranking INT PRIMARY KEY,
     year INT,
-    ranking INT
+    cwe_id int unique references cwe(cwe_id)
 );
 -- From https://cwe.mitre.org/top25/archive/2023/2023_top25_list.html#top25list
-INSERT INTO cwe_ranking VALUES (787, 2023, 1);
-INSERT INTO cwe_ranking VALUES (79, 2023, 2);
-INSERT INTO cwe_ranking VALUES (89, 2023, 3);
-INSERT INTO cwe_ranking VALUES (416, 2023, 4);
-INSERT INTO cwe_ranking VALUES (78, 2023, 5);
-INSERT INTO cwe_ranking VALUES (20, 2023, 6);
-INSERT INTO cwe_ranking VALUES (125, 2023, 7);
-INSERT INTO cwe_ranking VALUES (22, 2023, 8);
-INSERT INTO cwe_ranking VALUES (352, 2023, 9);
-INSERT INTO cwe_ranking VALUES (434, 2023, 10);
-INSERT INTO cwe_ranking VALUES (862, 2023, 11);
-INSERT INTO cwe_ranking VALUES (476, 2023, 12);
-INSERT INTO cwe_ranking VALUES (287, 2023, 13);
-INSERT INTO cwe_ranking VALUES (190, 2023, 14);
-INSERT INTO cwe_ranking VALUES (502, 2023, 15);
-INSERT INTO cwe_ranking VALUES (77, 2023, 16);
-INSERT INTO cwe_ranking VALUES (119, 2023, 17);
-INSERT INTO cwe_ranking VALUES (798, 2023, 18);
-INSERT INTO cwe_ranking VALUES (918, 2023, 19);
-INSERT INTO cwe_ranking VALUES (306, 2023, 20);
-INSERT INTO cwe_ranking VALUES (362, 2023, 21);
-INSERT INTO cwe_ranking VALUES (269, 2023, 22);
-INSERT INTO cwe_ranking VALUES (94, 2023, 23);
-INSERT INTO cwe_ranking VALUES (863, 2023, 24);
-INSERT INTO cwe_ranking VALUES (276, 2023, 25);
+INSERT INTO cwe_ranking VALUES (1, 2023, 787);
+INSERT INTO cwe_ranking VALUES (2, 2023, 79);
+INSERT INTO cwe_ranking VALUES (3, 2023, 89);
+INSERT INTO cwe_ranking VALUES (4, 2023, 416);
+INSERT INTO cwe_ranking VALUES (5, 2023, 78);
+INSERT INTO cwe_ranking VALUES (6, 2023, 20);
+INSERT INTO cwe_ranking VALUES (7, 2023, 125);
+INSERT INTO cwe_ranking VALUES (8, 2023, 22);
+INSERT INTO cwe_ranking VALUES (9, 2023, 352);
+INSERT INTO cwe_ranking VALUES (10, 2023, 434);
+INSERT INTO cwe_ranking VALUES (11, 2023, 862);
+INSERT INTO cwe_ranking VALUES (12, 2023, 476);
+INSERT INTO cwe_ranking VALUES (13, 2023, 287);
+INSERT INTO cwe_ranking VALUES (14, 2023, 190);
+INSERT INTO cwe_ranking VALUES (15, 2023, 502);
+INSERT INTO cwe_ranking VALUES (16, 2023, 77);
+INSERT INTO cwe_ranking VALUES (17, 2023, 119);
+INSERT INTO cwe_ranking VALUES (18, 2023, 798);
+INSERT INTO cwe_ranking VALUES (19, 2023, 918);
+INSERT INTO cwe_ranking VALUES (20, 2023, 306);
+INSERT INTO cwe_ranking VALUES (21, 2023, 362);
+INSERT INTO cwe_ranking VALUES (22, 2023, 269);
+INSERT INTO cwe_ranking VALUES (23, 2023, 94);
+INSERT INTO cwe_ranking VALUES (24, 2023, 863);
+INSERT INTO cwe_ranking VALUES (25, 2023, 276);
