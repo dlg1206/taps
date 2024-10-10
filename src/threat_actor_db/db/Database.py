@@ -121,6 +121,15 @@ class Database:
                 finally:
                     conn.commit()
 
+    def _attach_threat_actor_cve(self, actor_id: int, cve_id: str, source: str) -> None:
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                try:
+                    cur.execute("INSERT INTO threat_actor__cve VALUES (?, ?, ?);", (actor_id, cve_id.upper(), source))
+                    conn.commit()
+                finally:
+                    conn.commit()
+
     # add threat actor and cve
     # -add ta
     # -add cve
