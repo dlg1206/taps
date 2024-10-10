@@ -95,6 +95,19 @@ class Database:
                     conn.commit()
                     return cve_id.upper()
 
+    def _insert_cwe(self, cwe_id: str) -> str:
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                try:
+                    cur.execute("INSERT INTO cwe (cwe_id) VALUES (?);", (cwe_id.upper(),))
+                    conn.commit()
+                except IntegrityError as ie:
+                    # cwe already exists
+                    print(ie)  # todo - adv error handling
+                finally:
+                    conn.commit()
+                    return cwe_id.upper()
+
     # READ
     def get_threat_actor_id(self, name: str) -> int:
         with self._open_connection() as conn:
