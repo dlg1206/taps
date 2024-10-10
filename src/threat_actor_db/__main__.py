@@ -29,9 +29,9 @@ def _upload_threat_actors(threat_actor_file: str, search_for_cwes: bool) -> None
         for cve in actor['cves']:
             threat_actor_db.add_threat_actor(actor['name'], cve['id'], cve['source'])
 
-    # Search NVD for cves
-    if search_for_cwes:
-        cve_ids = threat_actor_db.get_all_cves()
+    # Search NVD for cves if cves to update
+    cve_ids = threat_actor_db.get_all_unprocessed_cves()
+    if search_for_cwes and len(cve_ids) > 0:
         results = get_cwe_ids(cve_ids)
         # update db
         for cve_id, cwe_ids in results.items():

@@ -170,14 +170,14 @@ class ThreatActorDatabase:
                 finally:
                     conn.commit()
 
-    def get_all_cves(self) -> List[str]:
+    def get_all_unprocessed_cves(self) -> List[str]:
         """
         Get all CVEs in the database
         """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 try:
-                    cur.execute("SELECT cve_id FROM cve;")
+                    cur.execute("SELECT cve_id FROM cve WHERE searched_nvd = 0;")
                     return [entry[0] for entry in cur.fetchall()]  # flatten list of tuples
                 finally:
                     conn.commit()
@@ -256,6 +256,9 @@ class ThreatActorDatabase:
             with self._get_cursor(conn) as cur:
                 try:
                     cur.execute("INSERT INTO cve_cwe VALUES (?, ?);", (cve_id.upper(), cwe_id.upper()))
+                    conn.commit()
+                    # todo - don't assume update from nvd
+                    cur.execute("UPDATE cve SET searched_nvd = 1 WHERE cve_id = (?);", (cve_id.upper(),))
                     conn.commit()
                 except IntegrityError as ie:
                     print(ie)  # todo handle
