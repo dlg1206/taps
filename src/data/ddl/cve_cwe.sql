@@ -1,4 +1,4 @@
--- Create cve_cwe table
+-- Create cve cwe join table
 CREATE TABLE IF NOT EXISTS cve_cwe
 (
     cve_id CHAR(30),
