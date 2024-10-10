@@ -1,18 +1,22 @@
 """
-File: Database.py
+File: ThreatActorDatabase.py
 Description: Sqlite database interface for handling threat actor data
 
 @author Derek Garcia
 """
 import os
 from contextlib import contextmanager
-from sqlite3 import Connection, Cursor, OperationalError, connect, IntegrityError
+from sqlite3 import Connection, Cursor, connect
 
 DEFAULT_DB_PATH = "data/db/threat_actor.db"
 DEFAULT_DDL_PATH = "data/ddl"
 
 
-class Database:
+class ThreatActorDatabase:
+    """
+    Database for threat actor details
+    """
+
     def __init__(self, db_location: str = DEFAULT_DB_PATH):
         """
         Create new SQLite instance if it does not exist
@@ -72,6 +76,12 @@ class Database:
 
     # CREATE
     def _insert_threat_actor(self, name: str) -> int:
+        """
+        Insert a new threat actor.
+
+        :param name: Name of thread actor
+        :return: ID of threat actor
+        """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 try:
@@ -82,6 +92,12 @@ class Database:
                     return self.get_threat_actor_id(name)
 
     def _insert_cve(self, cve_id: str) -> str:
+        """
+        Insert new CVE
+
+        :param cve_id: CVE to add
+        :return: CVE id
+        """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 try:
@@ -92,6 +108,12 @@ class Database:
                     return cve_id.upper()
 
     def _insert_cwe(self, cwe_id: str) -> str:
+        """
+        Insert new CWE
+
+        :param cwe_id: CWE to add
+        :return: CWE id
+        """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 try:
@@ -101,23 +123,42 @@ class Database:
                     conn.commit()
                     return cwe_id.upper()
 
-    def add_threat_actor(self, name:str, cve_id: str, source: str):
+    def add_threat_actor(self, name: str, cve_id: str, source: str) -> None:
+        """
+        Add a new threat actor to the database. If the actor already exists, update it with the CVE and source info
+
+        :param name: Name of threat actor
+        :param cve_id: CVE to attribute to the threat actor
+        :param source: URL or source that attributes the CVE to the threat actor
+        """
         actor_id = self._insert_threat_actor(name)
         self._insert_cve(cve_id)
         self._attach_threat_actor_cve(actor_id, cve_id, source)
 
     # READ
     def get_threat_actor_id(self, name: str) -> int:
+        """
+        Get the id of a threat actor
+
+        :param name: Name of threat actor
+        :return: ID of the threat actor
+        """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 try:
                     actor_id = cur.execute("SELECT actor_id FROM threat_actor WHERE name == (?);", (name.lower(),))
-                    return actor_id.fetchall()[0][0]
+                    return actor_id.fetchall()[0][0]  # unpack resulting tuple
                 finally:
                     conn.commit()
 
     # UPDATE
     def _attach_technical_impact(self, cwe_id: str, impact_id: int) -> None:
+        """
+        Add technical impact associated with the cwe
+
+        :param cwe_id: CWE ID
+        :param impact_id: ID of the technical impact
+        """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 try:
@@ -127,6 +168,13 @@ class Database:
                     conn.commit()
 
     def _attach_threat_actor_cve(self, actor_id: int, cve_id: str, source: str) -> None:
+        """
+        Add a CVE associated with a threat actor
+
+        :param actor_id: Threat actor ID
+        :param cve_id: CVE to attribute to the threat actor
+        :param source: URL or source that attributes the CVE to the threat actor
+        """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 try:
