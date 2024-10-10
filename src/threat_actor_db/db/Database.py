@@ -20,14 +20,14 @@ class Database:
         :param db_location: Location of the sqlite database
         """
         # use defaults if empty or none
-        self.db_location = DEFAULT_DB_PATH if db_location is None or not db_location else db_location
-        self.ddl_location = DEFAULT_DDL_PATH
+        self._db_location = DEFAULT_DB_PATH if db_location is None or not db_location else db_location
+        self._ddl_location = DEFAULT_DDL_PATH
 
         # build db
-        with self.open_connection() as conn:
-            with self.get_cursor(conn) as cur:
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
 
-                for file in os.scandir(self.ddl_location):
+                for file in os.scandir(self._ddl_location):
                     # skip any non sql files
                     if not (file.is_file() and file.name.endswith(".sql")):
                         continue
@@ -36,7 +36,7 @@ class Database:
                         cur.executescript(sql_file.read())
 
     @contextmanager
-    def open_connection(self) -> Connection:
+    def _open_connection(self) -> Connection:
         """
         Open a connection that can be closed on exit
 
@@ -44,7 +44,7 @@ class Database:
         """
         conn = None
         try:
-            conn = connect(self.db_location)
+            conn = connect(self._db_location)
             yield conn
         finally:
             if conn:
@@ -52,7 +52,7 @@ class Database:
                 conn.close()
 
     @contextmanager
-    def get_cursor(self, connection: Connection) -> Cursor:
+    def _get_cursor(self, connection: Connection) -> Cursor:
         """
         Open a cursor that can be closed on exit
 
