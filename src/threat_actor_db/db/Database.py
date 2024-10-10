@@ -101,6 +101,11 @@ class Database:
                     conn.commit()
                     return cwe_id.upper()
 
+    def add_threat_actor(self, name:str, cve_id: str, source: str):
+        actor_id = self._insert_threat_actor(name)
+        self._insert_cve(cve_id)
+        self._attach_threat_actor_cve(actor_id, cve_id, source)
+
     # READ
     def get_threat_actor_id(self, name: str) -> int:
         with self._open_connection() as conn:
@@ -129,13 +134,3 @@ class Database:
                     conn.commit()
                 finally:
                     conn.commit()
-
-    # add threat actor and cve
-    # -add ta
-    # -add cve
-    # -add cwe
-
-    # add cve, cwe
-    # add cve
-
-    # get threat actor and CWE
