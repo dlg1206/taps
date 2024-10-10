@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS kev_ranking
 (
     ranking INT PRIMARY KEY,
     year INT,
-    cwe_id int references cwe(cwe_id)
+    cwe_id int
 );
 -- From https://cwe.mitre.org/top25/archive/2023/2023_kev_list.html
 INSERT OR IGNORE INTO kev_ranking VALUES (1, 2023, 'CWE-416'),

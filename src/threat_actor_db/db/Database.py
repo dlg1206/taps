@@ -26,6 +26,8 @@ class Database:
         # build db
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
+                # Enable foreign key constraints
+                cur.execute("PRAGMA foreign_keys = ON;")
 
                 for file in os.scandir(self._ddl_location):
                     # skip any non sql files
@@ -62,11 +64,11 @@ class Database:
         cur = None
         try:
             cur = connection.cursor()
+            cur.execute("PRAGMA foreign_keys = ON;")  # enforce foreign keys
             yield cur
         finally:
             if cur:
                 cur.close()
-
 
     # CREATE
     def _insert_threat_actor(self, name: str) -> int:
@@ -75,9 +77,6 @@ class Database:
                 try:
                     cur.execute("INSERT INTO threat_actor (name) VALUES (?);", (name.lower(),))
                     conn.commit()
-                except IntegrityError as ie:
-                    # actor already exists
-                    print(ie)  # todo - adv error handling
                 finally:
                     conn.commit()
                     return self.get_threat_actor_id(name)
@@ -88,9 +87,6 @@ class Database:
                 try:
                     cur.execute("INSERT INTO cve (cve_id) VALUES (?);", (cve_id.upper(),))
                     conn.commit()
-                except IntegrityError as ie:
-                    # cve already exists
-                    print(ie)  # todo - adv error handling
                 finally:
                     conn.commit()
                     return cve_id.upper()
@@ -101,9 +97,6 @@ class Database:
                 try:
                     cur.execute("INSERT INTO cwe (cwe_id) VALUES (?);", (cwe_id.upper(),))
                     conn.commit()
-                except IntegrityError as ie:
-                    # cwe already exists
-                    print(ie)  # todo - adv error handling
                 finally:
                     conn.commit()
                     return cwe_id.upper()
@@ -118,7 +111,15 @@ class Database:
                 finally:
                     conn.commit()
 
-
+    # UPDATE
+    def _attach_technical_impact(self, cwe_id: str, impact_id: int) -> None:
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                try:
+                    cur.execute("INSERT INTO cwe__technical_impact VALUES (?, ?);", (cwe_id.upper(), impact_id))
+                    conn.commit()
+                finally:
+                    conn.commit()
 
     # add threat actor and cve
     # -add ta
