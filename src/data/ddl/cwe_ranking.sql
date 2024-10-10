@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS cwe_ranking
 (
     ranking INT PRIMARY KEY,
     year INT,
-    cwe_id int unique references cwe(cwe_id)
+    cwe_id int references cwe(cwe_id)
 );
 -- From https://cwe.mitre.org/top25/archive/2023/2023_top25_list.html#top25list
 INSERT INTO cwe_ranking VALUES (1, 2023, 787);
