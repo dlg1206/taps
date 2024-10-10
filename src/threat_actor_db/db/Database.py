@@ -82,6 +82,19 @@ class Database:
                     conn.commit()
                     return self.get_threat_actor_id(name)
 
+    def _insert_cve(self, cve_id: str) -> str:
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                try:
+                    cur.execute("INSERT INTO cve (cve_id) VALUES (?);", (cve_id.upper(),))
+                    conn.commit()
+                except IntegrityError as ie:
+                    # cve already exists
+                    print(ie)  # todo - adv error handling
+                finally:
+                    conn.commit()
+                    return cve_id.upper()
+
     # READ
     def get_threat_actor_id(self, name: str) -> int:
         with self._open_connection() as conn:
@@ -92,7 +105,8 @@ class Database:
                 finally:
                     conn.commit()
 
-    # get tid
+
+
     # add threat actor and cve
     # -add ta
     # -add cve
