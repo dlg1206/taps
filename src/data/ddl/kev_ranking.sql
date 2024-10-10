@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS kev_ranking
     cwe_id int references cwe(cwe_id)
 );
 -- From https://cwe.mitre.org/top25/archive/2023/2023_kev_list.html
-INSERT INTO kev_ranking VALUES (1, 2023, 'CWE-416'),
+INSERT OR IGNORE INTO kev_ranking VALUES (1, 2023, 'CWE-416'),
                                (2, 2023, 'CWE-122'),
                                (3, 2023, 'CWE-787'),
                                (4, 2023, 'CWE-20'),

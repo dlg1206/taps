@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS technical_impact
     technical_impact TEXT
 );
 
-INSERT INTO technical_impact VALUES (1, 'Modify Memory'),
+INSERT OR IGNORE INTO technical_impact VALUES (1, 'Modify Memory'),
                                     (2, 'Execute Unauthorized Command or Code'),
                                     (3, 'Modify Files or Directory'),
                                     (4, 'Bypass Protection Mechanisms'),
