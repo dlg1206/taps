@@ -1,5 +1,5 @@
 """
-File: ThreatActorDatabase.py
+File: threat_actor_database.py
 Description: Sqlite database interface for handling threat actor data
 
 @author Derek Garcia
@@ -14,6 +14,9 @@ DDL_PATH = f"{os.path.dirname(__file__)}/ddl"  # path to ddb to make db
 
 
 class Table(Enum):
+    """
+    Util enum that maps to SQLite tables
+    """
     CAMPAIGN = "campaign"
     COUNTRY = "country"
     THREAT_GROUP = "threat_group"
@@ -23,6 +26,9 @@ class Table(Enum):
 
 
 class JoinTable(Enum):
+    """
+    Util enum that maps to SQLite join tables
+    """
     CWE__TECHNICAL_IMPACT = "cwe__technical_impact"
     CAMPAIGN__COUNTRY = "campaign__country"
     CAMPAIGN__THREAT_ACTOR = "campaign__threat_actor"
