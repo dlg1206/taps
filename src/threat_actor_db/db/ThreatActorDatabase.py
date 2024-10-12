@@ -17,7 +17,7 @@ class ThreatActorDatabase:
     Database for threat actor details
     """
 
-    def __init__(self, db_location: str, force_rebuild: bool = False):
+    def __init__(self, db_location: str, ddl_location: str = DDL_PATH, force_rebuild: bool = False):
         """
         Open interface to SQL db. If it doesn't exist, create new database
 
@@ -35,13 +35,15 @@ class ThreatActorDatabase:
         # build db
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
-                for file in os.scandir(DDL_PATH):
-                    # skip any non sql files
-                    if not (file.is_file() and file.name.endswith(".sql")):
-                        continue
-                    # Execute sql file
-                    with open(file, 'r') as sql_file:
-                        cur.executescript(sql_file.read())
+                # recursive parse ddl directory
+                for root, dirs, files in os.walk(ddl_location):
+                    for file in files:
+                        # skip any non sql files
+                        if not (file.endswith(".sql")):
+                            continue
+                        # Execute sql file
+                        with open(os.path.join(root, file), 'r') as sql_file:
+                            cur.executescript(sql_file.read())
 
     @contextmanager
     def _open_connection(self) -> Connection:
