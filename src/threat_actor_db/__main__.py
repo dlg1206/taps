@@ -24,25 +24,30 @@ def _associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Database threat actors associated CVEs")
+    parser.add_argument('database',
+                        type=str,
+                        metavar="<database file>",
+                        help="Path to database file to create or use")
 
     # Create subparsers for different commands
     commands = parser.add_subparsers(dest='command', required=True)
 
     # Create command
     create = commands.add_parser('create', help='Create a new database')
-    create.add_argument('path',
-                        type=str,
-                        help='The path where the database will be created')
+
     create.add_argument('-f', '--force',
                         action='store_true',
                         help='Overwrite existing database if exists.',
                         default=False)
 
     # Update command
-    update = commands.add_parser('update', help='Search NVD to associate stored CVEs with CWEs')
-    update.add_argument('database',
-                        type=str,
-                        help='The path to database to update')
+    commands.add_parser('update', help='Search NVD to associate stored CVEs with CWEs')
+
+    # Load command
+    load = commands.add_parser('load', help='Load associate datasource to database')
+    load.add_argument('database',
+                      type=str,
+                      help='The path to database to update')
 
     # Pase the arguments
     args = parser.parse_args()
@@ -50,7 +55,7 @@ def main() -> None:
     # Create new db
     match args.command:
         case 'create':
-            ThreatActorDatabase(args.path, force_rebuild=args.force)
+            ThreatActorDatabase(args.database, force_rebuild=args.force)
         case 'update':
             _associate_cve_to_cwe(ThreatActorDatabase(args.database))
 
