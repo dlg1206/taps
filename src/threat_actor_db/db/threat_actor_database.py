@@ -40,6 +40,19 @@ class Association(Enum):
     CVE__CWE = "cve__cwe"
 
 
+class SearchResult:
+    def __init__(self):
+        self._campaigns: List[str] = []
+        self._countries: List[str] = []
+        self._threat_groups: List[str] = []
+        self._threat_actors: List[str] = []
+        self._cves: List[str] = []
+        self._cwes: List[str] = []
+
+    def __str__(self) -> str:
+        return "todo"
+
+
 class ThreatActorDatabase:
     """
     Database for threat actor details
@@ -135,7 +148,7 @@ class ThreatActorDatabase:
                     # failed to insert
                     print(oe)  # todo -handle
 
-    def _select(self, table: Table | Association, columns: List[str] = None, where_equals: (str, str) = None) \
+    def _select(self, table: Table | Association, columns: List[str] = None, where_equals: Tuple[str, str] = None) \
             -> List[Tuple[str]]:
         """
         Generic select from the database
@@ -151,13 +164,12 @@ class ThreatActorDatabase:
                 sql = f"SELECT {columns_names} FROM {table.value}"
                 # add where clause if given
                 if where_equals:
-                    sql = f"{sql} WHERE {where_equals[0]} = (?)"
-
-                # execute
-                cur.execute(f"{sql};", (where_equals[1],) or [])
+                    cur.execute(f"{sql} WHERE {where_equals[0]} = (?);", (where_equals[1],))
+                else:
+                    cur.execute(f"{sql};")
                 return cur.fetchall()
 
-    def _update(self, table: Table, updates: List[Tuple[str, str]], where_equals: (str, str) = None) -> None:
+    def _update(self, table: Table, updates: List[Tuple[str, str]], where_equals: Tuple[str, str] = None) -> None:
         """
         Generic update from the database
 
@@ -282,7 +294,7 @@ class ThreatActorDatabase:
         """
         Get all CVEs in the database
         """
-        return [entry[0] for entry in self._select(Table.CVE, ['cve_id'], where_equals=('searched_nvd', 0))]
+        return [entry[0] for entry in self._select(Table.CVE, ['cve_id'], where_equals=('searched_nvd', '0'))]
 
     #
     # PUBLIC UPDATE

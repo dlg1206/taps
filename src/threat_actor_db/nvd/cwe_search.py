@@ -79,7 +79,7 @@ def get_cwe_ids(cve_ids: List[str]) -> List[NVDResult]:
     m, s = divmod(total_time, 60)
     h, m = divmod(m, 60)
     print(f'Estimated time: {h:d}:{m:02d}:{s:02d}')
-    print(f'\rProgress: {request_count / total_requests}%')
+    print(f'\rProgress: {request_count / total_requests}%')  # todo - fails if total_requests is 0
 
     # vars for updating progress
     count = 0
@@ -91,7 +91,7 @@ def get_cwe_ids(cve_ids: List[str]) -> List[NVDResult]:
         result = NVDResult(cve_id, f"{NVD_CVE_ENDPOINT}?cveId={cve_id}")
 
         # query NVD
-        cve = _query_nvd(last_request_time, cve_id)['vulnerabilities'][0]['cve']  # only 1
+        cve = _query_nvd(last_request_time, cve_id)['vulnerabilities'][0]['cve']  # only 1 todo handle failure
         last_request_time = datetime.now()
         cwe_ids = set()
         # add cwe data, skipp dup
