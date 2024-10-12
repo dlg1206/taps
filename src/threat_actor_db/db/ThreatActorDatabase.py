@@ -227,21 +227,6 @@ class ThreatActorDatabase:
         return cwe_id.upper()
 
 
-
-    #
-    # PRIVATE UPDATE
-    #
-
-    def _add_association(self, join_table: JoinTable, left: str, right: str, source: str) -> None:
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                try:
-                    sql = f"INSERT INTO {join_table.value} VALUES (?, ?, ?);"
-                    cur.execute(sql, (left, right, source))
-                    conn.commit()
-                except IntegrityError as ie:
-                    print(ie)  # todo handle
-
     #
     # PUBLIC READ
     #
@@ -250,56 +235,8 @@ class ThreatActorDatabase:
         """
         Get all CVEs in the database
         """
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                try:
-                    cur.execute("SELECT cve_id FROM cve WHERE searched_nvd = 0;")
-                    return [entry[0] for entry in cur.fetchall()]  # flatten list of tuples
-                finally:
-                    conn.commit()
+        return [entry[0] for entry in self._select(Table.CVE, ['cve'], where_equals=('searched_nvd', 0))]
 
-    def get_associated_cves(self, threat_actor: str) -> List[str]:
-        """
-        Get all the associated CVEs associated with a threat actor
-
-        :param threat_actor: Name of threat actor
-        :return: list of CVEs associated to the threat actor
-        """
-        actor_id = self._get_threat_actor_id(threat_actor)
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                try:
-                    # Join threat actor and cve table via join table
-                    cur.execute("SELECT c.cve_id FROM cve c "
-                                "JOIN threat_actor__cve tc ON c.cve_id = tc.cve_id "
-                                "JOIN threat_actor t ON tc.actor_id = t.actor_id "
-                                "WHERE t.actor_id = (?);", (actor_id,))
-                    return [entry[0] for entry in cur.fetchall()]  # flatten list of tuples
-                finally:
-                    conn.commit()
-
-    def get_associated_cwes(self, threat_actor: str) -> List[str]:
-        """
-        Get all the associated CWEs associated with a threat actor
-
-        :param threat_actor: Name of threat actor
-        :return: list of CWEs associated to the threat actor
-        """
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                try:
-                    cve_ids = self.get_associated_cves(threat_actor)
-                    cwe_ids = {}
-                    for cve_id in cve_ids:
-                        # Join cve and cwe table via join table
-                        cur.execute("SELECT cw.cwe_id FROM cwe cw "
-                                    "JOIN cve__cwe cc ON cw.cwe_id = cc.cwe_id "
-                                    "JOIN cve cv ON cv.cve_id = cc.cve_id "
-                                    "WHERE cv.cve_id = (?);", (cve_id,))
-                        cwe_ids.update({entry[0] for entry in cur.fetchall()})  # flatten list of tuples
-                    return list(cwe_ids)
-                finally:
-                    conn.commit()
 
     #
     # PUBLIC UPDATE
