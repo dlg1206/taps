@@ -10,7 +10,7 @@ from sqlite3 import Connection, Cursor, connect, IntegrityError
 from typing import List, Set
 
 DEFAULT_DB_PATH = "data/db/threat_actor.db"
-DEFAULT_DDL_PATH = "data/ddl"
+DEFAULT_DDL_PATH = "ddl"
 
 
 class ThreatActorDatabase:
