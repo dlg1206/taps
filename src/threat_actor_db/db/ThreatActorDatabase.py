@@ -6,10 +6,9 @@ Description: Sqlite database interface for handling threat actor data
 """
 import os
 from contextlib import contextmanager
-from sqlite3 import Connection, Cursor, connect, IntegrityError, OperationalError
-from typing import List, Set, Tuple
-
 from enum import Enum
+from sqlite3 import Connection, Cursor, connect, IntegrityError, OperationalError
+from typing import List, Tuple
 
 DDL_PATH = f"{os.path.dirname(__file__)}/ddl"  # path to ddb to make db
 
@@ -121,9 +120,10 @@ class ThreatActorDatabase:
                     conn.commit()
                 except OperationalError as oe:
                     # failed to insert
-                    print(oe) # todo -handle
+                    print(oe)  # todo -handle
 
-    def _select(self, table: Table | JoinTable, columns: List[str] = None, where_equals: (str, str) = None) -> List[Tuple[str]]:
+    def _select(self, table: Table | JoinTable, columns: List[str] = None, where_equals: (str, str) = None) -> List[
+        Tuple[str]]:
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 # build SQL
@@ -169,7 +169,7 @@ class ThreatActorDatabase:
             print(ie)  # todo handle
         return int(self._select(Table.COUNTRY, where_equals=('name', name))[0][0])
 
-    def _insert_threat_actor(self, name: str, method: str) -> int:
+    def _insert_threat_actor(self, name: str, method: str | None = None) -> int:
         """
         Insert threat_actor
 
@@ -197,7 +197,7 @@ class ThreatActorDatabase:
         except IntegrityError as ie:
             print(ie)  # todo handle
         return int(self._select(Table.THREAT_GROUP, where_equals=('name', name))[0][0])
-    
+
     def _insert_cve(self, cve_id: str) -> str:
         """
         Insert new CVE
@@ -211,7 +211,7 @@ class ThreatActorDatabase:
         except IntegrityError as ie:
             print(ie)  # todo handle
         return cve_id.upper()
-    
+
     def _insert_cwe(self, cwe_id: str) -> str:
         """
         Insert new CWE
@@ -226,7 +226,6 @@ class ThreatActorDatabase:
             print(ie)  # todo handle
         return cwe_id.upper()
 
-
     #
     # PUBLIC READ
     #
@@ -237,7 +236,102 @@ class ThreatActorDatabase:
         """
         return [entry[0] for entry in self._select(Table.CVE, ['cve'], where_equals=('searched_nvd', 0))]
 
-
     #
     # PUBLIC UPDATE
     #
+
+    def associate_campaign_to_country(self, campaign_name: str, country_name: str, source: str) -> None:
+        """
+        Associate a campaign to a country
+
+        :param campaign_name: Name of campaign
+        :param country_name: Name of country
+        :param source: Source of association
+        """
+        campaign_id = self._insert_campaign(campaign_name)
+        country_id = self._insert_country(country_name)
+        self._insert(JoinTable.CAMPAIGN__COUNTRY, [campaign_id, country_id, source])
+
+    def associate_campaign_to_threat_actor(self, campaign_name: str, threat_actor_name: str, source: str) -> None:
+        """
+        Associate a campaign to a threat actor
+        
+        :param campaign_name: Name of campaign
+        :param threat_actor_name: Name of threat actor
+        :param source: Source of association
+        """
+        campaign_id = self._insert_campaign(campaign_name)
+        threat_actor_id = self._insert_threat_actor(threat_actor_name)
+        self._insert(JoinTable.CAMPAIGN__THREAT_ACTOR, [campaign_id, threat_actor_id, source])
+
+    def associate_campaign_to_threat_group(self, campaign_name: str, threat_group_name: str, source: str) -> None:
+        """
+        Associate a campaign to a threat group
+        
+        :param campaign_name: Name of campaign
+        :param threat_group_name: Name of threat group
+        :param source: Source of association
+        """
+        campaign_id = self._insert_campaign(campaign_name)
+        threat_group_id = self._insert_threat_group(threat_group_name)
+        self._insert(JoinTable.CAMPAIGN__THREAT_GROUP, [campaign_id, threat_group_id, source])
+
+    def associate_country_to_threat_actor(self, country_name: str, threat_actor_name: str, source: str) -> None:
+        """
+        Associate a country to a threat actor
+        
+        :param country_name: Name of county
+        :param threat_actor_name: Name of threat actor
+        :param source: Source of association
+        """
+        country_id = self._insert_country(country_name)
+        threat_actor_id = self._insert_threat_actor(threat_actor_name)
+        self._insert(JoinTable.COUNTRY__THREAT_ACTOR, [country_id, threat_actor_id, source])
+
+    def associate_country_to_threat_group(self, country_name: str, threat_group_name: str, source: str) -> None:
+        """
+        Associate a country to a threat group
+        
+        :param country_name: Name of country
+        :param threat_group_name: Name of threat group
+        :param source: Source of association
+        """
+        country_id = self._insert_country(country_name)
+        threat_group_id = self._insert_threat_group(threat_group_name)
+        self._insert(JoinTable.COUNTRY__THREAT_GROUP, [country_id, threat_group_id, source])
+
+    def associate_threat_actor_to_cve(self, threat_actor_name: str, cve_id: str, source: str) -> None:
+        """
+        Associate a threat actor to a CVE
+        
+        :param threat_actor_name: Name of threat actor
+        :param cve_id: CVE
+        :param source: Source of association
+        """
+        threat_actor_id = self._insert_threat_actor(threat_actor_name)
+        cve_id = self._insert_cve(cve_id)
+        self._insert(JoinTable.THREAT_ACTOR__CVE, [threat_actor_id, cve_id, source])
+
+    def associate_threat_group_to_cve(self, threat_group_name: str, cve_id: str, source: str) -> None:
+        """
+        Associate a threat group to a CVE
+        
+        :param threat_group_name: Name of threat group
+        :param cve_id: CVE
+        :param source: Source of association
+        """
+        threat_group_id = self._insert_threat_group(threat_group_name)
+        cve_id = self._insert_cve(cve_id)
+        self._insert(JoinTable.THREAT_GROUP__CVE, [threat_group_id, cve_id, source])
+
+    def associate_cve_to_cwe(self, cve: str, cwe: str, source: str) -> None:
+        """
+        Associate a CVE to a CWE
+
+        :param cve: CVE
+        :param cwe: CWE
+        :param source: Source of association
+        """
+        cve_id = self._insert_cve(cve)
+        cwe_id = self._insert_cwe(cwe)
+        self._insert(JoinTable.CVE__CWE, [cve_id, cwe_id, source])
