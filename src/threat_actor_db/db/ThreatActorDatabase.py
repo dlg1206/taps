@@ -6,11 +6,10 @@ Description: Sqlite database interface for handling threat actor data
 """
 import os
 from contextlib import contextmanager
-from sqlite3 import Connection, Cursor, connect, IntegrityError
+from sqlite3 import Connection, Cursor, connect, IntegrityError, OperationalError
 from typing import List, Set
 
-DEFAULT_DB_PATH = "data/db/threat_actor.db"
-DEFAULT_DDL_PATH = "ddl"
+DDL_PATH = f"{os.path.dirname(__file__)}/ddl"   # path to ddb to make db
 
 
 class ThreatActorDatabase:
@@ -18,23 +17,22 @@ class ThreatActorDatabase:
     Database for threat actor details
     """
 
-    def __init__(self, db_location: str = DEFAULT_DB_PATH):
+    def __init__(self, db_location: str):
         """
-        Create new SQLite instance if it does not exist
+        Open interface to SQL db. If it doesn't exist, create new database
 
         :param db_location: Location of the sqlite database
         """
-        # use defaults if empty or none
-        self._db_location = DEFAULT_DB_PATH if db_location is None or not db_location else db_location
-        self._ddl_location = DEFAULT_DDL_PATH
+        self._db_location = db_location
+
+        # If db exists, don't rebuild
+        if os.path.exists(self._db_location):
+            return
 
         # build db
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
-                # Enable foreign key constraints
-                cur.execute("PRAGMA foreign_keys = ON;")
-
-                for file in os.scandir(self._ddl_location):
+                for file in os.scandir(DDL_PATH):
                     # skip any non sql files
                     if not (file.is_file() and file.name.endswith(".sql")):
                         continue
@@ -53,9 +51,12 @@ class ThreatActorDatabase:
         try:
             conn = connect(self._db_location)
             yield conn
+        except OperationalError as oe:
+            # todo handle can't connect
+            raise oe
         finally:
             if conn:
-                conn.commit()
+                conn.rollback()  # clear any uncommitted transactions
                 conn.close()
 
     @contextmanager
@@ -71,6 +72,9 @@ class ThreatActorDatabase:
             cur = connection.cursor()
             cur.execute("PRAGMA foreign_keys = ON;")  # enforce foreign keys
             yield cur
+        except OperationalError as oe:
+            # todo handle can't connect
+            raise oe
         finally:
             if cur:
                 cur.close()
