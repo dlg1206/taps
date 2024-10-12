@@ -118,7 +118,7 @@ class ThreatActorDatabase:
 
         :param table: Table to insert into
         :param values: Values to insert
-        :param columns: Optional column names to insert into
+        :param columns: Optional column names to insert into (default: all)
         """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
@@ -157,6 +157,30 @@ class ThreatActorDatabase:
                 cur.execute(f"{sql};", (where_equals[1],) or [])
                 return cur.fetchall()
 
+    def _update(self, table: Table, updates: List[Tuple[str, str]], where_equals: (str, str) = None) -> None:
+        """
+        Generic update from the database
+
+        :param table: Table to select from
+        :param updates: list of upates to the table (column, value)
+        :param where_equals: optional where equals clause (column, value)
+        """
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                # build SQL
+                set_clause = ', '.join(f"{u[0]} = ?" for u in updates)
+                values = [u[1] for u in updates]
+                sql = f"UPDATE {table.value} SET {set_clause}"
+
+
+                # add where clause if given
+                if where_equals:
+                    sql = f"{sql} WHERE {where_equals[0]} = (?)"
+                    values.append(where_equals[1])
+
+                # execute
+                cur.execute(f"{sql};", values)
+                return cur.fetchall()
     #
     # PRIVATE CREATE
     #
@@ -254,7 +278,7 @@ class ThreatActorDatabase:
         """
         Get all CVEs in the database
         """
-        return [entry[0] for entry in self._select(Table.CVE, ['cve'], where_equals=('searched_nvd', 0))]
+        return [entry[0] for entry in self._select(Table.CVE, ['cve_id'], where_equals=('searched_nvd', 0))]
 
     #
     # PUBLIC UPDATE
@@ -344,14 +368,19 @@ class ThreatActorDatabase:
         cve_id = self._insert_cve(cve_id)
         self._insert(JoinTable.THREAT_GROUP__CVE, [threat_group_id, cve_id, source])
 
-    def associate_cve_to_cwe(self, cve: str, cwe: str, source: str) -> None:
+    def associate_cve_to_cwe(self, cve: str, cwe: str, source: str, from_nvd: bool = False) -> None:
         """
         Associate a CVE to a CWE
 
         :param cve: CVE
         :param cwe: CWE
         :param source: Source of association
+        :param from_nvd: Boolean if data was from NVD
         """
         cve_id = self._insert_cve(cve)
         cwe_id = self._insert_cwe(cwe)
         self._insert(JoinTable.CVE__CWE, [cve_id, cwe_id, source])
+        # mark as searched if from nvd
+        if from_nvd:
+            self._update(Table.CVE, [('searched_nvd', '1')], where_equals=('cve_id', cve_id))
+
