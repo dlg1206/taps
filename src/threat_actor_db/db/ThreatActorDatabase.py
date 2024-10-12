@@ -17,18 +17,21 @@ class ThreatActorDatabase:
     Database for threat actor details
     """
 
-    def __init__(self, db_location: str):
+    def __init__(self, db_location: str, force_rebuild: bool = False):
         """
         Open interface to SQL db. If it doesn't exist, create new database
 
         :param db_location: Location of the sqlite database
+        :param force_rebuild: Force rebuild the DB
         """
         self._db_location = db_location
 
         # If db exists, don't rebuild
-        if os.path.exists(self._db_location):
+        if os.path.exists(self._db_location) and not force_rebuild:
             return
-
+        # delete old iff exists
+        if os.path.exists(self._db_location):
+            os.remove(self._db_location)
         # build db
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
