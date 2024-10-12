@@ -52,7 +52,7 @@ class ThreatActorDatabase:
         :param db_location: Location of the sqlite database
         :param force_rebuild: Force rebuild the DB
         """
-        self._db_location = db_location
+        self._db_location = db_location if db_location.endswith('.db') else f"{db_location}.db" # ensure '.db' file ext
 
         # If db exists, don't rebuild
         if os.path.exists(self._db_location) and not force_rebuild:
