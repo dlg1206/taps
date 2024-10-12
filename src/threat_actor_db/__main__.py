@@ -5,12 +5,14 @@ Description: Main Program that loads env vars and launches database
 @author Derek Garcia
 """
 import argparse
+import csv
+from typing import Callable
 
-from db.threat_actor_database import ThreatActorDatabase
+from db.threat_actor_database import ThreatActorDatabase, Association
 from nvd.cwe_search import get_cwe_ids
 
 
-def _associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
+def _nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
     """
     Search NVD for associated CWEs and add them to the threat actor database
 
@@ -20,6 +22,22 @@ def _associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
     for result in get_cwe_ids(cve_ids):
         for cwe_id in result.cwe_ids:
             database.associate_cve_to_cwe(result.cve_id, cwe_id, result.source, True)
+
+
+def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, association: Association) -> None:
+    """
+    Read data from database and associate them to x and y based on the given association
+
+    :param database: Threat Actor database to update
+    :param datasource: Path to csv file containing association data
+    :param association: Association type of datasource
+    """
+    add_association_method = database.get_association_method(association)
+    # open CSV and add data
+    with open(datasource, mode='r') as file:
+        reader = csv.reader(file)
+        for row in reader:
+            add_association_method(row[0], row[1], row[2])
 
 
 def main() -> None:
@@ -45,11 +63,20 @@ def main() -> None:
 
     # Load command
     load = commands.add_parser('load', help='Load associate datasource to database')
-    load.add_argument('database',
-                      type=str,
-                      help='The path to database to update')
+    load.add_argument('datasource',
+                      help='CSV datasource to load',
+                      metavar='<path>')
+    load.add_argument('-a', '--association',
+                      help='Type of association to load',
+                      metavar='<association>',
+                      choices=[member.value for member in Association],
+                      required=True)
+    load.add_argument('-u', '--update',
+                      help='Search NVD to associate stored CVEs with CWEs',
+                      action='store_true',
+                      default=False)
 
-    # Pase the arguments
+    # Parse the arguments
     args = parser.parse_args()
 
     # Create new db
@@ -57,7 +84,12 @@ def main() -> None:
         case 'create':
             ThreatActorDatabase(args.database, force_rebuild=args.force)
         case 'update':
-            _associate_cve_to_cwe(ThreatActorDatabase(args.database))
+            _nvd_associate_cve_to_cwe(ThreatActorDatabase(args.database))
+        case 'load':
+            db = ThreatActorDatabase(args.database)
+            _associate_x_to_y(db, args.datasource, Association(args.association))
+            if args.update:
+                _nvd_associate_cve_to_cwe(db)
 
 
 if __name__ == '__main__':

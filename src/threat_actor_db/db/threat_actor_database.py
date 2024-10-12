@@ -8,7 +8,7 @@ import os
 from contextlib import contextmanager
 from enum import Enum
 from sqlite3 import Connection, Cursor, connect, IntegrityError, OperationalError
-from typing import List, Tuple
+from typing import List, Tuple, Callable
 
 DDL_PATH = f"{os.path.dirname(__file__)}/ddl"  # path to ddb to make db
 
@@ -25,7 +25,7 @@ class Table(Enum):
     CWE = "cwe"
 
 
-class JoinTable(Enum):
+class Association(Enum):
     """
     Util enum that maps to SQLite join tables
     """
@@ -112,7 +112,7 @@ class ThreatActorDatabase:
             if cur:
                 cur.close()
 
-    def _insert(self, table: Table | JoinTable, values: List[str], columns: List[str] = None) -> None:
+    def _insert(self, table: Table | Association, values: List[str], columns: List[str] = None) -> None:
         """
         Generic insert into the database
 
@@ -135,7 +135,7 @@ class ThreatActorDatabase:
                     # failed to insert
                     print(oe)  # todo -handle
 
-    def _select(self, table: Table | JoinTable, columns: List[str] = None, where_equals: (str, str) = None) \
+    def _select(self, table: Table | Association, columns: List[str] = None, where_equals: (str, str) = None) \
             -> List[Tuple[str]]:
         """
         Generic select from the database
@@ -299,7 +299,7 @@ class ThreatActorDatabase:
         campaign_id = self._insert_campaign(campaign_name)
         country_id = self._insert_country(country_name)
         try:
-            self._insert(JoinTable.CAMPAIGN__COUNTRY, [campaign_id, country_id, source])
+            self._insert(Association.CAMPAIGN__COUNTRY, [campaign_id, country_id, source])
         except IntegrityError as ie:
             print(ie)  # todo handle
 
@@ -314,7 +314,7 @@ class ThreatActorDatabase:
         campaign_id = self._insert_campaign(campaign_name)
         threat_actor_id = self._insert_threat_actor(threat_actor_name)
         try:
-            self._insert(JoinTable.CAMPAIGN__THREAT_ACTOR, [campaign_id, threat_actor_id, source])
+            self._insert(Association.CAMPAIGN__THREAT_ACTOR, [campaign_id, threat_actor_id, source])
         except IntegrityError as ie:
             print(ie)  # todo handle
 
@@ -329,7 +329,7 @@ class ThreatActorDatabase:
         campaign_id = self._insert_campaign(campaign_name)
         threat_group_id = self._insert_threat_group(threat_group_name)
         try:
-            self._insert(JoinTable.CAMPAIGN__THREAT_GROUP, [campaign_id, threat_group_id, source])
+            self._insert(Association.CAMPAIGN__THREAT_GROUP, [campaign_id, threat_group_id, source])
         except IntegrityError as ie:
             print(ie)  # todo handle
 
@@ -344,7 +344,7 @@ class ThreatActorDatabase:
         country_id = self._insert_country(country_name)
         threat_actor_id = self._insert_threat_actor(threat_actor_name)
         try:
-            self._insert(JoinTable.COUNTRY__THREAT_ACTOR, [country_id, threat_actor_id, source])
+            self._insert(Association.COUNTRY__THREAT_ACTOR, [country_id, threat_actor_id, source])
         except IntegrityError as ie:
             print(ie)  # todo handle
 
@@ -359,7 +359,7 @@ class ThreatActorDatabase:
         country_id = self._insert_country(country_name)
         threat_group_id = self._insert_threat_group(threat_group_name)
         try:
-            self._insert(JoinTable.COUNTRY__THREAT_GROUP, [country_id, threat_group_id, source])
+            self._insert(Association.COUNTRY__THREAT_GROUP, [country_id, threat_group_id, source])
         except IntegrityError as ie:
             print(ie)  # todo handle
 
@@ -374,7 +374,7 @@ class ThreatActorDatabase:
         threat_actor_id = self._insert_threat_actor(threat_actor_name)
         cve_id = self._insert_cve(cve_id)
         try:
-            self._insert(JoinTable.THREAT_ACTOR__CVE, [threat_actor_id, cve_id, source])
+            self._insert(Association.THREAT_ACTOR__CVE, [threat_actor_id, cve_id, source])
         except IntegrityError as ie:
             print(ie)  # todo handle
 
@@ -389,7 +389,7 @@ class ThreatActorDatabase:
         threat_group_id = self._insert_threat_group(threat_group_name)
         cve_id = self._insert_cve(cve_id)
         try:
-            self._insert(JoinTable.THREAT_GROUP__CVE, [threat_group_id, cve_id, source])
+            self._insert(Association.THREAT_GROUP__CVE, [threat_group_id, cve_id, source])
         except IntegrityError as ie:
             print(ie)  # todo handle
 
@@ -405,9 +405,38 @@ class ThreatActorDatabase:
         cve_id = self._insert_cve(cve)
         cwe_id = self._insert_cwe(cwe)
         try:
-            self._insert(JoinTable.CVE__CWE, [cve_id, cwe_id, source])
+            self._insert(Association.CVE__CWE, [cve_id, cwe_id, source])
         except IntegrityError as ie:
             print(ie)  # todo handle
         # mark as searched if from nvd
         if from_nvd:
             self._update(Table.CVE, [('searched_nvd', '1')], where_equals=('cve_id', cve_id))
+
+    #
+    # UTIL
+    #
+
+    def get_association_method(self, association: Association) -> Callable[[str, str, str], None]:
+        """
+        Get the association method of adding a new association to the database
+
+        :param association: Association to get the method for
+        :return: Corresponding association method
+        """
+        match association:
+            case Association.CAMPAIGN__COUNTRY:
+                return self.associate_campaign_to_country
+            case Association.CAMPAIGN__THREAT_ACTOR:
+                return self.associate_campaign_to_threat_actor
+            case Association.COUNTRY__THREAT_ACTOR:
+                return self.associate_country_to_threat_actor
+            case Association.COUNTRY__THREAT_GROUP:
+                return self.associate_country_to_threat_group
+            case Association.THREAT_ACTOR__CVE:
+                return self.associate_threat_actor_to_cve
+            case Association.THREAT_GROUP__CVE:
+                return self.associate_threat_group_to_cve
+            case Association.CVE__CWE:
+                return self.associate_cve_to_cwe
+            case _:
+                raise ValueError(f"Unsupported association: {association}")
