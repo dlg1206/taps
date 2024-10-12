@@ -52,7 +52,7 @@ class ThreatActorDatabase:
         :param db_location: Location of the sqlite database
         :param force_rebuild: Force rebuild the DB
         """
-        self._db_location = db_location if db_location.endswith('.db') else f"{db_location}.db" # ensure '.db' file ext
+        self._db_location = db_location if db_location.endswith('.db') else f"{db_location}.db"  # ensure '.db' file ext
 
         # If db exists, don't rebuild
         if os.path.exists(self._db_location) and not force_rebuild:
@@ -168,10 +168,9 @@ class ThreatActorDatabase:
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 # build SQL
-                set_clause = ', '.join(f"{u[0]} = ?" for u in updates)
+                set_clause = ', '.join(f"{u[0]} = (?)" for u in updates)
                 values = [u[1] for u in updates]
                 sql = f"UPDATE {table.value} SET {set_clause}"
-
 
                 # add where clause if given
                 if where_equals:
@@ -179,8 +178,13 @@ class ThreatActorDatabase:
                     values.append(where_equals[1])
 
                 # execute
-                cur.execute(f"{sql};", values)
-                return cur.fetchall()
+                try:
+                    cur.execute(sql, values)
+                    conn.commit()
+                except OperationalError as oe:
+                    # failed to insert
+                    print(oe)  # todo -handle
+
     #
     # PRIVATE CREATE
     #
@@ -294,7 +298,10 @@ class ThreatActorDatabase:
         """
         campaign_id = self._insert_campaign(campaign_name)
         country_id = self._insert_country(country_name)
-        self._insert(JoinTable.CAMPAIGN__COUNTRY, [campaign_id, country_id, source])
+        try:
+            self._insert(JoinTable.CAMPAIGN__COUNTRY, [campaign_id, country_id, source])
+        except IntegrityError as ie:
+            print(ie)  # todo handle
 
     def associate_campaign_to_threat_actor(self, campaign_name: str, threat_actor_name: str, source: str) -> None:
         """
@@ -306,7 +313,10 @@ class ThreatActorDatabase:
         """
         campaign_id = self._insert_campaign(campaign_name)
         threat_actor_id = self._insert_threat_actor(threat_actor_name)
-        self._insert(JoinTable.CAMPAIGN__THREAT_ACTOR, [campaign_id, threat_actor_id, source])
+        try:
+            self._insert(JoinTable.CAMPAIGN__THREAT_ACTOR, [campaign_id, threat_actor_id, source])
+        except IntegrityError as ie:
+            print(ie)  # todo handle
 
     def associate_campaign_to_threat_group(self, campaign_name: str, threat_group_name: str, source: str) -> None:
         """
@@ -318,7 +328,10 @@ class ThreatActorDatabase:
         """
         campaign_id = self._insert_campaign(campaign_name)
         threat_group_id = self._insert_threat_group(threat_group_name)
-        self._insert(JoinTable.CAMPAIGN__THREAT_GROUP, [campaign_id, threat_group_id, source])
+        try:
+            self._insert(JoinTable.CAMPAIGN__THREAT_GROUP, [campaign_id, threat_group_id, source])
+        except IntegrityError as ie:
+            print(ie)  # todo handle
 
     def associate_country_to_threat_actor(self, country_name: str, threat_actor_name: str, source: str) -> None:
         """
@@ -330,7 +343,10 @@ class ThreatActorDatabase:
         """
         country_id = self._insert_country(country_name)
         threat_actor_id = self._insert_threat_actor(threat_actor_name)
-        self._insert(JoinTable.COUNTRY__THREAT_ACTOR, [country_id, threat_actor_id, source])
+        try:
+            self._insert(JoinTable.COUNTRY__THREAT_ACTOR, [country_id, threat_actor_id, source])
+        except IntegrityError as ie:
+            print(ie)  # todo handle
 
     def associate_country_to_threat_group(self, country_name: str, threat_group_name: str, source: str) -> None:
         """
@@ -342,7 +358,10 @@ class ThreatActorDatabase:
         """
         country_id = self._insert_country(country_name)
         threat_group_id = self._insert_threat_group(threat_group_name)
-        self._insert(JoinTable.COUNTRY__THREAT_GROUP, [country_id, threat_group_id, source])
+        try:
+            self._insert(JoinTable.COUNTRY__THREAT_GROUP, [country_id, threat_group_id, source])
+        except IntegrityError as ie:
+            print(ie)  # todo handle
 
     def associate_threat_actor_to_cve(self, threat_actor_name: str, cve_id: str, source: str) -> None:
         """
@@ -354,7 +373,10 @@ class ThreatActorDatabase:
         """
         threat_actor_id = self._insert_threat_actor(threat_actor_name)
         cve_id = self._insert_cve(cve_id)
-        self._insert(JoinTable.THREAT_ACTOR__CVE, [threat_actor_id, cve_id, source])
+        try:
+            self._insert(JoinTable.THREAT_ACTOR__CVE, [threat_actor_id, cve_id, source])
+        except IntegrityError as ie:
+            print(ie)  # todo handle
 
     def associate_threat_group_to_cve(self, threat_group_name: str, cve_id: str, source: str) -> None:
         """
@@ -366,7 +388,10 @@ class ThreatActorDatabase:
         """
         threat_group_id = self._insert_threat_group(threat_group_name)
         cve_id = self._insert_cve(cve_id)
-        self._insert(JoinTable.THREAT_GROUP__CVE, [threat_group_id, cve_id, source])
+        try:
+            self._insert(JoinTable.THREAT_GROUP__CVE, [threat_group_id, cve_id, source])
+        except IntegrityError as ie:
+            print(ie)  # todo handle
 
     def associate_cve_to_cwe(self, cve: str, cwe: str, source: str, from_nvd: bool = False) -> None:
         """
@@ -379,8 +404,10 @@ class ThreatActorDatabase:
         """
         cve_id = self._insert_cve(cve)
         cwe_id = self._insert_cwe(cwe)
-        self._insert(JoinTable.CVE__CWE, [cve_id, cwe_id, source])
+        try:
+            self._insert(JoinTable.CVE__CWE, [cve_id, cwe_id, source])
+        except IntegrityError as ie:
+            print(ie)  # todo handle
         # mark as searched if from nvd
         if from_nvd:
             self._update(Table.CVE, [('searched_nvd', '1')], where_equals=('cve_id', cve_id))
-

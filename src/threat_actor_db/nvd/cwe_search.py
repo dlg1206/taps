@@ -1,7 +1,7 @@
 import json
 import time
 from datetime import timedelta, datetime
-from typing import List, Dict
+from typing import List
 
 import requests
 
@@ -15,6 +15,13 @@ Documentation: https://nvd.nist.gov/developers/vulnerabilities
 NVD_SLEEP = 6  # prevent rate limiting
 
 NVD_CVE_ENDPOINT = "https://services.nvd.nist.gov/rest/json/cves/2.0"
+
+
+class NVDResult:
+    def __init__(self, cve_id: str, source: str):
+        self.cve_id = cve_id
+        self.source = source
+        self.cwe_ids = []
 
 
 def _nvd_sleep(last_request_time):
@@ -54,12 +61,12 @@ def _query_nvd(last_request_time, cve_id: str) -> json:
     return r.json()
 
 
-def get_cwe_ids(cve_ids: List[str]) -> Dict[str, List[str]]:
+def get_cwe_ids(cve_ids: List[str]) -> List[NVDResult]:
     """
     Get CWEs for the CVEs from NVD
 
     :param cve_ids: list of CVEs to get cwes for
-    :return: Dictionaries of CVEs and CWEs associated with them
+    :return: List of NVD results
     """
 
     # init count vars for progress
@@ -77,10 +84,11 @@ def get_cwe_ids(cve_ids: List[str]) -> Dict[str, List[str]]:
     # vars for updating progress
     count = 0
     progress = 0
-    nvd_data = {}
+    nvd_data = []
 
     # Get all data over remaining duration of time
     for cve_id in cve_ids:
+        result = NVDResult(cve_id, f"{NVD_CVE_ENDPOINT}?cveId={cve_id}")
 
         # query NVD
         cve = _query_nvd(last_request_time, cve_id)['vulnerabilities'][0]['cve']  # only 1
@@ -91,7 +99,8 @@ def get_cwe_ids(cve_ids: List[str]) -> Dict[str, List[str]]:
             cwe_ids.add(cwe['description'][0]['value'])
 
         # convert to list
-        nvd_data[cve_id] = list(cwe_ids)
+        result.cwe_ids = list(cwe_ids)
+        nvd_data.append(result)
         count += 1
         if progress != 100 * round(count / total_requests, 1):
             print(f'\rProgress: {100 * round(count / total_requests, 1)}%')

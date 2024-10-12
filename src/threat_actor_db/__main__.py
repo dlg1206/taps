@@ -6,10 +6,20 @@ Description: Main Program that loads env vars and launches database
 """
 import argparse
 
-import yaml
-
 from db.threat_actor_database import ThreatActorDatabase
 from nvd.cwe_search import get_cwe_ids
+
+
+def _associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
+    """
+    Search NVD for associated CWEs and add them to the threat actor database
+
+    :param database: Threat Actor database to update
+    """
+    cve_ids = database.get_all_unprocessed_cves()
+    for result in get_cwe_ids(cve_ids):
+        for cwe_id in result.cwe_ids:
+            database.associate_cve_to_cwe(result.cve_id, cwe_id, result.source, True)
 
 
 def main() -> None:
@@ -28,12 +38,21 @@ def main() -> None:
                         help='Overwrite existing database if exists.',
                         default=False)
 
+    # Update command
+    update = commands.add_parser('update', help='Search NVD to associate stored CVEs with CWEs')
+    update.add_argument('database',
+                        type=str,
+                        help='The path to database to update')
+
     # Pase the arguments
     args = parser.parse_args()
 
     # Create new db
-    if args.command == 'create':
-        ThreatActorDatabase(args.path, force_rebuild=args.force)
+    match args.command:
+        case 'create':
+            ThreatActorDatabase(args.path, force_rebuild=args.force)
+        case 'update':
+            _associate_cve_to_cwe(ThreatActorDatabase(args.database))
 
 
 if __name__ == '__main__':
