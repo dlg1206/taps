@@ -113,6 +113,13 @@ class ThreatActorDatabase:
                 cur.close()
 
     def _insert(self, table: Table | JoinTable, values: List[str], columns: List[str] = None) -> None:
+        """
+        Generic insert into the database
+
+        :param table: Table to insert into
+        :param values: Values to insert
+        :param columns: Optional column names to insert into
+        """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 # build SQL
@@ -128,8 +135,15 @@ class ThreatActorDatabase:
                     # failed to insert
                     print(oe)  # todo -handle
 
-    def _select(self, table: Table | JoinTable, columns: List[str] = None, where_equals: (str, str) = None) -> List[
-        Tuple[str]]:
+    def _select(self, table: Table | JoinTable, columns: List[str] = None, where_equals: (str, str) = None) \
+            -> List[Tuple[str]]:
+        """
+        Generic select from the database
+
+        :param table: Table to select from
+        :param columns: optional column names to insert into (default: *)
+        :param where_equals: optional where equals clause (column, value)
+        """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 # build SQL
