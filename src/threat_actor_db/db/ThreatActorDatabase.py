@@ -7,9 +7,32 @@ Description: Sqlite database interface for handling threat actor data
 import os
 from contextlib import contextmanager
 from sqlite3 import Connection, Cursor, connect, IntegrityError, OperationalError
-from typing import List, Set
+from typing import List, Set, Tuple
 
-DDL_PATH = f"{os.path.dirname(__file__)}/ddl"   # path to ddb to make db
+from enum import Enum
+
+DDL_PATH = f"{os.path.dirname(__file__)}/ddl"  # path to ddb to make db
+
+
+class Table(Enum):
+    CAMPAIGN = "campaign"
+    COUNTRY = "country"
+    THREAT_GROUP = "threat_group"
+    THREAT_ACTOR = "threat_actor"
+    CVE = "cve"
+    CWE = "cwe"
+
+
+class JoinTable(Enum):
+    CWE__TECHNICAL_IMPACT = "cwe__technical_impact"
+    CAMPAIGN__COUNTRY = "campaign__country"
+    CAMPAIGN__THREAT_ACTOR = "campaign__threat_actor"
+    CAMPAIGN__THREAT_GROUP = "campaign__threat_group"
+    COUNTRY__THREAT_ACTOR = "country__threat_actor"
+    COUNTRY__THREAT_GROUP = "country__threat_group"
+    THREAT_ACTOR__CVE = "threat_actor__cve"
+    THREAT_GROUP__CVE = "threat_group__cve"
+    CVE__CWE = "cve__cwe"
 
 
 class ThreatActorDatabase:
@@ -84,8 +107,53 @@ class ThreatActorDatabase:
             if cur:
                 cur.close()
 
-    # CREATE
-    def _insert_threat_actor(self, threat_actor: str) -> int:
+    def _insert(self, table: Table | JoinTable, values: List[str], columns: List[str] = None) -> None:
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                # build SQL
+                columns_names = f"({', '.join(columns)})" if columns else ""  # ( c1, ..., cN )
+                params = f"({', '.join('?' for _ in values)})"  # ( ?, ..., N )
+                sql = f"INSERT INTO {table.value} {columns_names} VALUES {params};"
+
+                # execute
+                try:
+                    cur.execute(sql, values)
+                    conn.commit()
+                except OperationalError as oe:
+                    # failed to insert
+                    print(oe) # todo -handle
+
+    def _select(self, table: Table | JoinTable, columns: List[str] = None, where_equals: (str, str) = None) -> List[Tuple[str]]:
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                # build SQL
+                columns_names = f"({', '.join(columns)})" if columns else "*"  # ( c1, ..., cN )
+                sql = f"SELECT {columns_names} FROM {table.value}"
+                # add where clause if given
+                if where_equals:
+                    sql = f"{sql} WHERE {where_equals[0]} = (?)"
+
+                # execute
+                cur.execute(f"{sql};", (where_equals[1],) or [])
+                return cur.fetchall()
+
+    #
+    # PRIVATE CREATE
+    #
+
+    # campaign
+    # coutnry
+    # cve
+    # cwe
+    def insert_campaign(self, name: str) -> int:
+        # insert if dne
+        try:
+            self._insert(Table.CAMPAIGN, [name], columns=['name'])
+        except IntegrityError as ie:
+            print(ie)  # todo handle
+        return int(self._select(Table.CAMPAIGN, where_equals=('name', name))[0][0])
+
+    def _insert_threat_actor(self, threat_actor: str, type: str) -> int:
         """
         Insert a new threat actor.
 
@@ -97,11 +165,19 @@ class ThreatActorDatabase:
                 try:
                     cur.execute("INSERT INTO threat_actor (name) VALUES (?);", (threat_actor.lower(),))
                     conn.commit()
+                    return self._get_threat_actor_id(threat_actor)
                 except IntegrityError as ie:
                     print(ie)  # todo handle
-                finally:
+
+    def _insert_threat_group(self, threat_group: str) -> int:
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                try:
+                    cur.execute("INSERT INTO threat_actor (name) VALUES (?);", (threat_group.lower(),))
                     conn.commit()
-                    return self._get_threat_actor_id(threat_actor)
+                    return self._get_threat_actor_id(threat_group)
+                except IntegrityError as ie:
+                    print(ie)  # todo handle
 
     def _insert_cve(self, cve_id: str) -> str:
         """
@@ -115,11 +191,9 @@ class ThreatActorDatabase:
                 try:
                     cur.execute("INSERT INTO cve (cve_id) VALUES (?);", (cve_id.upper(),))
                     conn.commit()
+                    return cve_id.upper()
                 except IntegrityError as ie:
                     print(ie)  # todo handle
-                finally:
-                    conn.commit()
-                    return cve_id.upper()
 
     def _insert_cwe(self, cwe_id: str) -> str:
         """
@@ -133,36 +207,13 @@ class ThreatActorDatabase:
                 try:
                     cur.execute("INSERT INTO cwe (cwe_id) VALUES (?);", (cwe_id.upper(),))
                     conn.commit()
+                    return cwe_id.upper()
                 except IntegrityError as ie:
                     print(ie)  # todo handle
-                finally:
-                    conn.commit()
-                    return cwe_id.upper()
 
-    def add_threat_actor(self, threat_actor: str, cve_id: str, source: str) -> None:
-        """
-        Add a new threat actor to the database. If the actor already exists, update it with the CVE and source info
-
-        :param threat_actor: Name of threat actor
-        :param cve_id: CVE to attribute to the threat actor
-        :param source: URL or source that attributes the CVE to the threat actor
-        """
-        actor_id = self._insert_threat_actor(threat_actor)
-        self._insert_cve(cve_id)
-        self._attribute_cve_to_threat_actor(actor_id, cve_id, source)
-
-    def add_cwe(self, cve_id: str, cwe_id: str) -> None:
-        """
-        Attribute CWE to a CVE. Will add the CVE and CWE to database if it doesn't exist
-
-        :param cve_id: CVE to attribute to the cwe to
-        :param cwe_id: CWE to add
-        """
-        self._insert_cve(cve_id)
-        self._insert_cwe(cwe_id)
-        self._attribute_cwe_to_cve(cwe_id, cve_id)
-
-    # READ
+    #
+    # PRIVATE READ
+    #
     def _get_threat_actor_id(self, threat_actor: str) -> int:
         """
         Get the id of a threat actor
@@ -175,9 +226,27 @@ class ThreatActorDatabase:
                 try:
                     actor_id = cur.execute("SELECT actor_id FROM threat_actor WHERE name == (?);",
                                            (threat_actor.lower(),))
-                    return actor_id.fetchall()[0][0]  # unpack resulting tuple
+                    return actor_id.fetchall()[0][0]  # unpack resulting tuple, todo - handle dne
                 finally:
                     conn.commit()
+
+    #
+    # PRIVATE UPDATE
+    #
+
+    def _add_association(self, join_table: JoinTable, left: str, right: str, source: str) -> None:
+        with self._open_connection() as conn:
+            with self._get_cursor(conn) as cur:
+                try:
+                    sql = f"INSERT INTO {join_table.value} VALUES (?, ?, ?);"
+                    cur.execute(sql, (left, right, source))
+                    conn.commit()
+                except IntegrityError as ie:
+                    print(ie)  # todo handle
+
+    #
+    # PUBLIC READ
+    #
 
     def get_all_unprocessed_cves(self) -> List[str]:
         """
@@ -222,11 +291,11 @@ class ThreatActorDatabase:
             with self._get_cursor(conn) as cur:
                 try:
                     cve_ids = self.get_associated_cves(threat_actor)
-                    cwe_ids: Set[str] = set()
+                    cwe_ids = {}
                     for cve_id in cve_ids:
                         # Join cve and cwe table via join table
                         cur.execute("SELECT cw.cwe_id FROM cwe cw "
-                                    "JOIN cve_cwe cc ON cw.cwe_id = cc.cwe_id "
+                                    "JOIN cve__cwe cc ON cw.cwe_id = cc.cwe_id "
                                     "JOIN cve cv ON cv.cve_id = cc.cve_id "
                                     "WHERE cv.cve_id = (?);", (cve_id,))
                         cwe_ids.update({entry[0] for entry in cur.fetchall()})  # flatten list of tuples
@@ -234,59 +303,6 @@ class ThreatActorDatabase:
                 finally:
                     conn.commit()
 
-    # UPDATE
-
-    def _attribute_cve_to_threat_actor(self, actor_id: int, cve_id: str, source: str) -> None:
-        """
-        Add a CVE associated with a threat actor
-
-        :param actor_id: Threat actor ID
-        :param cve_id: CVE to attribute to the threat actor
-        :param source: URL or source that attributes the CVE to the threat actor
-        """
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                try:
-                    cur.execute("INSERT INTO threat_actor__cve VALUES (?, ?, ?);", (actor_id, cve_id.upper(), source))
-                    conn.commit()
-                except IntegrityError as ie:
-                    print(ie)  # todo handle
-                finally:
-                    conn.commit()
-
-    def _attribute_cwe_to_cve(self, cwe_id: str, cve_id: str):
-        """
-        Add a CWE to a CVE
-
-        :param cwe_id: CWE to add
-        :param cve_id: CVE to attribute to the CWE to
-        """
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                try:
-                    cur.execute("INSERT INTO cve_cwe VALUES (?, ?);", (cve_id.upper(), cwe_id.upper()))
-                    conn.commit()
-                    # todo - don't assume update from nvd
-                    cur.execute("UPDATE cve SET searched_nvd = 1 WHERE cve_id = (?);", (cve_id.upper(),))
-                    conn.commit()
-                except IntegrityError as ie:
-                    print(ie)  # todo handle
-                finally:
-                    conn.commit()
-
-    def attribute_technical_impact_to_cwe(self, cwe_id: str, impact_id: int) -> None:
-        """
-        Add technical impact associated with the cwe
-
-        :param cwe_id: CWE ID
-        :param impact_id: ID of the technical impact
-        """
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                try:
-                    cur.execute("INSERT INTO cwe__technical_impact VALUES (?, ?);", (cwe_id.upper(), impact_id))
-                    conn.commit()
-                except IntegrityError as ie:
-                    print(ie)  # todo handle
-                finally:
-                    conn.commit()
+    #
+    # PUBLIC UPDATE
+    #
