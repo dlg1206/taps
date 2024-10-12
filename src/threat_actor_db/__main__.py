@@ -19,7 +19,7 @@ def _upload_threat_actors(threat_actor_file: str, search_for_cwes: bool) -> None
     :param threat_actor_file: File to parse
     :param search_for_cwes: Boolean to search for CWEs in the NVD if true
     """
-    threat_actor_db = ThreatActorDatabase()
+    threat_actor_db = ThreatActorDatabase("data/db/threat_actor.db")
 
     # Load the YAML file
     with open(threat_actor_file, 'r') as file:
@@ -46,7 +46,7 @@ def _upload_technical_impact(technical_impacts_file: str) -> None:
 
     :param technical_impacts_file: Path to technical impact
     """
-    threat_actor_db = ThreatActorDatabase()
+    threat_actor_db = ThreatActorDatabase("data/db/threat_actor.db")
 
     # Load the YAML file
     with open(technical_impacts_file, 'r') as file:
