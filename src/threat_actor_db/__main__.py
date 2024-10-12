@@ -8,7 +8,7 @@ import argparse
 import csv
 from argparse import ArgumentParser
 
-from db.threat_actor_database import ThreatActorDatabase, Association
+from db.threat_actor_database import ThreatActorDatabase, Association, Table
 from nvd.cwe_search import get_cwe_ids
 
 
@@ -123,14 +123,16 @@ def _create_parser(for_cli_loop: bool = False) -> ArgumentParser:
 
     # Load command
     load = commands.add_parser('load', help='Load associate datasource to database')
+
+    load.add_argument('association',
+                      help='Type of association to load',
+                      metavar='<association>',
+                      choices=[member.value for member in Association])
+
     load.add_argument('datasource',
                       help='CSV datasource to load',
                       metavar='<path>')
-    load.add_argument('-a', '--association',
-                      help='Type of association to load',
-                      metavar='<association>',
-                      choices=[member.value for member in Association],
-                      required=True)
+
     load.add_argument('-u', '--update',
                       help='Search NVD to associate stored CVEs with CWEs',
                       action='store_true',
