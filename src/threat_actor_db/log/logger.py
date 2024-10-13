@@ -1,0 +1,151 @@
+"""
+File: Logger.py
+Description: Logger for actions
+
+@author Derek Garcia
+"""
+
+from datetime import datetime
+from enum import Enum
+from typing import Literal
+
+from multipledispatch import dispatch
+
+CLEAR = "\033[00m"
+
+
+class Level(Enum):
+    """
+    Util ascii color codes
+    """
+    SILENT = (1, "")
+    INFO = (2, "\033[97m")
+    WARN = (3, "\033[93m")
+    ERROR = (4, "\033[91m")
+    DEBUG = (5, "\033[96m")
+
+    def __init__(self, priority, color):
+        """
+        :param priority: Priority of level
+        :param color: ANSI color code
+        """
+        self.priority = priority
+        self._color = color
+
+    def __lt__(self, other):
+        # 1 has priority over N, even if 1 < N
+        return self.value > other.value
+
+    def __str__(self):
+        """
+        :return: Status name in its color
+        """
+        return f"{self._color}{self.name}{CLEAR}"
+
+
+class Logger:
+    """
+    Custom logger
+    """
+    _instance = None
+
+    def __new__(cls):
+        """
+        Create new logger instance
+        """
+        # init if not created
+        if cls._instance is None:
+            cls._instance = super(Logger, cls).__new__(cls)
+            cls._instance._initialize_logger()
+        return cls._instance
+
+    def _initialize_logger(self,
+                           logging_level: Literal[Level.SILENT, Level.INFO, Level.ERROR, Level.DEBUG] = Level.INFO):
+        """
+        Create new logger instance. Can be SILENT, INFO, ERROR, or DEBUG
+
+        :param logging_level: Logging level (default: INFO)
+        """
+        if logging_level not in [Level.SILENT, Level.INFO, Level.ERROR, Level.DEBUG]:
+            raise ValueError(f"Invalid logging level: '{logging_level.name}'. "
+                             f"Must be one of "
+                             f"{[Level.SILENT.name, Level.INFO.name, Level.ERROR.name, Level.DEBUG.name]}")
+        self._logging_level = logging_level
+
+    def _log(self, level: Level, msg: str, exception: Exception | None = None) -> None:
+        """
+        Print log message
+
+        :param level: logging level
+        :param msg: Message to print
+        :param exception: Optional exception type to print
+        """
+        # Don't print if level lower than the logger
+        if level < self._logging_level:
+            return
+        # Build log message
+        log_msg = f"{datetime.now()} | {level} {' ' * (5 - len(level.name))}"
+        if exception:
+            log_msg += f"| {type(exception).__name__} "
+        # print
+        print(f"{log_msg}| {msg}")
+
+    def set_log_level(self, logging_level: Literal[Level.SILENT, Level.INFO, Level.ERROR, Level.DEBUG]) -> None:
+        """
+         Set logging level. Can be SILENT, INFO, ERROR, or DEBUG
+
+         :param logging_level: Logging level
+         """
+        self._initialize_logger(logging_level)
+
+    def get_logger(self):
+        """
+        Get logger instance
+        """
+        return self
+
+    def debug(self, msg: str) -> None:
+        """
+        Print debug message
+
+        :param msg: Message to print
+        """
+        self._log(Level.DEBUG, msg)
+
+    def info(self, msg: str) -> None:
+        """
+        Print info message
+
+        :param msg: Message to print
+        """
+        self._log(Level.INFO, msg)
+
+    def warn(self, msg: str, exception: Exception | None = None) -> None:
+        """
+        Print warn message
+
+        :param msg: Message to print
+        :param exception: Optional exception type to print
+        """
+        self._log(Level.WARN, msg, exception)
+
+    @dispatch(str, Exception)
+    def error(self, msg: str, exception: Exception | None = None) -> None:
+        """
+        Print error message with a message
+
+        :param msg: Message to print
+        :param exception: Optional exception type to print
+        """
+        self._log(Level.ERROR, msg, exception)
+
+    @dispatch(Exception)
+    def error(self, exception: Exception) -> None:
+        """
+        Print the exception and exception error
+        """
+        self._log(Level.ERROR, exception.__str__(), exception)
+
+
+# Global logger
+logger = Logger()
