@@ -8,8 +8,8 @@ import argparse
 import csv
 from argparse import ArgumentParser
 
-from db.threat_actor_database import ThreatActorDatabase, Association, Table
-from nvd.cwe_search import get_cwe_ids
+from db.threat_actor_database import ThreatActorDatabase, Association
+from nvd.search import get_query_time_estimate, get_cwe_ids
 
 
 def _nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
@@ -19,9 +19,16 @@ def _nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
     :param database: Threat Actor database to update
     """
     cve_ids = database.get_all_unprocessed_cves()
-    for result in get_cwe_ids(cve_ids):
-        for cwe_id in result.cwe_ids:
-            database.associate_cve_to_cwe(result.cve_id, cwe_id, result.source, True)
+    h, m, s = get_query_time_estimate(len(cve_ids))
+    print(f"Estimated time: {h:d}:{m:02d}:{s:02d}")
+    # query for each cve
+    for cve_id in cve_ids:
+        try:
+            result = get_cwe_ids(cve_id)
+            # add all cwes found in the result
+            [database.associate_cve_to_cwe(cve_id, cwe_id, result.source, True) for cwe_id in result.cwe_ids]
+        except Exception as e:
+            print(e)    # todo handle
 
 
 def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, association: Association) -> None:
@@ -45,7 +52,7 @@ def _execute(database: ThreatActorDatabase, args: argparse.Namespace) -> None:
     Execute a command in the database
 
     :param database: Threat Actor Database
-    :param args: args to get command detatils from
+    :param args: args to get command details from
     """
     match args.command:
         # Load data into db
@@ -56,9 +63,9 @@ def _execute(database: ThreatActorDatabase, args: argparse.Namespace) -> None:
         # Update cve and cwe mappings with nvd data
         case 'update':
             _nvd_associate_cve_to_cwe(database)
-        # TODO
-        # case 'search':
-        #     result = db.search(args.campaign, args.country, args.threat_group, args.threat_actor, args.cve, args.cwe)
+        case 'search':
+            # todo
+            pass
 
 
 def _launch_cli(database: ThreatActorDatabase) -> None:

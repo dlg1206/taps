@@ -211,10 +211,10 @@ class ThreatActorDatabase:
         """
         # insert if dne
         try:
-            self._insert(Table.CAMPAIGN, [name], columns=['name'])
+            self._insert(Table.CAMPAIGN, [name.lower()], columns=['name'])
         except IntegrityError as ie:
             print(ie)  # todo handle
-        return int(self._select(Table.CAMPAIGN, where_equals=('name', name))[0][0])
+        return int(self._select(Table.CAMPAIGN, where_equals=('name', name.lower()))[0][0])
 
     def _insert_country(self, name: str) -> int:
         """
@@ -225,10 +225,10 @@ class ThreatActorDatabase:
         """
         # insert if dne
         try:
-            self._insert(Table.COUNTRY, [name], columns=['name'])
+            self._insert(Table.COUNTRY, [name.lower()], columns=['name'])
         except IntegrityError as ie:
             print(ie)  # todo handle
-        return int(self._select(Table.COUNTRY, where_equals=('name', name))[0][0])
+        return int(self._select(Table.COUNTRY, where_equals=('name', name.lower()))[0][0])
 
     def _insert_threat_actor(self, name: str, method: str | None = None) -> int:
         """
@@ -240,10 +240,10 @@ class ThreatActorDatabase:
         """
         # insert if dne
         try:
-            self._insert(Table.THREAT_ACTOR, [name, method], columns=['name', 'class'])
+            self._insert(Table.THREAT_ACTOR, [name.lower(), method], columns=['name', 'class'])
         except IntegrityError as ie:
             print(ie)  # todo handle
-        return int(self._select(Table.THREAT_ACTOR, where_equals=('name', name))[0][0])
+        return int(self._select(Table.THREAT_ACTOR, where_equals=('name', name.lower()))[0][0])
 
     def _insert_threat_group(self, name: str) -> int:
         """
@@ -254,10 +254,10 @@ class ThreatActorDatabase:
         """
         # insert if dne
         try:
-            self._insert(Table.THREAT_GROUP, [name], columns=['name'])
+            self._insert(Table.THREAT_GROUP, [name.lower()], columns=['name'])
         except IntegrityError as ie:
             print(ie)  # todo handle
-        return int(self._select(Table.THREAT_GROUP, where_equals=('name', name))[0][0])
+        return int(self._select(Table.THREAT_GROUP, where_equals=('name', name.lower()))[0][0])
 
     def _insert_cve(self, cve_id: str) -> str:
         """
@@ -268,7 +268,7 @@ class ThreatActorDatabase:
         """
         # insert if dne
         try:
-            self._insert(Table.CVE, [cve_id], columns=['cve_id'])
+            self._insert(Table.CVE, [cve_id.upper()], columns=['cve_id'])
         except IntegrityError as ie:
             print(ie)  # todo handle
         return cve_id.upper()
@@ -282,7 +282,7 @@ class ThreatActorDatabase:
         """
         # insert if dne
         try:
-            self._insert(Table.CWE, [cwe_id], columns=['cwe_id'])
+            self._insert(Table.CWE, [cwe_id.upper()], columns=['cwe_id'])
         except IntegrityError as ie:
             print(ie)  # todo handle
         return cwe_id.upper()
@@ -296,6 +296,9 @@ class ThreatActorDatabase:
         Get all CVEs in the database
         """
         return [entry[0] for entry in self._select(Table.CVE, ['cve_id'], where_equals=('searched_nvd', '0'))]
+
+    def search(self, entity: Table, keyword: str) -> SearchResult:
+        pass
 
     #
     # PUBLIC UPDATE
