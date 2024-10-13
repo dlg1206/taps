@@ -165,7 +165,7 @@ class Logger:
         """
         self._log(Level.WARN, msg, exception)
 
-    @dispatch(str, Exception)
+
     def error(self, msg: str, exception: Exception | None = None) -> None:
         """
         Print error message with a message
@@ -175,7 +175,6 @@ class Logger:
         """
         self._log(Level.ERROR, msg, exception)
 
-    @dispatch(Exception)
     def error(self, exception: Exception) -> None:
         """
         Print the exception and exception error
