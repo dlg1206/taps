@@ -4,7 +4,7 @@ Description: Logger for actions
 
 @author Derek Garcia
 """
-
+import inspect
 from datetime import datetime
 from enum import Enum
 from typing import Literal
@@ -12,6 +12,7 @@ from typing import Literal
 from multipledispatch import dispatch
 
 CLEAR = "\033[00m"
+CALLER_FRAME_DISTANCE = 3
 
 
 class Level(Enum):
@@ -41,6 +42,21 @@ class Level(Enum):
         :return: Status name in its color
         """
         return f"{self._color}{self.name}{CLEAR}"
+
+
+def _get_caller_module_name() -> str | None:
+    """
+    Search the stack from to get the caller module name
+
+    :return: the caller module, None if none
+    """
+    # Get caller frame
+    frame = inspect.currentframe()
+    for _ in range(CALLER_FRAME_DISTANCE):
+        frame = frame.f_back
+
+    caller_module = inspect.getmodule(frame)
+    return caller_module.__name__ if caller_module else None
 
 
 class Logger:
@@ -83,8 +99,14 @@ class Logger:
         # Don't print if level lower than the logger
         if level < self._logging_level:
             return
+
         # Build log message
         log_msg = f"{datetime.now()} | {level} {' ' * (5 - len(level.name))}"
+
+        caller = _get_caller_module_name()
+        if caller:
+            log_msg += f" | {caller} "
+
         if exception:
             log_msg += f"| {type(exception).__name__} "
         # print
