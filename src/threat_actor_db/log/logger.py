@@ -24,7 +24,7 @@ class Level(Enum):
     ERROR = (4, "\033[91m")
     DEBUG = (5, "\033[96m")
 
-    def __init__(self, priority, color):
+    def __init__(self, priority: int, color: str):
         """
         :param priority: Priority of level
         :param color: ANSI color code
@@ -67,7 +67,7 @@ class Logger:
         :param logging_level: Logging level (default: INFO)
         """
         if logging_level not in [Level.SILENT, Level.INFO, Level.ERROR, Level.DEBUG]:
-            raise ValueError(f"Invalid logging level: '{logging_level.name}'. "
+            raise ValueError(f"Invalid logging level: '{logging_level}'. "
                              f"Must be one of "
                              f"{[Level.SILENT.name, Level.INFO.name, Level.ERROR.name, Level.DEBUG.name]}")
         self._logging_level = logging_level
@@ -90,13 +90,27 @@ class Logger:
         # print
         print(f"{log_msg}| {msg}")
 
-    def set_log_level(self, logging_level: Literal[Level.SILENT, Level.INFO, Level.ERROR, Level.DEBUG]) -> None:
+    def set_log_level(self, logging_level: str) -> None:
         """
          Set logging level. Can be SILENT, INFO, ERROR, or DEBUG
 
          :param logging_level: Logging level
          """
-        self._initialize_logger(logging_level)
+        match logging_level.upper():
+            case "SILENT":
+                self._initialize_logger(Level.SILENT)
+            case "INFO":
+                self._initialize_logger(Level.INFO)
+            case "WARN":
+                self._initialize_logger(Level.WARN)
+            case "ERROR":
+                self._initialize_logger(Level.ERROR)
+            case "DEBUG":
+                self._initialize_logger(Level.DEBUG)
+            case _:
+                raise ValueError(f"Invalid logging level: '{logging_level}'. "
+                                 f"Must be one of "
+                                 f"{[member.name for member in Level]}")
 
     def get_logger(self):
         """
