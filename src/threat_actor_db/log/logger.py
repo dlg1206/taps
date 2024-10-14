@@ -8,9 +8,8 @@ import inspect
 import sys
 from datetime import datetime
 from enum import Enum
-from typing import Literal, List, Any, Iterable
+from typing import Literal, Any, Iterable
 
-from multipledispatch import dispatch
 from tqdm import tqdm
 
 CLEAR = "\033[00m"
@@ -26,6 +25,7 @@ class Level(Enum):
     WARN = (3, "\033[93m")
     ERROR = (4, "\033[91m")
     DEBUG = (5, "\033[96m")
+    FATAL = (-1, "\033[91m")
 
     def __init__(self, priority: int, color: str):
         """
@@ -205,8 +205,19 @@ class Logger:
     def error_exp(self, exception: Exception) -> None:
         """
         Print the exception and exception error
+
+        :param exception: Optional exception type to print
         """
         self._log(Level.ERROR, exception.__str__(), exception)
+
+    def fatal(self, exception: Exception) -> None:
+        """
+        Report fail message and exit
+
+        :param exception: Optional exception type to print
+        """
+        self._log(Level.FATAL, exception.__str__(), exception)
+        exit(1)
 
 
 # Global logger

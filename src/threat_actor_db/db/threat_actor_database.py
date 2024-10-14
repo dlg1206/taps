@@ -7,12 +7,11 @@ Description: Sqlite database interface for handling threat actor data
 import os
 from contextlib import contextmanager
 from enum import Enum
+from pathlib import Path
 from sqlite3 import Connection, Cursor, connect, IntegrityError, OperationalError
 from typing import List, Tuple, Callable
 
-from tqdm import tqdm
-
-from log.logger import logger, Level
+from log.logger import logger
 
 DDL_PATH = f"{os.path.dirname(__file__)}/ddl"  # path to ddb to make db
 
@@ -86,6 +85,8 @@ class ThreatActorDatabase:
 
         # build db
         logger.info(f"Creating database at {self._db_location}")
+        db_dir = os.path.dirname(self._db_location)
+        Path(db_dir).mkdir(parents=True, exist_ok=True)
         sql_files = []
         # recursive parse ddl directory
         for root, dirs, files in os.walk(ddl_location):
@@ -117,7 +118,7 @@ class ThreatActorDatabase:
             conn = connect(self._db_location)
             yield conn
         except OperationalError as oe:
-            logger.error_exp(oe)
+            logger.fatal(oe)
         finally:
             if conn:
                 conn.rollback()  # clear any uncommitted transactions
@@ -137,7 +138,7 @@ class ThreatActorDatabase:
             cur.execute("PRAGMA foreign_keys = ON;")  # enforce foreign keys
             yield cur
         except OperationalError as oe:
-            logger.error_exp(oe)
+            logger.fatal(oe)
         finally:
             if cur:
                 cur.close()

@@ -8,8 +8,6 @@ import argparse
 import csv
 from argparse import ArgumentParser
 
-from tqdm import tqdm
-
 from db.threat_actor_database import ThreatActorDatabase, Association
 from log.logger import Level, logger
 from nvd.search import get_cwe_ids, get_query_time_estimate
@@ -118,7 +116,7 @@ def _create_parser(for_cli_loop: bool = False) -> ArgumentParser:
         parser.add_argument('-l', '--log-level',
                             metavar="<log level>",
                             choices=[Level.INFO.name, Level.DEBUG.name, Level.ERROR.name],
-                            help="Set log level",
+                            help=f"Set log level (Default: INFO) ({[Level.INFO.name, Level.DEBUG.name, Level.ERROR.name]})",
                             default=Level.INFO.name)
         parser.add_argument('-s', '--silent',
                             action='store_true',
@@ -146,7 +144,7 @@ def _create_parser(for_cli_loop: bool = False) -> ArgumentParser:
     load = commands.add_parser('load', help='Load associate datasource to database')
 
     load.add_argument('association',
-                      help='Type of association to load',
+                      help=f'Type of association to load ({[member.value for member in Association]})',
                       metavar='<association>',
                       choices=[member.value for member in Association])
 

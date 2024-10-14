@@ -3,5 +3,5 @@
 CREATE TABLE IF NOT EXISTS country
 (
     country_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name     TEXT UNIQUE NOT NULL
+    name       TEXT UNIQUE NOT NULL
 );
