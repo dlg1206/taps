@@ -5,83 +5,184 @@ Description: Main Program that loads env vars and launches database
 @author Derek Garcia
 """
 import argparse
+import csv
+from argparse import ArgumentParser
 
-import yaml
-
-from db.ThreatActorDatabase import ThreatActorDatabase
-from nvd.cwe_search import get_cwe_ids
+from db.threat_actor_database import ThreatActorDatabase, Association
+from nvd.search import get_query_time_estimate, get_cwe_ids
 
 
-def _upload_threat_actors(threat_actor_file: str, search_for_cwes: bool) -> None:
+def _nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
     """
-    Parse threat actor data from yaml file and upload to db
+    Search NVD for associated CWEs and add them to the threat actor database
 
-    :param threat_actor_file: File to parse
-    :param search_for_cwes: Boolean to search for CWEs in the NVD if true
+    :param database: Threat Actor database to update
     """
-    threat_actor_db = ThreatActorDatabase("data/db/threat_actor.db")
-
-    # Load the YAML file
-    with open(threat_actor_file, 'r') as file:
-        data = yaml.safe_load(file)
-
-    # upload CVE data for threat actor
-    for actor in data['threat_actors']:
-        for cve in actor['cves']:
-            threat_actor_db.add_threat_actor(actor['name'], cve['id'], cve['source'])
-
-    # Search NVD for cves if cves to update
-    cve_ids = threat_actor_db.get_all_unprocessed_cves()
-    if search_for_cwes and len(cve_ids) > 0:
-        results = get_cwe_ids(cve_ids)
-        # update db
-        for cve_id, cwe_ids in results.items():
-            for cwe_id in cwe_ids:
-                threat_actor_db.add_cwe(cve_id, cwe_id)
+    cve_ids = database.get_all_unprocessed_cves()
+    h, m, s = get_query_time_estimate(len(cve_ids))
+    print(f"Estimated time: {h:d}:{m:02d}:{s:02d}")
+    # query for each cve
+    for cve_id in cve_ids:
+        try:
+            result = get_cwe_ids(cve_id)
+            # add all cwes found in the result
+            [database.associate_cve_to_cwe(cve_id, cwe_id, result.source, True) for cwe_id in result.cwe_ids]
+        except Exception as e:
+            print(e)    # todo handle
 
 
-def _upload_technical_impact(technical_impacts_file: str) -> None:
+def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, association: Association) -> None:
     """
-    Parse technical impact data from yaml file and upload to db
+    Read data from database and associate them to x and y based on the given association
 
-    :param technical_impacts_file: Path to technical impact
+    :param database: Threat Actor database to update
+    :param datasource: Path to csv file containing association data
+    :param association: Association type of datasource
     """
-    threat_actor_db = ThreatActorDatabase("data/db/threat_actor.db")
+    add_association_method = database.get_association_method(association)
+    # open CSV and add data
+    with open(datasource, mode='r') as file:
+        reader = csv.reader(file)
+        for row in reader:
+            add_association_method(row[0], row[1], row[2])
 
-    # Load the YAML file
-    with open(technical_impacts_file, 'r') as file:
-        data = yaml.safe_load(file)
 
-    # upload technical impact for cwe
-    for cwe in data['technical_impact']:
-        for impact_id in cwe['cwe']['technical_impact']:
-            threat_actor_db.attribute_technical_impact_to_cwe(cwe['cwe']['id'], impact_id)
+def _execute(database: ThreatActorDatabase, args: argparse.Namespace) -> None:
+    """
+    Execute a command in the database
+
+    :param database: Threat Actor Database
+    :param args: args to get command details from
+    """
+    match args.command:
+        # Load data into db
+        case 'load':
+            _associate_x_to_y(database, args.datasource, Association(args.association))
+            if args.update:
+                _nvd_associate_cve_to_cwe(database)
+        # Update cve and cwe mappings with nvd data
+        case 'update':
+            _nvd_associate_cve_to_cwe(database)
+        case 'search':
+            # todo
+            pass
+
+
+def _launch_cli(database: ThreatActorDatabase) -> None:
+    """
+    Launch a command line interface for interacting with the database
+
+    :param database: Threat Actor Database
+    """
+    print("Welcome to the cli")
+    cli_parser = _create_parser(True)
+    print(f"{cli_parser.print_help()}")
+    # Get commands
+    while True:
+        commands = input("> ").split(' ')
+        # exit on 'exit' keyword
+        if len(commands) == 1 and commands[0] == 'exit':
+            break
+        try:
+            args = cli_parser.parse_args(commands)
+            _execute(database, args)
+        except SystemExit:
+            print("\n")  # skip a few lines not to overlap with stderr
+
+    print("done")
+
+
+def _create_parser(for_cli_loop: bool = False) -> ArgumentParser:
+    """
+    Create the Arg parser
+
+    :param for_cli_loop: Boolean if for CLI loop, excludes commands if true (Default: False)
+    :return: Arg parser
+    """
+    parser = argparse.ArgumentParser(
+        description="Database threat actors associated CVEs",
+        prog="" if for_cli_loop else "threat_actor_db"
+    )
+
+    if not for_cli_loop:
+        # add the initial db arg
+        parser.add_argument('database',
+                            type=str,
+                            metavar="<database file>",
+                            help="Path to database file to create or use")
+
+    # Create subparsers for different commands
+    commands = parser.add_subparsers(dest='command', required=True)
+
+    if not for_cli_loop:
+        # to prevent opening shells within shells
+        commands.add_parser('cli', help='Launch CLI to interact with the database')
+
+        # Create command
+        create = commands.add_parser('create', help='Create a new database')
+        create.add_argument('-f', '--force',
+                            action='store_true',
+                            help='Overwrite existing database if exists.',
+                            default=False)
+
+    # Update command
+    commands.add_parser('update', help='Search NVD to associate stored CVEs with CWEs')
+
+    # Load command
+    load = commands.add_parser('load', help='Load associate datasource to database')
+
+    load.add_argument('association',
+                      help='Type of association to load',
+                      metavar='<association>',
+                      choices=[member.value for member in Association])
+
+    load.add_argument('datasource',
+                      help='CSV datasource to load',
+                      metavar='<path>')
+
+    load.add_argument('-u', '--update',
+                      help='Search NVD to associate stored CVEs with CWEs',
+                      action='store_true',
+                      default=False)
+    # Search command
+    # TODO
+    # search = commands.add_parser('search', help='Create a profile of a threat actor entity')
+    # # filters
+    # search.add_argument('-ca', '--campaign',
+    #                     help='Name of campaign to include in profile',
+    #                     metavar='<name>')
+    # search.add_argument('-co', '--country',
+    #                     help='Name of country to include in profile',
+    #                     metavar='<name>')
+    # search.add_argument('-tg', '--threat-group',
+    #                     help='Name of threat group to include in profile',
+    #                     metavar='<name>')
+    # search.add_argument('-ta', '--threat-actor',
+    #                     help='Name of threat actor to include in profile',
+    #                     metavar='<name>')
+    # search.add_argument('-cve', '--cve',
+    #                     help='CVE to include in profile',
+    #                     metavar='<cve id>')
+    # search.add_argument('-cwe', '--cwe',
+    #                     help='CWE to include in profile',
+    #                     metavar='<cve id>')
+    return parser
+
+
+def main() -> None:
+    """
+    Parse initial arguments and execute commands
+    """
+    args = _create_parser().parse_args()
+    # create command
+    db = ThreatActorDatabase(args.database, force_rebuild=args.force if args.command == 'create' else False)
+    if args.command == 'cli':
+        # launch the cli
+        _launch_cli(db)
+    else:
+        # else just execute the single command
+        _execute(db, args)
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Database of threat actors and associated CVEs and CWEs')
-
-    threat_actor = parser.add_argument_group(
-        title='Add Threat Actors',
-        description='Update database with threat actors')
-    threat_actor.add_argument("-t", "--threat_actors",
-                              help="Path to file with threat actor details",
-                              metavar="<path>",
-                              required=True)
-
-    threat_actor.add_argument("-c", "--config_cwe",
-                              help="Add technical impact data for CWEs",
-                              metavar="<path>",
-                              required=True)
-
-    threat_actor.add_argument("-u", "--update",
-                              help="Query NVD database to search for CWEs",
-                              action="store_true",
-                              default=False)
-    args = parser.parse_args()
-
-    if args.threat_actors:
-        _upload_threat_actors(args.threat_actors, args.update)
-
-    if args.config_cwe:
-        _upload_technical_impact(args.config_cwe)
+    main()
