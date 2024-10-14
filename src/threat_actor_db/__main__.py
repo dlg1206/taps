@@ -116,7 +116,7 @@ def _create_parser(for_cli_loop: bool = False) -> ArgumentParser:
         parser.add_argument('-l', '--log-level',
                             metavar="<log level>",
                             choices=[Level.INFO.name, Level.DEBUG.name, Level.ERROR.name],
-                            help="Set log level",
+                            help=f"Set log level ({[Level.INFO.name, Level.DEBUG.name, Level.ERROR.name]})",
                             default=Level.INFO.name)
         parser.add_argument('-s', '--silent',
                             action='store_true',
