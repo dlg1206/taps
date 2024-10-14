@@ -8,8 +8,11 @@ import argparse
 import csv
 from argparse import ArgumentParser
 
+from tqdm import tqdm
+
 from db.threat_actor_database import ThreatActorDatabase, Association
-from nvd.search import get_query_time_estimate, get_cwe_ids
+from log.logger import Level, logger
+from nvd.search import get_cwe_ids, get_query_time_estimate
 
 
 def _nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
@@ -18,17 +21,18 @@ def _nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
 
     :param database: Threat Actor database to update
     """
+    logger.info(f"Querying NVD for CWEs")
     cve_ids = database.get_all_unprocessed_cves()
     h, m, s = get_query_time_estimate(len(cve_ids))
-    print(f"Estimated time: {h:d}:{m:02d}:{s:02d}")
+    logger.info(f"Estimated NVD query time: {h:02d}:{m:02d}:{s:02d}")
+
     # query for each cve
-    for cve_id in cve_ids:
-        try:
-            result = get_cwe_ids(cve_id)
-            # add all cwes found in the result
+    for cve_id in logger.get_data_queue(cve_ids, 'Querying NVD', 'CVE'):
+        result = get_cwe_ids(cve_id)
+        # add all cwes found in the result if found
+        if result is not None:
             [database.associate_cve_to_cwe(cve_id, cwe_id, result.source, True) for cwe_id in result.cwe_ids]
-        except Exception as e:
-            print(e)    # todo handle
+    logger.info(f"Queried NVD for CWEs")
 
 
 def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, association: Association) -> None:
@@ -42,9 +46,10 @@ def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, associatio
     add_association_method = database.get_association_method(association)
     # open CSV and add data
     with open(datasource, mode='r') as file:
-        reader = csv.reader(file)
-        for row in reader:
+        logger.info(f"Loading {association.name} associations from {datasource}")
+        for row in logger.get_data_queue([r for r in csv.reader(file)], "Loading associations", "association"):
             add_association_method(row[0], row[1], row[2])
+    logger.info(f"Loaded {association.name} associations from {datasource}")
 
 
 def _execute(database: ThreatActorDatabase, args: argparse.Namespace) -> None:
@@ -110,6 +115,15 @@ def _create_parser(for_cli_loop: bool = False) -> ArgumentParser:
                             type=str,
                             metavar="<database file>",
                             help="Path to database file to create or use")
+        parser.add_argument('-l', '--log-level',
+                            metavar="<log level>",
+                            choices=[Level.INFO.name, Level.DEBUG.name, Level.ERROR.name],
+                            help="Set log level",
+                            default=Level.INFO.name)
+        parser.add_argument('-s', '--silent',
+                            action='store_true',
+                            help='Run in silent mode',
+                            default=False)
 
     # Create subparsers for different commands
     commands = parser.add_subparsers(dest='command', required=True)
@@ -174,6 +188,14 @@ def main() -> None:
     Parse initial arguments and execute commands
     """
     args = _create_parser().parse_args()
+    # set logging level
+    if args.silent:
+        # silent override all
+        logger.set_log_level(Level.SILENT)
+    elif args.log_level is not None:
+        # else update if option
+        logger.set_log_level(args.log_level)
+
     # create command
     db = ThreatActorDatabase(args.database, force_rebuild=args.force if args.command == 'create' else False)
     if args.command == 'cli':
