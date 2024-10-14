@@ -10,7 +10,7 @@ from argparse import ArgumentParser
 
 from db.threat_actor_database import ThreatActorDatabase, Association
 from log.logger import Level, logger
-from nvd.search import get_query_time_estimate, get_cwe_ids
+from nvd.search import get_cwe_ids, get_query_time_estimate
 
 
 def _nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
@@ -24,12 +24,10 @@ def _nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
     logger.info(f"Estimated time: {h:d}:{m:02d}:{s:02d}")
     # query for each cve
     for cve_id in cve_ids:
-        try:
-            result = get_cwe_ids(cve_id)
-            # add all cwes found in the result
+        result = get_cwe_ids(cve_id)
+        # add all cwes found in the result if found
+        if result is not None:
             [database.associate_cve_to_cwe(cve_id, cwe_id, result.source, True) for cwe_id in result.cwe_ids]
-        except Exception as e:
-            logger.error(e)
 
 
 def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, association: Association) -> None:
@@ -43,9 +41,11 @@ def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, associatio
     add_association_method = database.get_association_method(association)
     # open CSV and add data
     with open(datasource, mode='r') as file:
+        logger.info(f"Loading {association.name} associations from {datasource}")
         reader = csv.reader(file)
         for row in reader:
             add_association_method(row[0], row[1], row[2])
+    logger.info(f"Loaded {association.name} associations from {datasource}")
 
 
 def _execute(database: ThreatActorDatabase, args: argparse.Namespace) -> None:

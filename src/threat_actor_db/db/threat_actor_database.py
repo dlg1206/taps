@@ -10,6 +10,8 @@ from enum import Enum
 from sqlite3 import Connection, Cursor, connect, IntegrityError, OperationalError
 from typing import List, Tuple, Callable
 
+from log.logger import logger
+
 DDL_PATH = f"{os.path.dirname(__file__)}/ddl"  # path to ddb to make db
 
 
@@ -70,11 +72,18 @@ class ThreatActorDatabase:
 
         # If db exists, don't rebuild
         if os.path.exists(self._db_location) and not force_rebuild:
+            logger.info(f"Using database at {self._db_location}")
             return
+        if force_rebuild:
+            logger.warn("Force rebuilding the database")
+
         # delete old iff exists
         if os.path.exists(self._db_location):
+            logger.debug_msg(f"Deleting {self._db_location}")
             os.remove(self._db_location)
+
         # build db
+        logger.info(f"Creating database at {self._db_location}")
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 # recursive parse ddl directory
@@ -85,7 +94,9 @@ class ThreatActorDatabase:
                             continue
                         # Execute sql file
                         with open(os.path.join(root, file), 'r') as sql_file:
+                            logger.debug_msg(f"Loading {os.path.join(root, file)}")
                             cur.executescript(sql_file.read())
+        logger.info(f"Created database at {self._db_location}")
 
     @contextmanager
     def _open_connection(self) -> Connection:
@@ -99,8 +110,7 @@ class ThreatActorDatabase:
             conn = connect(self._db_location)
             yield conn
         except OperationalError as oe:
-            # todo handle can't connect
-            raise oe
+            logger.error_exp(oe)
         finally:
             if conn:
                 conn.rollback()  # clear any uncommitted transactions
@@ -120,8 +130,7 @@ class ThreatActorDatabase:
             cur.execute("PRAGMA foreign_keys = ON;")  # enforce foreign keys
             yield cur
         except OperationalError as oe:
-            # todo handle can't connect
-            raise oe
+            logger.error_exp(oe)
         finally:
             if cur:
                 cur.close()
@@ -147,7 +156,7 @@ class ThreatActorDatabase:
                     conn.commit()
                 except OperationalError as oe:
                     # failed to insert
-                    print(oe)  # todo -handle
+                    logger.error_exp(oe)
 
     def _select(self, table: Table | Association, columns: List[str] = None, where_equals: Tuple[str, str] = None) \
             -> List[Tuple[str]]:
@@ -196,7 +205,7 @@ class ThreatActorDatabase:
                     conn.commit()
                 except OperationalError as oe:
                     # failed to insert
-                    print(oe)  # todo -handle
+                    logger.error_exp(oe)
 
     #
     # PRIVATE CREATE
@@ -210,11 +219,14 @@ class ThreatActorDatabase:
         :return: ID of campaign
         """
         # insert if dne
+        name = name.lower()
         try:
-            self._insert(Table.CAMPAIGN, [name.lower()], columns=['name'])
+            self._insert(Table.CAMPAIGN, [name], columns=['name'])
+            logger.debug_msg(f"Inserted campaign '{name}'")
         except IntegrityError as ie:
-            print(ie)  # todo handle
-        return int(self._select(Table.CAMPAIGN, where_equals=('name', name.lower()))[0][0])
+            logger.debug_exp(ie)
+            logger.warn(f"'{name}' already exists, skipping. . .")
+        return int(self._select(Table.CAMPAIGN, where_equals=('name', name))[0][0])
 
     def _insert_country(self, name: str) -> int:
         """
@@ -224,11 +236,14 @@ class ThreatActorDatabase:
         :return: ID of country
         """
         # insert if dne
+        name = name.lower()
         try:
-            self._insert(Table.COUNTRY, [name.lower()], columns=['name'])
+            self._insert(Table.COUNTRY, [name], columns=['name'])
+            logger.debug_msg(f"Inserted country '{name}'")
         except IntegrityError as ie:
-            print(ie)  # todo handle
-        return int(self._select(Table.COUNTRY, where_equals=('name', name.lower()))[0][0])
+            logger.debug_exp(ie)
+            logger.warn(f"'{name}' already exists, skipping. . .")
+        return int(self._select(Table.COUNTRY, where_equals=('name', name))[0][0])
 
     def _insert_threat_actor(self, name: str, method: str | None = None) -> int:
         """
@@ -239,11 +254,14 @@ class ThreatActorDatabase:
         :return: ID of threat_actor
         """
         # insert if dne
+        name = name.lower()
         try:
-            self._insert(Table.THREAT_ACTOR, [name.lower(), method], columns=['name', 'class'])
+            self._insert(Table.THREAT_ACTOR, [name, method], columns=['name', 'class'])
+            logger.debug_msg(f"Inserted threat actor '{name}'")
         except IntegrityError as ie:
-            print(ie)  # todo handle
-        return int(self._select(Table.THREAT_ACTOR, where_equals=('name', name.lower()))[0][0])
+            logger.debug_exp(ie)
+            logger.warn(f"'{name}' already exists, skipping. . .")
+        return int(self._select(Table.THREAT_ACTOR, where_equals=('name', name))[0][0])
 
     def _insert_threat_group(self, name: str) -> int:
         """
@@ -253,11 +271,14 @@ class ThreatActorDatabase:
         :return: ID of threat_group
         """
         # insert if dne
+        name = name.lower()
         try:
-            self._insert(Table.THREAT_GROUP, [name.lower()], columns=['name'])
+            self._insert(Table.THREAT_GROUP, [name], columns=['name'])
+            logger.debug_msg(f"Inserted threat group '{name}'")
         except IntegrityError as ie:
-            print(ie)  # todo handle
-        return int(self._select(Table.THREAT_GROUP, where_equals=('name', name.lower()))[0][0])
+            logger.debug_exp(ie)
+            logger.warn(f"'{name}' already exists, skipping. . .")
+        return int(self._select(Table.THREAT_GROUP, where_equals=('name', name))[0][0])
 
     def _insert_cve(self, cve_id: str) -> str:
         """
@@ -267,11 +288,14 @@ class ThreatActorDatabase:
         :return: CVE id
         """
         # insert if dne
+        cve_id = cve_id.upper()
         try:
-            self._insert(Table.CVE, [cve_id.upper()], columns=['cve_id'])
+            self._insert(Table.CVE, [cve_id], columns=['cve_id'])
+            logger.debug_msg(f"Inserted cve '{cve_id}'")
         except IntegrityError as ie:
-            print(ie)  # todo handle
-        return cve_id.upper()
+            logger.debug_exp(ie)
+            logger.warn(f"'{cve_id}' already exists, skipping. . .")
+        return cve_id
 
     def _insert_cwe(self, cwe_id: str) -> str:
         """
@@ -281,11 +305,14 @@ class ThreatActorDatabase:
         :return: CWE id
         """
         # insert if dne
+        cwe_id = cwe_id.upper()
         try:
-            self._insert(Table.CWE, [cwe_id.upper()], columns=['cwe_id'])
+            self._insert(Table.CWE, [cwe_id], columns=['cwe_id'])
+            logger.debug_msg(f"Inserted cwe '{cwe_id}'")
         except IntegrityError as ie:
-            print(ie)  # todo handle
-        return cwe_id.upper()
+            logger.debug_exp(ie)
+            logger.warn(f"'{cwe_id}' already exists, skipping. . .")
+        return cwe_id
 
     #
     # PUBLIC READ
@@ -317,7 +344,8 @@ class ThreatActorDatabase:
         try:
             self._insert(Association.CAMPAIGN__COUNTRY, [campaign_id, country_id, source])
         except IntegrityError as ie:
-            print(ie)  # todo handle
+            logger.debug_exp(ie)
+            logger.warn(f"'{campaign_name.lower()} <> {country_name.lower()}' already exists, skipping. . .")
 
     def associate_campaign_to_threat_actor(self, campaign_name: str, threat_actor_name: str, source: str) -> None:
         """
@@ -332,7 +360,8 @@ class ThreatActorDatabase:
         try:
             self._insert(Association.CAMPAIGN__THREAT_ACTOR, [campaign_id, threat_actor_id, source])
         except IntegrityError as ie:
-            print(ie)  # todo handle
+            logger.debug_exp(ie)
+            logger.warn(f"'{campaign_name.lower()} <> {threat_actor_name.lower()}' already exists, skipping. . .")
 
     def associate_campaign_to_threat_group(self, campaign_name: str, threat_group_name: str, source: str) -> None:
         """
@@ -347,7 +376,8 @@ class ThreatActorDatabase:
         try:
             self._insert(Association.CAMPAIGN__THREAT_GROUP, [campaign_id, threat_group_id, source])
         except IntegrityError as ie:
-            print(ie)  # todo handle
+            logger.debug_exp(ie)
+            logger.warn(f"'{campaign_name.lower()} <> {threat_group_name.lower()}' already exists, skipping. . .")
 
     def associate_country_to_threat_actor(self, country_name: str, threat_actor_name: str, source: str) -> None:
         """
@@ -362,7 +392,8 @@ class ThreatActorDatabase:
         try:
             self._insert(Association.COUNTRY__THREAT_ACTOR, [country_id, threat_actor_id, source])
         except IntegrityError as ie:
-            print(ie)  # todo handle
+            logger.debug_exp(ie)
+            logger.warn(f"'{country_name.lower()} <> {threat_actor_name.lower()}' already exists, skipping. . .")
 
     def associate_country_to_threat_group(self, country_name: str, threat_group_name: str, source: str) -> None:
         """
@@ -377,7 +408,8 @@ class ThreatActorDatabase:
         try:
             self._insert(Association.COUNTRY__THREAT_GROUP, [country_id, threat_group_id, source])
         except IntegrityError as ie:
-            print(ie)  # todo handle
+            logger.debug_exp(ie)
+            logger.warn(f"'{country_name.lower()} <> {threat_group_name.lower()}' already exists, skipping. . .")
 
     def associate_threat_group_to_cve(self, threat_group_name: str, cve_id: str, source: str) -> None:
         """
@@ -392,7 +424,8 @@ class ThreatActorDatabase:
         try:
             self._insert(Association.THREAT_GROUP__CVE, [threat_group_id, cve_id, source])
         except IntegrityError as ie:
-            print(ie)  # todo handle
+            logger.debug_exp(ie)
+            logger.warn(f"'{threat_group_name.lower()} <> {cve_id.upper()}' already exists, skipping. . .")
 
     def associate_threat_group_to_threat_actor(self, threat_group_name: str, threat_actor_name: str,
                                                source: str) -> None:
@@ -408,7 +441,8 @@ class ThreatActorDatabase:
         try:
             self._insert(Association.THREAT_GROUP__THREAT_ACTOR, [threat_group_id, threat_actor_id, source])
         except IntegrityError as ie:
-            print(ie)  # todo handle
+            logger.debug_exp(ie)
+            logger.warn(f"'{threat_group_name.lower()} <> {threat_actor_name.lower()}' already exists, skipping. . .")
 
     def associate_threat_actor_to_cve(self, threat_actor_name: str, cve_id: str, source: str) -> None:
         """
@@ -423,7 +457,8 @@ class ThreatActorDatabase:
         try:
             self._insert(Association.THREAT_ACTOR__CVE, [threat_actor_id, cve_id, source])
         except IntegrityError as ie:
-            print(ie)  # todo handle
+            logger.debug_exp(ie)
+            logger.warn(f"'{threat_actor_name.lower()} <> {cve_id.upper()}' already exists, skipping. . .")
 
     def associate_cve_to_cwe(self, cve: str, cwe: str, source: str, from_nvd: bool = False) -> None:
         """
@@ -439,7 +474,8 @@ class ThreatActorDatabase:
         try:
             self._insert(Association.CVE__CWE, [cve_id, cwe_id, source])
         except IntegrityError as ie:
-            print(ie)  # todo handle
+            logger.debug_exp(ie)
+            logger.warn(f"'{cve_id} <> {cwe_id}' already exists, skipping. . .")
         # mark as searched if from nvd
         if from_nvd:
             self._update(Table.CVE, [('searched_nvd', '1')], where_equals=('cve_id', cve_id))

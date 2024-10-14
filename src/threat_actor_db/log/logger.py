@@ -140,13 +140,21 @@ class Logger:
         """
         return self
 
-    def debug(self, msg: str) -> None:
+    def debug_msg(self, msg: str) -> None:
         """
         Print debug message
 
         :param msg: Message to print
         """
         self._log(Level.DEBUG, msg)
+
+    def debug_exp(self, exception: Exception) -> None:
+        """
+        Print debug error message
+
+        :param exception: exception
+        """
+        self._log(Level.DEBUG, exception.__str__(), exception)
 
     def info(self, msg: str) -> None:
         """
@@ -165,8 +173,7 @@ class Logger:
         """
         self._log(Level.WARN, msg, exception)
 
-
-    def error(self, msg: str, exception: Exception | None = None) -> None:
+    def error_msg(self, msg: str, exception: Exception | None = None) -> None:
         """
         Print error message with a message
 
@@ -175,7 +182,7 @@ class Logger:
         """
         self._log(Level.ERROR, msg, exception)
 
-    def error(self, exception: Exception) -> None:
+    def error_exp(self, exception: Exception) -> None:
         """
         Print the exception and exception error
         """
