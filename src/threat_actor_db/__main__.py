@@ -8,8 +8,6 @@ import argparse
 import csv
 from argparse import ArgumentParser
 
-from tqdm import tqdm
-
 from db.threat_actor_database import ThreatActorDatabase, Association
 from log.logger import Level, logger
 from nvd.search import get_cwe_ids, get_query_time_estimate

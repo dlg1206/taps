@@ -1,8 +1,6 @@
 import json
 import time
-from datetime import timedelta, datetime
 from typing import List, Tuple
-from urllib.error import HTTPError
 
 import requests
 

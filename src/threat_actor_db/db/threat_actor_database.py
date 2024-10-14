@@ -10,9 +10,7 @@ from enum import Enum
 from sqlite3 import Connection, Cursor, connect, IntegrityError, OperationalError
 from typing import List, Tuple, Callable
 
-from tqdm import tqdm
-
-from log.logger import logger, Level
+from log.logger import logger
 
 DDL_PATH = f"{os.path.dirname(__file__)}/ddl"  # path to ddb to make db
 

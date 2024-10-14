@@ -8,9 +8,8 @@ import inspect
 import sys
 from datetime import datetime
 from enum import Enum
-from typing import Literal, List, Any, Iterable
+from typing import Literal, Any, Iterable
 
-from multipledispatch import dispatch
 from tqdm import tqdm
 
 CLEAR = "\033[00m"
