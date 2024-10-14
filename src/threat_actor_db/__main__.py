@@ -8,6 +8,8 @@ import argparse
 import csv
 from argparse import ArgumentParser
 
+from tqdm import tqdm
+
 from db.threat_actor_database import ThreatActorDatabase, Association
 from log.logger import Level, logger
 from nvd.search import get_cwe_ids, get_query_time_estimate
@@ -19,15 +21,18 @@ def _nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
 
     :param database: Threat Actor database to update
     """
+    logger.info(f"Querying NVD for CWEs")
     cve_ids = database.get_all_unprocessed_cves()
     h, m, s = get_query_time_estimate(len(cve_ids))
-    logger.info(f"Estimated time: {h:d}:{m:02d}:{s:02d}")
+    logger.info(f"Estimated NVD query time: {h:02d}:{m:02d}:{s:02d}")
+
     # query for each cve
-    for cve_id in cve_ids:
+    for cve_id in logger.get_data_queue(cve_ids, 'Querying NVD', 'CVE'):
         result = get_cwe_ids(cve_id)
         # add all cwes found in the result if found
         if result is not None:
             [database.associate_cve_to_cwe(cve_id, cwe_id, result.source, True) for cwe_id in result.cwe_ids]
+    logger.info(f"Queried NVD for CWEs")
 
 
 def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, association: Association) -> None:
@@ -42,8 +47,7 @@ def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, associatio
     # open CSV and add data
     with open(datasource, mode='r') as file:
         logger.info(f"Loading {association.name} associations from {datasource}")
-        reader = csv.reader(file)
-        for row in reader:
+        for row in logger.get_data_queue([r for r in csv.reader(file)], "Loading associations", "association"):
             add_association_method(row[0], row[1], row[2])
     logger.info(f"Loaded {association.name} associations from {datasource}")
 

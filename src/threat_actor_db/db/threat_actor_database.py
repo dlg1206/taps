@@ -10,7 +10,9 @@ from enum import Enum
 from sqlite3 import Connection, Cursor, connect, IntegrityError, OperationalError
 from typing import List, Tuple, Callable
 
-from log.logger import logger
+from tqdm import tqdm
+
+from log.logger import logger, Level
 
 DDL_PATH = f"{os.path.dirname(__file__)}/ddl"  # path to ddb to make db
 
@@ -84,18 +86,23 @@ class ThreatActorDatabase:
 
         # build db
         logger.info(f"Creating database at {self._db_location}")
+        sql_files = []
+        # recursive parse ddl directory
+        for root, dirs, files in os.walk(ddl_location):
+            for file in files:
+                # skip any non sql files
+                if not (file.endswith(".sql")):
+                    continue
+                sql_files.append(os.path.join(root, file))
+
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
-                # recursive parse ddl directory
-                for root, dirs, files in os.walk(ddl_location):
-                    for file in files:
-                        # skip any non sql files
-                        if not (file.endswith(".sql")):
-                            continue
-                        # Execute sql file
-                        with open(os.path.join(root, file), 'r') as sql_file:
-                            logger.debug_msg(f"Loading {os.path.join(root, file)}")
-                            cur.executescript(sql_file.read())
+                for sql_file in logger.get_data_queue(sql_files, "Creating Database", "table"):
+                    # Execute sql file
+                    with open(sql_file, 'r') as file:
+                        logger.debug_msg(f"Loading {file}")
+                        cur.executescript(file.read())
+
         logger.info(f"Created database at {self._db_location}")
 
     @contextmanager

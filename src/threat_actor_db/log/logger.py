@@ -5,11 +5,13 @@ Description: Logger for actions
 @author Derek Garcia
 """
 import inspect
+import sys
 from datetime import datetime
 from enum import Enum
-from typing import Literal
+from typing import Literal, List, Any, Iterable
 
 from multipledispatch import dispatch
+from tqdm import tqdm
 
 CLEAR = "\033[00m"
 CALLER_FRAME_DISTANCE = 3
@@ -44,15 +46,16 @@ class Level(Enum):
         return f"{self._color}{self.name}{CLEAR}"
 
 
-def _get_caller_module_name() -> str | None:
+def _get_caller_module_name(caller_frame_distance: int = CALLER_FRAME_DISTANCE) -> str | None:
     """
     Search the stack from to get the caller module name
 
+    :param caller_frame_distance: Distance between the current frame and target module
     :return: the caller module, None if none
     """
     # Get caller frame
     frame = inspect.currentframe()
-    for _ in range(CALLER_FRAME_DISTANCE):
+    for _ in range(caller_frame_distance):
         frame = frame.f_back
 
     caller_module = inspect.getmodule(frame)
@@ -139,6 +142,23 @@ class Logger:
         Get logger instance
         """
         return self
+
+    def get_data_queue(self, data: Iterable[Any], description: str, unit: str) -> Iterable[Any]:
+        """
+        Create a dynamic loading bar if in INFO mode
+
+        :param data: Data to be looped over
+        :param description: Description of the process
+        :param unit: Unit of the process
+        """
+        # use pretty loading bar if INFO level
+        if self._logging_level == Level.INFO:
+            return tqdm(data,
+                        desc=f"{datetime.now()} | {Level.INFO}   | {_get_caller_module_name(2)} | {description}",
+                        unit=f" {unit}",
+                        file=sys.stdout)
+        # else just return data
+        return data
 
     def debug_msg(self, msg: str) -> None:
         """
