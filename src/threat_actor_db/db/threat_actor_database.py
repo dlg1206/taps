@@ -227,7 +227,6 @@ class ThreatActorDatabase:
         :return: ID of campaign
         """
         # insert if dne
-        name = name.lower()
         try:
             self._insert(Table.CAMPAIGN, [name], columns=['name'])
             logger.debug_msg(f"Inserted campaign '{name}'")
@@ -244,7 +243,6 @@ class ThreatActorDatabase:
         :return: ID of country
         """
         # insert if dne
-        name = name.lower()
         try:
             self._insert(Table.COUNTRY, [name], columns=['name'])
             logger.debug_msg(f"Inserted country '{name}'")
@@ -262,7 +260,6 @@ class ThreatActorDatabase:
         :return: ID of threat_actor
         """
         # insert if dne
-        name = name.lower()
         try:
             self._insert(Table.THREAT_ACTOR, [name, method], columns=['name', 'class'])
             logger.debug_msg(f"Inserted threat actor '{name}'")
@@ -279,7 +276,6 @@ class ThreatActorDatabase:
         :return: ID of threat_group
         """
         # insert if dne
-        name = name.lower()
         try:
             self._insert(Table.THREAT_GROUP, [name], columns=['name'])
             logger.debug_msg(f"Inserted threat group '{name}'")
@@ -353,7 +349,7 @@ class ThreatActorDatabase:
             self._insert(Association.CAMPAIGN__COUNTRY, [campaign_id, country_id, source])
         except IntegrityError as ie:
             logger.debug_exp(ie)
-            logger.warn(f"'{campaign_name.lower()} <> {country_name.lower()}' already exists, skipping. . .")
+            logger.warn(f"'{campaign_name} <> {country_name}' already exists, skipping. . .")
 
     def associate_campaign_to_threat_actor(self, campaign_name: str, threat_actor_name: str, source: str) -> None:
         """
@@ -369,7 +365,7 @@ class ThreatActorDatabase:
             self._insert(Association.CAMPAIGN__THREAT_ACTOR, [campaign_id, threat_actor_id, source])
         except IntegrityError as ie:
             logger.debug_exp(ie)
-            logger.warn(f"'{campaign_name.lower()} <> {threat_actor_name.lower()}' already exists, skipping. . .")
+            logger.warn(f"'{campaign_name} <> {threat_actor_name}' already exists, skipping. . .")
 
     def associate_campaign_to_threat_group(self, campaign_name: str, threat_group_name: str, source: str) -> None:
         """
@@ -385,7 +381,7 @@ class ThreatActorDatabase:
             self._insert(Association.CAMPAIGN__THREAT_GROUP, [campaign_id, threat_group_id, source])
         except IntegrityError as ie:
             logger.debug_exp(ie)
-            logger.warn(f"'{campaign_name.lower()} <> {threat_group_name.lower()}' already exists, skipping. . .")
+            logger.warn(f"'{campaign_name} <> {threat_group_name}' already exists, skipping. . .")
 
     def associate_country_to_threat_actor(self, country_name: str, threat_actor_name: str, source: str) -> None:
         """
@@ -401,7 +397,7 @@ class ThreatActorDatabase:
             self._insert(Association.COUNTRY__THREAT_ACTOR, [country_id, threat_actor_id, source])
         except IntegrityError as ie:
             logger.debug_exp(ie)
-            logger.warn(f"'{country_name.lower()} <> {threat_actor_name.lower()}' already exists, skipping. . .")
+            logger.warn(f"'{country_name} <> {threat_actor_name}' already exists, skipping. . .")
 
     def associate_country_to_threat_group(self, country_name: str, threat_group_name: str, source: str) -> None:
         """
@@ -417,7 +413,7 @@ class ThreatActorDatabase:
             self._insert(Association.COUNTRY__THREAT_GROUP, [country_id, threat_group_id, source])
         except IntegrityError as ie:
             logger.debug_exp(ie)
-            logger.warn(f"'{country_name.lower()} <> {threat_group_name.lower()}' already exists, skipping. . .")
+            logger.warn(f"'{country_name} <> {threat_group_name}' already exists, skipping. . .")
 
     def associate_threat_group_to_cve(self, threat_group_name: str, cve_id: str, source: str) -> None:
         """
@@ -433,7 +429,7 @@ class ThreatActorDatabase:
             self._insert(Association.THREAT_GROUP__CVE, [threat_group_id, cve_id, source])
         except IntegrityError as ie:
             logger.debug_exp(ie)
-            logger.warn(f"'{threat_group_name.lower()} <> {cve_id.upper()}' already exists, skipping. . .")
+            logger.warn(f"'{threat_group_name} <> {cve_id.upper()}' already exists, skipping. . .")
 
     def associate_threat_group_to_threat_actor(self, threat_group_name: str, threat_actor_name: str,
                                                source: str) -> None:
@@ -450,7 +446,7 @@ class ThreatActorDatabase:
             self._insert(Association.THREAT_GROUP__THREAT_ACTOR, [threat_group_id, threat_actor_id, source])
         except IntegrityError as ie:
             logger.debug_exp(ie)
-            logger.warn(f"'{threat_group_name.lower()} <> {threat_actor_name.lower()}' already exists, skipping. . .")
+            logger.warn(f"'{threat_group_name} <> {threat_actor_name}' already exists, skipping. . .")
 
     def associate_threat_actor_to_cve(self, threat_actor_name: str, cve_id: str, source: str) -> None:
         """
@@ -466,7 +462,7 @@ class ThreatActorDatabase:
             self._insert(Association.THREAT_ACTOR__CVE, [threat_actor_id, cve_id, source])
         except IntegrityError as ie:
             logger.debug_exp(ie)
-            logger.warn(f"'{threat_actor_name.lower()} <> {cve_id.upper()}' already exists, skipping. . .")
+            logger.warn(f"'{threat_actor_name} <> {cve_id.upper()}' already exists, skipping. . .")
 
     def associate_cve_to_cwe(self, cve: str, cwe: str, source: str, from_nvd: bool = False) -> None:
         """
