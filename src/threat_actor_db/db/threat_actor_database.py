@@ -7,6 +7,7 @@ Description: Sqlite database interface for handling threat actor data
 import os
 from contextlib import contextmanager
 from enum import Enum
+from pathlib import Path
 from sqlite3 import Connection, Cursor, connect, IntegrityError, OperationalError
 from typing import List, Tuple, Callable
 
@@ -84,6 +85,8 @@ class ThreatActorDatabase:
 
         # build db
         logger.info(f"Creating database at {self._db_location}")
+        db_dir = os.path.dirname(self._db_location)
+        Path(db_dir).mkdir(parents=True, exist_ok=True)
         sql_files = []
         # recursive parse ddl directory
         for root, dirs, files in os.walk(ddl_location):
