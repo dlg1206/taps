@@ -115,7 +115,7 @@ class ThreatActorDatabase:
             conn = connect(self._db_location)
             yield conn
         except OperationalError as oe:
-            logger.error_exp(oe)
+            logger.fatal(oe)
         finally:
             if conn:
                 conn.rollback()  # clear any uncommitted transactions
@@ -135,7 +135,7 @@ class ThreatActorDatabase:
             cur.execute("PRAGMA foreign_keys = ON;")  # enforce foreign keys
             yield cur
         except OperationalError as oe:
-            logger.error_exp(oe)
+            logger.fatal(oe)
         finally:
             if cur:
                 cur.close()
