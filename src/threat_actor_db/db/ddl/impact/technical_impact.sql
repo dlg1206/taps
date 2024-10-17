@@ -1,8 +1,8 @@
 -- Create technical impact table
 CREATE TABLE IF NOT EXISTS technical_impact
 (
-    impact_id        INT PRIMARY KEY,
-    technical_impact TEXT
+    impact_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    description TEXT UNIQUE
 );
 
 -- INSERT OR IGNORE INTO technical_impact

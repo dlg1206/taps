@@ -5,15 +5,17 @@ Description: Main Program that loads env vars and launches database
 @author Derek Garcia
 """
 import argparse
+import asyncio
 import csv
 from argparse import ArgumentParser
 
 from db.threat_actor_database import ThreatActorDatabase, Association
 from log.logger import Level, logger
+from mitre.search import fetch_technical_impacts
 from nvd.search import get_cwe_ids, get_query_time_estimate
 
 
-def _nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
+async def _nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
     """
     Search NVD for associated CWEs and add them to the threat actor database
 
@@ -27,9 +29,18 @@ def _nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
     # query for each cve
     for cve_id in logger.get_data_queue(cve_ids, 'Querying NVD', 'CVE'):
         result = get_cwe_ids(cve_id)
+        # skip if something went wrong
+        if result is None:
+            continue
         # add all cwes found in the result if found
-        if result is not None:
-            [database.associate_cve_to_cwe(cve_id, cwe_id, result.source, True) for cwe_id in result.cwe_ids]
+        for cwe_id in result.cwe_ids:
+            # get technical impacts if new cwe
+            if not database.has_cwe(cwe_id):
+                [database.associate_cwe_to_technical_impact(cwe_id, ti)
+                 for ti in await fetch_technical_impacts(cwe_id) if ti is not None]
+            # associate cve to cwe
+            database.associate_cve_to_cwe(cve_id, cwe_id, result.source, True)
+
     logger.info(f"Queried NVD for CWEs")
 
 
@@ -65,7 +76,7 @@ def _execute(database: ThreatActorDatabase, args: argparse.Namespace) -> None:
                 _nvd_associate_cve_to_cwe(database)
         # Update cve and cwe mappings with nvd data
         case 'update':
-            _nvd_associate_cve_to_cwe(database)
+            asyncio.run(_nvd_associate_cve_to_cwe(database))
         case 'search':
             # todo
             pass
