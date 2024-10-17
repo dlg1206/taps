@@ -26,6 +26,7 @@ class Table(Enum):
     THREAT_ACTOR = "threat_actor"
     CVE = "cve"
     CWE = "cwe"
+    TECHNICAL_IMPACT = "technical_impact"
 
 
 class Association(Enum):
@@ -318,9 +319,34 @@ class ThreatActorDatabase:
             logger.warn(f"'{cwe_id}' already exists, skipping. . .")
         return cwe_id
 
+    def _insert_technical_impact(self, description: str) -> int:
+        """
+        Insert technical impact
+
+        :param description: description of impact
+        :return: ID of technical impact
+        """
+        # insert if dne
+        try:
+            self._insert(Table.TECHNICAL_IMPACT, [description], columns=['description'])
+            logger.debug_msg(f"Inserted technical impact '{description}'")
+        except IntegrityError as ie:
+            logger.debug_exp(ie)
+            logger.warn(f"'{description}' already exists, skipping. . .")
+        return int(self._select(Table.TECHNICAL_IMPACT, where_equals=('description', description))[0][0])
+
     #
     # PUBLIC READ
     #
+
+    def has_cwe(self, cwe_id: str) -> bool:
+        """
+        Check if database has the cwe
+
+        :param cwe_id: CWE to check for
+        :return: True if has CWE, false otherwise
+        """
+        return len(self._select(Table.CWE, ['cwe_id'], where_equals=('cwe_id', cwe_id))) != 0
 
     def get_all_unprocessed_cves(self) -> List[str]:
         """
@@ -483,6 +509,22 @@ class ThreatActorDatabase:
         # mark as searched if from nvd
         if from_nvd:
             self._update(Table.CVE, [('searched_nvd', '1')], where_equals=('cve_id', cve_id))
+
+    def associate_cwe_to_technical_impact(self, cwe: str, description: str) -> None:
+        """"
+        Associate a CWE to a technical impact
+        description is clunky, designed to be used with mitre.search modul
+
+        :param cwe: CWE
+        :param description: Description of technical impact
+        """
+        cwe_id = self._insert_cwe(cwe)
+        technical_impact_id = self._insert_technical_impact(description)
+        try:
+            self._insert(Association.CWE__TECHNICAL_IMPACT, [cwe_id, technical_impact_id])
+        except IntegrityError as ie:
+            logger.debug_exp(ie)
+            logger.warn(f"'{cwe_id} <> {description}' already exists, skipping. . .")
 
     #
     # UTIL
