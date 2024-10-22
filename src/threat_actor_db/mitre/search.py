@@ -22,17 +22,17 @@ async def fetch_technical_impacts(cwe_id: str) -> List[str] | None:
     :param cwe_id: CWE ID to get impacts for
     :return: List of technical impacts
     """
-    number = cwe_id.split('-')[1]   # just get number
-    async with aiohttp.ClientSession() as session:
-        async with session.get(f"{MITRE_CWE_ROOT}/{number}.html") as response:
-            logger.debug_msg(f"{cwe_id} | Endpoint: {MITRE_CWE_ROOT}/{number}.html")
-            # get HTML
-            try:
+    try:
+        number = cwe_id.split('-')[1]   # just get number
+        async with aiohttp.ClientSession() as session:
+            async with session.get(f"{MITRE_CWE_ROOT}/{number}.html") as response:
+                logger.debug_msg(f"{cwe_id} | Endpoint: {MITRE_CWE_ROOT}/{number}.html")
+                # get HTML
                 response.raise_for_status()
                 html = await response.text()
-            except Exception as e:
-                logger.error_exp(e)
-                return None
+    except Exception as e:
+        logger.error_exp(e)
+        return None
     # Extract technical impacts
     technical_impacts = []
     for hit in TECHNICAL_IMPACT_REGEX.findall(html):
