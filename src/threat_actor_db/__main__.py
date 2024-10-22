@@ -58,7 +58,7 @@ def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, associatio
     with open(datasource, mode='r') as file:
         logger.info(f"Loading {association.name} associations from {datasource}")
         for row in logger.get_data_queue([r for r in csv.reader(file)], "Loading associations", "association"):
-            add_association_method(row[0], row[1], row[2])
+            add_association_method(row[0].strip(), row[1].strip(), row[2].strip())
     logger.info(f"Loaded {association.name} associations from {datasource}")
 
 
