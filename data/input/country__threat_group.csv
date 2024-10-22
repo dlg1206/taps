@@ -1,26 +1,26 @@
-HAFNIUM,China,https://malpedia.caad.fkie.fraunhofer.de/actor/hafnium
-DragonForce,Malaysia,https://malpedia.caad.fkie.fraunhofer.de/actor/dragonforce
-UNC5221,China,https://securityaffairs.com/162811/hacking/mitre-security-breach-china.html
-UNC5266,China,
-UNC5291,China,
-UNC5325,China,
-UNC5330,China,
-UNC5337,China,
-UNC3886,China,
-Bronze Butler,China,https://attack.mitre.org/groups/
-Emissary Panda,China,https://www.secureworks.com/blog/ongoing-campaign-leveraging-exchange-vulnerability-potentially-linked-to-iran
-Calypso,China,https://threatpost.com/calypso-apt-target-governments/149773/
-Wicked Panda,China,https://malpedia.caad.fkie.fraunhofer.de/actor/apt41
-Volt Typhoon,China,https://doit.maryland.gov/cybersecurity/Documents/AR20240209-003.pdf
-FIN7,Russia,https://www.sentinelone.com/labs/fin7-reboot-cybercrime-gang-enhances-ops-with-new-edr-bypasses-and-automated-attacks/
-Phosphorus,Iran,https://www.microsoft.com/en-us/security/security-insider/mint-sandstorm
-Aquatic Panda,China,https://github.com/curated-intel/Log4Shell-IOCs
-LockBit,Russia,https://www.justice.gov/opa/pr/us-charges-russian-national-developing-and-operating-lockbit-ransomware
-Black Basta,Russia,https://www.forge.institute/news/black-basta-ransomware-an-emerging-threat
-Agrius,Iran,https://www.darkreading.com/threat-intelligence/new-iranian-threat-actor-using-ransomware-wipers-in-destructive-attacks
-Magic Hound,Iran,https://www.secureblink.com/threat-research/magic-hound-apt-35-iranian-state-sponsored-cyber-espionage
-SVR,Russia,https://www.cisa.gov/topics/cyber-threats-and-advisories/advanced-persistent-threats/russia
-TA413,China,https://www.recordedfuture.com/research/chinese-state-sponsored-group-ta413-adopts-new-capabilities-in-pursuit-of-tibetan-targets
-KNOTWEED,Austria,https://www.microsoft.com/en-us/security/blog/2022/07/27/untangling-knotweed-european-private-sector-offensive-actor-using-0-day-exploits/
-Velvet Ant,China,https://www.sygnia.co/blog/china-threat-group-velvet-ant-cisco-zero-day/
-Lazarus Group,North Korea,https://attack.mitre.org/groups/G0032/
+China,HAFNIUM,https://malpedia.caad.fkie.fraunhofer.de/actor/hafnium
+Malaysia,DragonForce,https://malpedia.caad.fkie.fraunhofer.de/actor/dragonforce
+China,UNC5221,https://securityaffairs.com/162811/hacking/mitre-security-breach-china.html
+China,UNC5266,
+China,UNC5291,
+China,UNC5325,
+China,UNC5330,
+China,UNC5337,
+China,UNC3886,
+China,Bronze Butler,https://attack.mitre.org/groups/
+China,Emissary Panda,https://www.secureworks.com/blog/ongoing-campaign-leveraging-exchange-vulnerability-potentially-linked-to-iran
+China,Calypso,https://threatpost.com/calypso-apt-target-governments/149773/
+China,Wicked Panda,https://malpedia.caad.fkie.fraunhofer.de/actor/apt41
+China,Volt Typhoon,https://doit.maryland.gov/cybersecurity/Documents/AR20240209-003.pdf
+Russia,FIN7,https://www.sentinelone.com/labs/fin7-reboot-cybercrime-gang-enhances-ops-with-new-edr-bypasses-and-automated-attacks/
+Iran,Phosphorus,https://www.microsoft.com/en-us/security/security-insider/mint-sandstorm
+China,Aquatic Panda,https://github.com/curated-intel/Log4Shell-IOCs
+Russia,LockBit,https://www.justice.gov/opa/pr/us-charges-russian-national-developing-and-operating-lockbit-ransomware
+Russia,Black Basta,https://www.forge.institute/news/black-basta-ransomware-an-emerging-threat
+Iran,Agrius,https://www.darkreading.com/threat-intelligence/new-iranian-threat-actor-using-ransomware-wipers-in-destructive-attacks
+Iran,Magic Hound,https://www.secureblink.com/threat-research/magic-hound-apt-35-iranian-state-sponsored-cyber-espionage
+Russia,SVR,https://www.cisa.gov/topics/cyber-threats-and-advisories/advanced-persistent-threats/russia
+China,TA413,https://www.recordedfuture.com/research/chinese-state-sponsored-group-ta413-adopts-new-capabilities-in-pursuit-of-tibetan-targets
+Austria,KNOTWEED,https://www.microsoft.com/en-us/security/blog/2022/07/27/untangling-knotweed-european-private-sector-offensive-actor-using-0-day-exploits/
+China,Velvet Ant,https://www.sygnia.co/blog/china-threat-group-velvet-ant-cisco-zero-day/
+North Korea,Lazarus Group,https://attack.mitre.org/groups/G0032/

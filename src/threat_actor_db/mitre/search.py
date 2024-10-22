@@ -15,7 +15,7 @@ MITRE_CWE_ROOT = "https://cwe.mitre.org/data/definitions"
 TECHNICAL_IMPACT_REGEX = re.compile("Technical Impact:</span><i>(.*?)</i>")
 
 
-async def fetch_technical_impacts(cwe_id: str) -> List[str] | None:
+async def fetch_technical_impacts(cwe_id: str) -> List[str]:
     """
     Fetch technical impacts from MITRE CWE site
 
@@ -32,7 +32,7 @@ async def fetch_technical_impacts(cwe_id: str) -> List[str] | None:
                 html = await response.text()
     except Exception as e:
         logger.error_exp(e)
-        return None
+        return []
     # Extract technical impacts
     technical_impacts = []
     for hit in TECHNICAL_IMPACT_REGEX.findall(html):
