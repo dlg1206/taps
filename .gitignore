@@ -5,7 +5,7 @@
 venv
 
 # Data
-*.db
+#*.db
 
 # Python
 # Byte-compiled / optimized / DLL files

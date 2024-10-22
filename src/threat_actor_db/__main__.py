@@ -7,6 +7,7 @@ Description: Main Program that loads env vars and launches database
 import argparse
 import asyncio
 import csv
+import os
 from argparse import ArgumentParser
 
 from db.database import ThreatActorDatabase, Association
@@ -61,6 +62,20 @@ def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, associatio
     logger.info(f"Loaded {association.name} associations from {datasource}")
 
 
+def _bulk_associate_x_to_y(database: ThreatActorDatabase, root: str) -> None:
+    logger.debug_msg(f"Processing {root}")
+    for root, dirs, files in os.walk(root):
+        for file in files:
+            # skip non csvs
+            if not (file.endswith('.csv')):
+                continue
+            try:
+                association = Association(file.split('.csv')[0])
+                _associate_x_to_y(database, os.path.join(root, file), association)
+            except KeyError:
+                logger.error_msg("Skipping", exception=ValueError(f"{file} is an unknown association type"))
+
+
 def _execute(database: ThreatActorDatabase, args: argparse.Namespace) -> None:
     """
     Execute a command in the database
@@ -71,7 +86,7 @@ def _execute(database: ThreatActorDatabase, args: argparse.Namespace) -> None:
     match args.command:
         # Load data into db
         case 'load':
-            _associate_x_to_y(database, args.datasource, Association(args.association))
+            _bulk_associate_x_to_y(database, args.datasource)
             if args.update:
                 _nvd_associate_cve_to_cwe(database)
         # Update cve and cwe mappings with nvd data
@@ -154,19 +169,21 @@ def _create_parser(for_cli_loop: bool = False) -> ArgumentParser:
     # Load command
     load = commands.add_parser('load', help='Load associate datasource to database')
 
-    load.add_argument('association',
-                      help=f'Type of association to load ({[member.value for member in Association]})',
-                      metavar='<association>',
-                      choices=[member.value for member in Association])
+    # load.add_argument('association',
+    #                   help=f'Type of association to load ({[member.value for member in Association]})',
+    #                   metavar='<association>',
+    #                   choices=[member.value for member in Association],
+    #                   required=False)
 
     load.add_argument('datasource',
-                      help='CSV datasource to load',
+                      help="Root directory of the csvs to load",
                       metavar='<path>')
 
     load.add_argument('-u', '--update',
                       help='Search NVD to associate stored CVEs with CWEs',
                       action='store_true',
                       default=False)
+
     # Search command
     # TODO
     # search = commands.add_parser('search', help='Create a profile of a threat actor entity')

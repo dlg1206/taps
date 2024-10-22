@@ -63,21 +63,14 @@ options:
 ### Load
 > Load data from data sources into database
 ```
-usage: threat_actor_db <database file> load [-h] [-u] <association> <path>
+usage: threat_actor_db <database file> load [-h] [-u] <path>
 
 positional arguments:
-  <association>  Type of association to load (['cwe__technical_impact',
-                 'campaign__country', 'campaign__threat_actor',
-                 'campaign__threat_group', 'country__threat_actor',
-                 'country__threat_group', 'threat_group__cve',
-                 'threat_group__threat_actor', 'threat_actor__cve',
-                 'cve__cwe'])
-  <path>         CSV datasource to load
+  <path>        Root directory of the csvs to load
 
 options:
-  -h, --help     show this help message and exit
-  -u, --update   Search NVD to associate stored CVEs with CWEs
-
+  -h, --help    show this help message and exit
+  -u, --update  Search NVD to associate stored CVEs with CWEs
 ```
 ```bash
 docker run --rm -v <path/to/db_root>:/data threat_db <path/to/db_root/db_file> <options> load <assiciation type> <path/to/db_root/ds_file>
@@ -93,6 +86,8 @@ python3 threat_actor_db <path/to/db_file> <options> load <assiciation type> <pat
 - `<path/to/db_file>`: Path to SQLite database (will create new db if no file)
 - `<assiciation type>`: Type of associate relationship to add
 - `<path/to/ds_file>`: Path to data source csv
+
+!THE FILE NAMES ARE IMPORTANT! They MUST correspond to the name of the association table
 
 ### Create
 > Create a new empty database
