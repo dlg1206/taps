@@ -93,16 +93,16 @@ class ThreatActorDatabase:
         for root, dirs, files in os.walk(ddl_location):
             for file in files:
                 # skip any non sql files
-                if not (file.endswith(".sql")):
+                if not (file.endswith('.sql')):
                     continue
                 sql_files.append(os.path.join(root, file))
 
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
-                for sql_file in logger.get_data_queue(sql_files, "Creating Database", "table"):
+                for sql_file in logger.get_data_queue(sql_files, 'Creating Database', 'table'):
                     # Execute sql file
                     with open(sql_file, 'r') as file:
-                        logger.debug_msg(f"Loading {file}")
+                        logger.debug_msg(f"Loading {sql_file}")
                         cur.executescript(file.read())
 
         logger.info(f"Created database at {self._db_location}")
@@ -136,7 +136,7 @@ class ThreatActorDatabase:
         cur = None
         try:
             cur = connection.cursor()
-            cur.execute("PRAGMA foreign_keys = ON;")  # enforce foreign keys
+            cur.execute('PRAGMA foreign_keys = ON;')  # enforce foreign keys
             yield cur
         except OperationalError as oe:
             logger.fatal(oe)
@@ -155,7 +155,7 @@ class ThreatActorDatabase:
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 # build SQL
-                columns_names = f"({', '.join(columns)})" if columns else ""  # ( c1, ..., cN )
+                columns_names = f"({', '.join(columns)})" if columns else ''  # ( c1, ..., cN )
                 params = f"({', '.join('?' for _ in values)})"  # ( ?, ..., N )
                 sql = f"INSERT INTO {table.value} {columns_names} VALUES {params};"
 
@@ -167,7 +167,7 @@ class ThreatActorDatabase:
                     # failed to insert
                     logger.error_exp(oe)
 
-    def _select(self, table: Table | Association, columns: List[str] = None, where_equals: Tuple[str, str] = None) \
+    def _select(self, table: Table | Association, columns: List[str] = None, where_equals: List[Tuple[str, str | int]] = None) \
             -> List[Tuple[str]]:
         """
         Generic select from the database
@@ -179,22 +179,26 @@ class ThreatActorDatabase:
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 # build SQL
-                columns_names = f"({', '.join(columns)})" if columns else "*"  # ( c1, ..., cN )
+                columns_names = f"({', '.join(columns)})" if columns else '*'  # ( c1, ..., cN )
                 sql = f"SELECT {columns_names} FROM {table.value}"
-                # add where clause if given
+                # add where clauses if given
                 if where_equals:
-                    cur.execute(f"{sql} WHERE {where_equals[0]} = (?);", (where_equals[1],))
-                else:
-                    cur.execute(f"{sql};")
+                    sql += ' WHERE ' + ' AND '.join(
+                        [f"{clause[0]} = ?" for clause in where_equals])  # append all where's
+
+                # execute with where params if present
+                cur.execute(f"{sql};", [] if not where_equals else [clause[1] for clause in where_equals])
                 return cur.fetchall()
 
-    def _update(self, table: Table, updates: List[Tuple[str, str]], where_equals: Tuple[str, str] = None) -> None:
+    def _update(self, table: Table | Association, updates: List[Tuple[str, str]],
+                where_equals: List[Tuple[str, str | int]] = None) -> bool:
         """
         Generic update from the database
 
         :param table: Table to select from
-        :param updates: list of upates to the table (column, value)
+        :param updates: list of updates to the table (column, value)
         :param where_equals: optional where equals clause (column, value)
+        :return: True if update, false otherwise
         """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
@@ -203,15 +207,17 @@ class ThreatActorDatabase:
                 values = [u[1] for u in updates]
                 sql = f"UPDATE {table.value} SET {set_clause}"
 
-                # add where clause if given
+                # add where clauses if given
                 if where_equals:
-                    sql = f"{sql} WHERE {where_equals[0]} = (?)"
-                    values.append(where_equals[1])
-
+                    sql += ' WHERE ' + ' AND '.join(
+                        [f"{clause[0]} = ?" for clause in where_equals])  # append all where's
+                    [values.append(clause[1]) for clause in where_equals]
                 # execute
                 try:
-                    cur.execute(sql, values)
+                    # execute with where params if present
+                    cur.execute(f"{sql};", values)
                     conn.commit()
+                    return cur.rowcount > 0  # rows changed
                 except OperationalError as oe:
                     # failed to insert
                     logger.error_exp(oe)
@@ -234,7 +240,7 @@ class ThreatActorDatabase:
         except IntegrityError as ie:
             logger.debug_exp(ie)
             logger.warn(f"'{name}' already exists, skipping. . .")
-        return int(self._select(Table.CAMPAIGN, where_equals=('name', name))[0][0])
+        return int(self._select(Table.CAMPAIGN, where_equals=[('name', name)])[0][0])
 
     def _insert_country(self, name: str) -> int:
         """
@@ -250,7 +256,7 @@ class ThreatActorDatabase:
         except IntegrityError as ie:
             logger.debug_exp(ie)
             logger.warn(f"'{name}' already exists, skipping. . .")
-        return int(self._select(Table.COUNTRY, where_equals=('name', name))[0][0])
+        return int(self._select(Table.COUNTRY, where_equals=[('name', name)])[0][0])
 
     def _insert_threat_actor(self, name: str, method: str | None = None) -> int:
         """
@@ -267,7 +273,7 @@ class ThreatActorDatabase:
         except IntegrityError as ie:
             logger.debug_exp(ie)
             logger.warn(f"'{name}' already exists, skipping. . .")
-        return int(self._select(Table.THREAT_ACTOR, where_equals=('name', name))[0][0])
+        return int(self._select(Table.THREAT_ACTOR, where_equals=[('name', name)])[0][0])
 
     def _insert_threat_group(self, name: str) -> int:
         """
@@ -283,7 +289,7 @@ class ThreatActorDatabase:
         except IntegrityError as ie:
             logger.debug_exp(ie)
             logger.warn(f"'{name}' already exists, skipping. . .")
-        return int(self._select(Table.THREAT_GROUP, where_equals=('name', name))[0][0])
+        return int(self._select(Table.THREAT_GROUP, where_equals=[('name', name)])[0][0])
 
     def _insert_cve(self, cve_id: str) -> str:
         """
@@ -333,7 +339,7 @@ class ThreatActorDatabase:
         except IntegrityError as ie:
             logger.debug_exp(ie)
             logger.warn(f"'{description}' already exists, skipping. . .")
-        return int(self._select(Table.TECHNICAL_IMPACT, where_equals=('description', description))[0][0])
+        return int(self._select(Table.TECHNICAL_IMPACT, where_equals=[('description', description)])[0][0])
 
     #
     # PUBLIC READ
@@ -346,13 +352,13 @@ class ThreatActorDatabase:
         :param cwe_id: CWE to check for
         :return: True if has CWE, false otherwise
         """
-        return len(self._select(Table.CWE, ['cwe_id'], where_equals=('cwe_id', cwe_id))) != 0
+        return len(self._select(Table.CWE, ['cwe_id'], where_equals=[('cwe_id', cwe_id)])) != 0
 
     def get_all_unprocessed_cves(self) -> List[str]:
         """
         Get all CVEs in the database
         """
-        return [entry[0] for entry in self._select(Table.CVE, ['cve_id'], where_equals=('searched_nvd', '0'))]
+        return [entry[0] for entry in self._select(Table.CVE, ['cve_id'], where_equals=[('searched_nvd', 0)])]
 
     def search(self, entity: Table, keyword: str) -> SearchResult:
         pass
@@ -508,7 +514,7 @@ class ThreatActorDatabase:
             logger.warn(f"'{cve_id} <> {cwe_id}' already exists, skipping. . .")
         # mark as searched if from nvd
         if from_nvd:
-            self._update(Table.CVE, [('searched_nvd', '1')], where_equals=('cve_id', cve_id))
+            self._update(Table.CVE, [('searched_nvd', '1')], where_equals=[('cve_id', cve_id)])
 
     def associate_cwe_to_technical_impact(self, cwe: str, description: str) -> None:
         """"
