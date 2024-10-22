@@ -41,6 +41,7 @@ class Association(Enum):
     COUNTRY__THREAT_GROUP = "country__threat_group"
     THREAT_GROUP__CVE = "threat_group__cve"
     THREAT_GROUP__THREAT_ACTOR = "threat_group__threat_actor"
+    THREAT_GROUP__THREAT_GROUP = "threat_group__threat_group"
     THREAT_ACTOR__CVE = "threat_actor__cve"
     CVE__CWE = "cve__cwe"
 
@@ -480,6 +481,22 @@ class ThreatActorDatabase:
             logger.debug_exp(ie)
             logger.warn(f"'{threat_group_name} <> {threat_actor_name}' already exists, skipping. . .")
 
+    def associate_threat_groups(self, threat_group_name: str, threat_group_alias: str, source: str) -> None:
+        """
+        Associate a threat group to a threat actor
+
+        :param threat_group_name: Name of threat group
+        :param threat_group_alias: Alias of threat group
+        :param source: Source of association
+        """
+        threat_group_id = self._insert_threat_group(threat_group_name)
+        threat_group_alias_id = self._insert_threat_group(threat_group_name)
+        try:
+            self._insert(Association.THREAT_GROUP__THREAT_GROUP, [threat_group_id, threat_group_alias_id, source])
+        except IntegrityError as ie:
+            logger.debug_exp(ie)
+            logger.warn(f"'{threat_group_name} <> {threat_group_alias}' already exists, skipping. . .")
+
     def associate_threat_actor_to_cve(self, threat_actor_name: str, cve_id: str, source: str) -> None:
         """
         Associate a threat actor to a CVE
@@ -556,6 +573,8 @@ class ThreatActorDatabase:
                 return self.associate_threat_group_to_cve
             case Association.THREAT_GROUP__THREAT_ACTOR:
                 return self.associate_threat_group_to_threat_actor
+            case Association.THREAT_GROUP__THREAT_GROUP:
+                return self.associate_threat_groups
             case Association.THREAT_ACTOR__CVE:
                 return self.associate_threat_actor_to_cve
             case Association.CVE__CWE:
