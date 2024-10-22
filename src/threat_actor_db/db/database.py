@@ -1,5 +1,5 @@
 """
-File: threat_actor_database.py
+File: database.py
 Description: Sqlite database interface for handling threat actor data
 
 @author Derek Garcia

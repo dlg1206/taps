@@ -9,7 +9,7 @@ import asyncio
 import csv
 from argparse import ArgumentParser
 
-from db.threat_actor_database import ThreatActorDatabase, Association
+from db.database import ThreatActorDatabase, Association
 from log.logger import Level, logger
 from mitre.search import fetch_technical_impacts
 from nvd.search import get_cwe_ids, get_query_time_estimate
