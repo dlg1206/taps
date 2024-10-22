@@ -88,7 +88,7 @@ def _execute(database: ThreatActorDatabase, args: argparse.Namespace) -> None:
         case 'load':
             _bulk_associate_x_to_y(database, args.datasource)
             if args.update:
-                _nvd_associate_cve_to_cwe(database)
+                asyncio.run(_nvd_associate_cve_to_cwe(database))
         # Update cve and cwe mappings with nvd data
         case 'update':
             asyncio.run(_nvd_associate_cve_to_cwe(database))
