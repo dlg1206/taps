@@ -1,0 +1,161 @@
+Agrius,CVE-2018-13379,https://www.securin.io/articles/new-threat-group-agrius-exploits-old-fortinet-vpn-vulnerabilities/
+FIN7,CVE-2021-34473,https://sbscyber.com/blog/threat-advisory-fin7-hacker-group-using-automation-to-compromise-unpatched-in-house-exchange-servers
+HAFNIUM,CVE-2021-34473,https://www.tenable.com/blog/proxyshell-attackers-actively-scanning-for-vulnerable-microsoft-exchange-servers-cve-2021-34473
+Magic Hound,CVE-2021-31207,https://hivepro.com/threat-advisory/magic-hound-exploiting-old-microsoft-exchange-proxyshell-vulnerabilities/
+FIN7,CVE-2021-31207,https://sbscyber.com/blog/threat-advisory-fin7-hacker-group-using-automation-to-compromise-unpatched-in-house-exchange-servers
+DEV-0322,CVE-2021-40539,https://www.microsoft.com/en-us/security/blog/2021/11/08/threat-actor-dev-0322-exploiting-zoho-manageengine-adselfservice-plus/
+Phosphorus,CVE-2021-44228,https://www.securin.io/articles/have-you-patched-the-apache-log4j-vulnerability-cve-2021-44228-2/
+HAFNIUM,CVE-2021-4422,https://www.securin.io/articles/have-you-patched-the-apache-log4j-vulnerability-cve-2021-44228-2/
+Phosphorus,CVE-2021-4422,https://secureops.com/blog/log4j-vulnerability/
+Aquatic Panda,CVE-2021-4422,https://secureops.com/blog/log4j-vulnerability/
+Russian SVR,CVE-2022-1388,https://eclypsium.com/blog/active-exploitation-of-f5-big-ip-devices-cve-2022-1388/
+TA413,CVE-2022-30190,https://www.fortinet.com/blog/threat-research/analysis-of-follina-zero-day
+UNC3658,CVE-2022-30190,https://cloud.google.com/blog/topics/threat-intelligence/zero-days-exploited-2022/
+UNC3347,CVE-2022-30190,https://www.fortinet.com/blog/threat-research/analysis-of-follina-zero-day
+UNC3819,CVE-2022-30190,https://cloud.google.com/blog/topics/threat-intelligence/zero-days-exploited-2022/
+PRC,CVE-2017-11882,https://socprime.com/blog/cve-2017-11882-two-decades-old-vulnerability-in-microsoft-office-still-actively-leveraged-for-malware-delivery/
+North Korea,CVE-2017-11882,https://socprime.com/blog/cve-2017-11882-two-decades-old-vulnerability-in-microsoft-office-still-actively-leveraged-for-malware-delivery/
+Russia,CVE-2017-11882,https://socprime.com/blog/cve-2017-11882-two-decades-old-vulnerability-in-microsoft-office-still-actively-leveraged-for-malware-delivery/
+Iran,CVE-2019-11510,https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-259a
+REvil,CVE-2019-19781,https://www.cognyte.com/blog/what-you-need-to-know-about-the-top-4-global-ransomware-vulnerabilities-and-how-to-stay-protected/
+MAZE,CVE-2019-19781,https://www.cognyte.com/blog/what-you-need-to-know-about-the-top-4-global-ransomware-vulnerabilities-and-how-to-stay-protected/
+CLOP,CVE-2019-19781,https://www.cognyte.com/blog/what-you-need-to-know-about-the-top-4-global-ransomware-vulnerabilities-and-how-to-stay-protected/
+DopplePaymer,CVE-2019-19781,https://www.cognyte.com/blog/what-you-need-to-know-about-the-top-4-global-ransomware-vulnerabilities-and-how-to-stay-protected/
+Ragnarok,CVE-2019-19781,https://www.cognyte.com/blog/what-you-need-to-know-about-the-top-4-global-ransomware-vulnerabilities-and-how-to-stay-protected/
+PRC,CVE-2020-5902,https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-279a
+RansomHub,CVE-2020-1472,https://www.darkreading.com/cyberattacks-data-breaches/ransomhub-actors-exploit-zerologon-vuln-in-recent-ransomware-attacks
+HAFNIUM,CVE-2021-26855,https://cloud.google.com/blog/topics/threat-intelligence/detection-response-to-exploitation-of-microsoft-exchange-zero-day-vulnerabilities
+Bronze Butler,CVE-2021-26855,https://blog.joshlemon.com.au/microsoft-exchange-the-hafnium-threat-actor-417d8bdd00aa
+Emissary Panda,CVE-2021-26855,https://www.tenable.com/blog/cisa-top-20-cves-exploited-peoples-republic-of-china-state-sponsored-actors-aa22-279a
+Calypso,CVE-2021-26855,https://blog.joshlemon.com.au/microsoft-exchange-the-hafnium-threat-actor-417d8bdd00aa
+Wicked Panda,CVE-2021-26855,https://blog.joshlemon.com.au/microsoft-exchange-the-hafnium-threat-actor-417d8bdd00aa
+HAFNIUM,CVE-2021-27065,https://www.tenable.com/blog/cisa-top-20-cves-exploited-peoples-republic-of-china-state-sponsored-actors-aa22-279a
+Bronze Butler,CVE-2021-26855,https://blog.joshlemon.com.au/microsoft-exchange-the-hafnium-threat-actor-417d8bdd00aa
+Emissary Panda,CVE-2021-26855,https://blog.joshlemon.com.au/microsoft-exchange-the-hafnium-threat-actor-417d8bdd00aa
+Calypso,CVE-2021-26855,https://blog.joshlemon.com.au/microsoft-exchange-the-hafnium-threat-actor-417d8bdd00aa
+Wicked Panda,CVE-2021-26855,https://blog.joshlemon.com.au/microsoft-exchange-the-hafnium-threat-actor-417d8bdd00aa
+HAFNIUM,CVE-2021-26857,https://www.tenable.com/blog/cisa-top-20-cves-exploited-peoples-republic-of-china-state-sponsored-actors-aa22-279a
+Bronze Butler,CVE-2021-26857,https://blog.joshlemon.com.au/microsoft-exchange-the-hafnium-threat-actor-417d8bdd00aa
+Emissary Panda,CVE-2021-26857,https://blog.joshlemon.com.au/microsoft-exchange-the-hafnium-threat-actor-417d8bdd00aa
+Calypso,CVE-2021-26857,https://blog.joshlemon.com.au/microsoft-exchange-the-hafnium-threat-actor-417d8bdd00aa
+Wicked Panda,CVE-2021-26857,https://blog.joshlemon.com.au/microsoft-exchange-the-hafnium-threat-actor-417d8bdd00aa
+HelloKitty,CVE-2021-20021,https://www.corero.com/hellokitty-adds-ddos-threat-ransomware/
+HAFNIUM,CVE-2021-45046,https://secureops.com/blog/log4j-vulnerability/
+Phosphorous,CVE-2021-45046,https://secureops.com/blog/log4j-vulnerability/
+Aquatic Panda,CVE-2021-45046,https://secureops.com/blog/log4j-vulnerability/
+Volt Typhoon,CVE-2022-42475,https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-038a
+KNOTWEED,CVE-2022-22047,https://securelist.com/windows-vulnerabilities/112232/
+Medusa,CVE-2022-2294,https://www.sangfor.com/farsight-labs-threat-intelligence/cybersecurity/security-advisory-for-medusa-ransomware
+Medusa,CVE-2022-2295,https://www.sangfor.com/farsight-labs-threat-intelligence/cybersecurity/security-advisory-for-medusa-ransomware
+Medusa,CVE-2022-21999,https://www.sangfor.com/farsight-labs-threat-intelligence/cybersecurity/security-advisory-for-medusa-ransomware
+Medusa,CVE-2018-13379,https://www.sangfor.com/farsight-labs-threat-intelligence/cybersecurity/security-advisory-for-medusa-ransomware
+Medusa,CVE-2023-48788,https://www.s-rminform.com/cyber-intelligence-briefing/medusa-ransomware-group-exploits-forticlient-ems
+HAFNIUM,CVE-2021-26855,https://www.cyware.com/blog/list-of-all-cves-and-iocs-used-by-hafnium-to-target-microsoft-exchange-servers-f19e
+HAFNIUM,CVE-2021-26857,https://www.cyware.com/blog/list-of-all-cves-and-iocs-used-by-hafnium-to-target-microsoft-exchange-servers-f19e
+HAFNIUM,CVE-2021-26858,https://www.cyware.com/blog/list-of-all-cves-and-iocs-used-by-hafnium-to-target-microsoft-exchange-servers-f19e
+HAFNIUM,CVE-2021-26858,https://www.cyware.com/blog/list-of-all-cves-and-iocs-used-by-hafnium-to-target-microsoft-exchange-servers-f19e
+HAFNIUM,CVE-2021-27065,https://www.microsoft.com/en-us/security/blog/2021/03/02/hafnium-targeting-exchange-servers/
+DragonForce,CVE-2021-44228,https://www.avertium.com/resources/threat-reports/new-ransomware-groups-to-watch-ra-world-and-dragonforce
+DragonForce,CVE-2023-46805,https://www.avertium.com/resources/threat-reports/new-ransomware-groups-to-watch-ra-world-and-dragonforce
+DragonForce,CVE-2024-21412,https://www.avertium.com/resources/threat-reports/new-ransomware-groups-to-watch-ra-world-and-dragonforce
+DragonForce,CVE-2024-21887,https://www.avertium.com/resources/threat-reports/new-ransomware-groups-to-watch-ra-world-and-dragonforce
+DragonForce,CVE-2024-21893,https://www.avertium.com/resources/threat-reports/new-ransomware-groups-to-watch-ra-world-and-dragonforce
+DragonForce,CVE-2022-26134,https://www.fortinet.com/blog/threat-research/guidance-on-hacktivist-operation-opspatuk-by-dragonforce
+UNC5221,CVE-2023-46805,https://www.tenable.com/blog/cve-2023-46805-cve-2024-21887-zero-day-vulnerabilities-exploited-in-ivanti-connect-secure-and
+UNC5221,CVE-2024-21887,https://www.tenable.com/blog/cve-2023-46805-cve-2024-21887-zero-day-vulnerabilities-exploited-in-ivanti-connect-secure-and
+UNC5221,CVE-2023-46805,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5221,CVE-2024-21893,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5266,CVE-2023-46805,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5266,CVE-2024-21887,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5266,CVE-2024-21893,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5291,CVE-2023-46805,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5291,CVE-2024-21887,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5291,CVE-2024-21893,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5325,CVE-2023-46805,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5325,CVE-2024-21887,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5325,CVE-2024-21893,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5330,CVE-2023-46805,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5330,CVE-2024-21887,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5330,CVE-2024-21893,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5337,CVE-2023-46805,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5337,CVE-2024-21887,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5337,CVE-2024-21893,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC3886,CVE-2023-46805,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC3886,CVE-2024-21887,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC3886,CVE-2024-21893,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+Bronze Butler,CVE-2014-4114,https://attack.mitre.org/techniques/T1203/
+Bronze Butler,CVE-2018-0798,https://attack.mitre.org/techniques/T1203/
+Bronze Butler,CVE-2018-0802,https://attack.mitre.org/techniques/T1203/
+Emissary Panda,CVE-2019-0604,https://www.secureworks.com/blog/ongoing-campaign-leveraging-exchange-vulnerability-potentially-linked-to-iran
+Emissary Panda,CVE-2017-0144,https://www.anomali.com/blog/weekly-threat-briefing-emissary-panda-attacks-middle-east-government-sharepoint-servers
+Emissary Panda,CVE-2018-0798,https://apt.etda.or.th/cgi-bin/showcard.cgi?g=TA428&n=1
+Calypso,CVE-2017-0143,https://threatpost.com/calypso-apt-target-governments/149773/
+Wicked Panda,CVE-2024-38112,https://www.cyfirma.com/news/weekly-intelligence-report-26-july-2024/
+Wicked Panda,CVE-2024-36401,https://www.fortinet.com/blog/threat-research/threat-actors-exploit-geoserver-vulnerability-cve-2024-36401
+Volt Typhoon,CVE-2024-21887,https://arcticwolf.com/resources/blog/prc-state-sponsored-threat-actors-volt-typhoon-target-critical-infrastructure-entities/
+Volt Typhoon,CVE-2023-46805,https://arcticwolf.com/resources/blog/prc-state-sponsored-threat-actors-volt-typhoon-target-critical-infrastructure-entities/
+Volt Typhoon,CVE-2023-6548,https://arcticwolf.com/resources/blog/prc-state-sponsored-threat-actors-volt-typhoon-target-critical-infrastructure-entities/
+Volt Typhoon,CVE-2023-6549,https://arcticwolf.com/resources/blog/prc-state-sponsored-threat-actors-volt-typhoon-target-critical-infrastructure-entities/
+Volt Typhoon,CVE-2023-4966,https://arcticwolf.com/resources/blog/prc-state-sponsored-threat-actors-volt-typhoon-target-critical-infrastructure-entities/
+Volt Typhoon,CVE-2024-20272,https://arcticwolf.com/resources/blog/prc-state-sponsored-threat-actors-volt-typhoon-target-critical-infrastructure-entities/
+Volt Typhoon,CVE-2023-36553,https://arcticwolf.com/resources/blog/prc-state-sponsored-threat-actors-volt-typhoon-target-critical-infrastructure-entities/
+Volt Typhoon,CVE-2024-39717,https://www.techrepublic.com/article/volt-typhoon-exploits-versa-director/
+FIN7,CVE-2021-34473,https://www.sentinelone.com/labs/fin7-reboot-cybercrime-gang-enhances-ops-with-new-edr-bypasses-and-automated-attacks/
+FIN7,CVE-2021-34523,https://www.sentinelone.com/labs/fin7-reboot-cybercrime-gang-enhances-ops-with-new-edr-bypasses-and-automated-attacks/
+FIN7,CVE-2021-31207,https://www.sentinelone.com/labs/fin7-reboot-cybercrime-gang-enhances-ops-with-new-edr-bypasses-and-automated-attacks/
+Phosphorus,CVE-2018-13379,https://www.microsoft.com/en-us/security/blog/2022/09/07/profiling-dev-0270-phosphorus-ransomware-operations/
+Aquatic Panda,CVE-2019-18935,https://cybernews.com/security/top-5-cyber-threat-actors-2023/
+Aquatic Panda,CVE-2021-34473,https://cybernews.com/security/top-5-cyber-threat-actors-2023/
+Aquatic Panda,CVE-2021-21978,https://cybernews.com/security/top-5-cyber-threat-actors-2023/
+Aquatic Panda,CVE-2019-9621,https://cybernews.com/security/top-5-cyber-threat-actors-2023/
+Aquatic Panda,CVE-2021-34523,https://cybernews.com/security/top-5-cyber-threat-actors-2023/
+Aquatic Panda,CVE-2021-22205,https://cybernews.com/security/top-5-cyber-threat-actors-2023/
+Aquatic Panda,CVE-2021-44228,https://github.com/curated-intel/Log4Shell-IOCs
+Aquatic Panda,CVE-2021-26084,https://github.com/curated-intel/Log4Shell-IOCs
+Aquatic Panda,CVE-2021-34473,https://github.com/curated-intel/Log4Shell-IOCs
+Magnet Goblin,CVE-2023-46805,https://www.techradar.com/pro/security/new-magnet-goblin-cybercrime-crew-is-targeting-windows-and-linux-devices-with-all-new-malware
+Magnet Goblin,CVE-2024-21887,https://www.techradar.com/pro/security/new-magnet-goblin-cybercrime-crew-is-targeting-windows-and-linux-devices-with-all-new-malware
+Magnet Goblin,CVE-2024-21888,https://www.techradar.com/pro/security/new-magnet-goblin-cybercrime-crew-is-targeting-windows-and-linux-devices-with-all-new-malware
+Magnet Goblin,CVE-2024-21893,https://www.techradar.com/pro/security/new-magnet-goblin-cybercrime-crew-is-targeting-windows-and-linux-devices-with-all-new-malware
+Magnet Goblin,CVE-2023-41265,https://www.techradar.com/pro/security/new-magnet-goblin-cybercrime-crew-is-targeting-windows-and-linux-devices-with-all-new-malware
+Magnet Goblin,CVE-2023-41266,https://www.techradar.com/pro/security/new-magnet-goblin-cybercrime-crew-is-targeting-windows-and-linux-devices-with-all-new-malware
+Magnet Goblin,CVE-2023-48365,https://www.techradar.com/pro/security/new-magnet-goblin-cybercrime-crew-is-targeting-windows-and-linux-devices-with-all-new-malware
+Magnet Goblin,CVE-2022-24086,https://www.techradar.com/pro/security/new-magnet-goblin-cybercrime-crew-is-targeting-windows-and-linux-devices-with-all-new-malware
+LockBit,CVE-2021-34473,https://www.picussecurity.com/resource/blog/may-24-top-threat-actors-malware-vulnerabilities-and-exploits
+LockBit,CVE-2021-34523,https://www.picussecurity.com/resource/blog/may-24-top-threat-actors-malware-vulnerabilities-and-exploits
+LockBit,CVE-2021-31207,https://www.picussecurity.com/resource/blog/may-24-top-threat-actors-malware-vulnerabilities-and-exploits
+LockBit,CVE-2023-27350,https://www.securin.io/articles/all-about-lockbit-ransomware/
+LockBit,CVE-2023-4966,https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-325a
+LockBit,CVE-2023-3824,https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-325a
+Magic Hound,CVE-2021-44228,https://cyble.com/threat-actor-profiles/magic-hound/
+Magic Hound,CVE-2021-45046,https://cyble.com/threat-actor-profiles/magic-hound/
+Magic Hound,CVE-2021-34473,https://cyble.com/threat-actor-profiles/magic-hound/
+Magic Hound,CVE-2021-34523,https://cyble.com/threat-actor-profiles/magic-hound/
+Magic Hound,CVE-2021-31207,https://cyble.com/threat-actor-profiles/magic-hound/
+Magic Hound,CVE-2022-47966,https://www.secureblink.com/threat-research/magic-hound-apt-35-iranian-state-sponsored-cyber-espionage
+Magic Hound,CVE-2022-47986,https://www.secureblink.com/threat-research/magic-hound-apt-35-iranian-state-sponsored-cyber-espionage
+DEV-0322,CVE-2021-40539,https://www.microsoft.com/en-us/security/blog/2021/11/08/threat-actor-dev-0322-exploiting-zoho-manageengine-adselfservice-plus/
+DEV-0323,CVE-2021-35211,https://www.microsoft.com/en-us/security/blog/2021/11/08/threat-actor-dev-0322-exploiting-zoho-manageengine-adselfservice-plus/
+SVR,CVE-2021-36934,https://attack.mitre.org/groups/G0016/
+SVR,CVE-2023-42793,https://www-logpoint-com.webpkgcache.com/doc/-/s/www.logpoint.com/en/blog/emerging-threats/russian-threat-actor-exploiting-cve-2023-42793/
+SVR,CVE-2020-0688,https://attack.mitre.org/groups/G0016/
+SVR,CVE-2019-9670,https://attack.mitre.org/groups/G0016/
+SVR,CVE-2018-13379 ,https://attack.mitre.org/groups/G0016/
+SVR,CVE-2019-11510,https://attack.mitre.org/groups/G0016/
+SVR,CVE-2019-19781,https://attack.mitre.org/groups/G0016/
+TA413,CVE-2022-1040,https://www.recordedfuture.com/research/chinese-state-sponsored-group-ta413-adopts-new-capabilities-in-pursuit-of-tibetan-targets
+TA413,CVE-2022-30190,https://www.recordedfuture.com/research/chinese-state-sponsored-group-ta413-adopts-new-capabilities-in-pursuit-of-tibetan-targets
+REvil,CVE-2021-30116,https://www.sentinelone.com/anthology/revil/
+REvil,CVE-2021-30119 ,https://www.sentinelone.com/anthology/revil/
+REvil,CVE-2021-30110,https://www.sentinelone.com/anthology/revil/
+REvil,CVE-2019-19781,https://www.sentinelone.com/anthology/revil/
+REvil,CVE-2019-11510,https://www.sentinelone.com/anthology/revil/
+REvil,CVE-2019-11510,https://www.sentinelone.com/anthology/revil/
+REvil,CVE-2018-13379,https://www.sentinelone.com/anthology/revil/
+KNOTWEED,CVE-2021-31199,https://socprime.com/blog/knotweed-activity-detection-cve-2022-22047-vulnerability-and-multiple-windows-adobe-zero-day-exploitation-by-the-european-private-sector-offensive-actor-psoa/
+KNOTWEED,CVE-2021-31201,https://socprime.com/blog/knotweed-activity-detection-cve-2022-22047-vulnerability-and-multiple-windows-adobe-zero-day-exploitation-by-the-european-private-sector-offensive-actor-psoa/
+KNOTWEED,CVE-2021-28550,https://socprime.com/blog/knotweed-activity-detection-cve-2022-22047-vulnerability-and-multiple-windows-adobe-zero-day-exploitation-by-the-european-private-sector-offensive-actor-psoa/
+KNOTWEED,CVE-2021-36948,https://socprime.com/blog/knotweed-activity-detection-cve-2022-22047-vulnerability-and-multiple-windows-adobe-zero-day-exploitation-by-the-european-private-sector-offensive-actor-psoa/
+KNOTWEED,CVE-2022-22047,https://socprime.com/blog/knotweed-activity-detection-cve-2022-22047-vulnerability-and-multiple-windows-adobe-zero-day-exploitation-by-the-european-private-sector-offensive-actor-psoa/
+Velvet Ant,CVE-2024-20399,https://www.sygnia.co/blog/china-threat-group-velvet-ant-cisco-zero-day/
+Lazarus Group,CVE-2018-4878,https://attack.mitre.org/groups/G0032/
