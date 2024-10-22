@@ -72,7 +72,7 @@ def _bulk_associate_x_to_y(database: ThreatActorDatabase, root: str) -> None:
             try:
                 association = Association(file.split('.csv')[0])
                 _associate_x_to_y(database, os.path.join(root, file), association)
-            except KeyError:
+            except ValueError:
                 logger.error_msg("Skipping", exception=ValueError(f"{file} is an unknown association type"))
 
 
