@@ -29,7 +29,7 @@ class Table(Enum):
     TECHNICAL_IMPACT = "technical_impact"
 
 
-class Association(Enum):
+class Association(Table):
     """
     Util enum that maps to SQLite join tables
     """
@@ -46,22 +46,10 @@ class Association(Enum):
     CVE__CWE = "cve__cwe"
 
 
-class SearchResult:
-    def __init__(self):
-        self._campaigns: List[str] = []
-        self._countries: List[str] = []
-        self._threat_groups: List[str] = []
-        self._threat_actors: List[str] = []
-        self._cves: List[str] = []
-        self._cwes: List[str] = []
-
-    def __str__(self) -> str:
-        return "todo"
-
-
-class ThreatActorDatabase:
+# TODO - make own independent package
+class SQLiteDatabase:
     """
-    Database for threat actor details
+    Generic interface for accessing a SQLite Database
     """
 
     def __init__(self, db_location: str, ddl_location: str = DDL_PATH, force_rebuild: bool = False):
@@ -145,7 +133,7 @@ class ThreatActorDatabase:
             if cur:
                 cur.close()
 
-    def _insert(self, table: Table | Association, values: List[str], columns: List[str] = None) -> None:
+    def _insert(self, table: Table, values: List[str], columns: List[str] = None) -> None:
         """
         Generic insert into the database
 
@@ -168,7 +156,7 @@ class ThreatActorDatabase:
                     # failed to insert
                     logger.error_exp(oe)
 
-    def _select(self, table: Table | Association, columns: List[str] = None,
+    def _select(self, table: Table, columns: List[str] = None,
                 where_equals: List[Tuple[str, str | int]] = None) \
             -> List[Tuple[str]]:
         """
@@ -192,7 +180,7 @@ class ThreatActorDatabase:
                 cur.execute(f"{sql};", [] if not where_equals else [clause[1] for clause in where_equals])
                 return cur.fetchall()
 
-    def _update(self, table: Table | Association, updates: List[Tuple[str, str]],
+    def _update(self, table: Table, updates: List[Tuple[str, str]],
                 where_equals: List[Tuple[str, str | int]] = None) -> bool:
         """
         Generic update from the database
@@ -223,6 +211,12 @@ class ThreatActorDatabase:
                 except OperationalError as oe:
                     # failed to insert
                     logger.error_exp(oe)
+
+
+class ThreatActorDatabase(SQLiteDatabase):
+    """
+    Implementation of SQLiteDatabase interface
+    """
 
     #
     # PRIVATE CREATE
@@ -361,9 +355,6 @@ class ThreatActorDatabase:
         Get all CVEs in the database
         """
         return [entry[0] for entry in self._select(Table.CVE, ['cve_id'], where_equals=[('searched_nvd', 0)])]
-
-    def search(self, entity: Table, keyword: str) -> SearchResult:
-        pass
 
     #
     # PUBLIC UPDATE
