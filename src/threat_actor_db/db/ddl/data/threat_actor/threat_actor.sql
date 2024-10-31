@@ -6,6 +6,6 @@ CREATE TABLE threat_actor
     type        VARCHAR(200)             NOT NULL,-- botnet, ransomware, etc
     description TEXT                     NOT NULL,-- description of threat actor
     sources     TEXT                     NOT NULL,-- sources of data
-    notes       TEXT,-- any misc. notes
+    notes       TEXT DEFAULT NULL,                -- any misc. notes
     FOREIGN KEY (type) REFERENCES threat_actor_type (type_name)
 );

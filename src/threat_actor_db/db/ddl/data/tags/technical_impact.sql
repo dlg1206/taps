@@ -2,7 +2,7 @@
 CREATE TABLE technical_impact
 (
     impact_name VARCHAR(100) PRIMARY KEY NOT NULL,
-    notes       TEXT-- any misc. notes
+    notes       TEXT DEFAULT NULL -- any misc. notes
 );
 
 -- INSERT OR IGNORE INTO technical_impact
