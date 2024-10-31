@@ -71,23 +71,23 @@ class ThreatActorDatabase:
         :param db_location: Location of the sqlite database
         :param force_rebuild: Force rebuild the DB
         """
-        self._db_location = db_location if db_location.endswith('.db') else f"{db_location}.db"  # ensure '.db' file ext
+        self.db_location = db_location if db_location.endswith('.db') else f"{db_location}.db"  # ensure '.db' file ext
 
         # If db exists, don't rebuild
-        if os.path.exists(self._db_location) and not force_rebuild:
-            logger.info(f"Using database at {self._db_location}")
+        if os.path.exists(self.db_location) and not force_rebuild:
+            logger.info(f"Using database at {self.db_location}")
             return
         if force_rebuild:
             logger.warn("Force rebuilding the database")
 
         # delete old iff exists
-        if os.path.exists(self._db_location):
-            logger.debug_msg(f"Deleting {self._db_location}")
-            os.remove(self._db_location)
+        if os.path.exists(self.db_location):
+            logger.debug_msg(f"Deleting {self.db_location}")
+            os.remove(self.db_location)
 
         # build db
-        logger.info(f"Creating database at {self._db_location}")
-        db_dir = os.path.dirname(self._db_location)
+        logger.info(f"Creating database at {self.db_location}")
+        db_dir = os.path.dirname(self.db_location)
         Path(db_dir).mkdir(parents=True, exist_ok=True)
         sql_files = []
         # recursive parse ddl directory
@@ -106,7 +106,7 @@ class ThreatActorDatabase:
                         logger.debug_msg(f"Loading {sql_file}")
                         cur.executescript(file.read())
 
-        logger.info(f"Created database at {self._db_location}")
+        logger.info(f"Created database at {self.db_location}")
 
     @contextmanager
     def _open_connection(self) -> Connection:
@@ -117,7 +117,7 @@ class ThreatActorDatabase:
         """
         conn = None
         try:
-            conn = connect(self._db_location)
+            conn = connect(self.db_location)
             yield conn
         except OperationalError as oe:
             logger.fatal(oe)
@@ -168,7 +168,8 @@ class ThreatActorDatabase:
                     # failed to insert
                     logger.error_exp(oe)
 
-    def _select(self, table: Table | Association, columns: List[str] = None, where_equals: List[Tuple[str, str | int]] = None) \
+    def _select(self, table: Table | Association, columns: List[str] = None,
+                where_equals: List[Tuple[str, str | int]] = None) \
             -> List[Tuple[str]]:
         """
         Generic select from the database
