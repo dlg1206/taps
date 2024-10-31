@@ -1,5 +1,5 @@
 -- Create threat_actor cve join table
-CREATE TABLE IF NOT EXISTS threat_actor__cve
+CREATE TABLE threat_actor__cve
 (
     actor_name VARCHAR(200) NOT NULL,
     cve_name   CHAR(30)     NOT NULL,

@@ -1,5 +1,5 @@
 -- cve__consequence join table
-CREATE TABLE IF NOT EXISTS cve__consequence
+CREATE TABLE cve__consequence
 (
     cve_name         VARCHAR(200) NOT NULL,
     consequence_name VARCHAR(200) NOT NULL,

@@ -1,5 +1,5 @@
 -- Create threat_group cve join table
-CREATE TABLE IF NOT EXISTS threat_group__cve
+CREATE TABLE threat_group__cve
 (
     group_name VARCHAR(200) NOT NULL,
     cve_name   CHAR(30)     NOT NULL,

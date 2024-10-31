@@ -1,5 +1,5 @@
 -- threat_group__consequence join table
-CREATE TABLE IF NOT EXISTS threat_group__consequence
+CREATE TABLE threat_group__consequence
 (
     group_name       VARCHAR(200) NOT NULL,
     consequence_name VARCHAR(200) NOT NULL,

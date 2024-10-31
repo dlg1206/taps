@@ -1,6 +1,6 @@
 -- Create threat actor table
 -- "Tooling" - ie bots, malware, etc
-CREATE TABLE IF NOT EXISTS threat_actor
+CREATE TABLE threat_actor
 (
     actor_name  VARCHAR(200) PRIMARY KEY NOT NULL,
     type        VARCHAR(200)             NOT NULL,-- botnet, ransomware, etc

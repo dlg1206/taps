@@ -1,5 +1,5 @@
 -- Create cve table
-CREATE TABLE IF NOT EXISTS cve
+CREATE TABLE cve
 (
     cve_name     CHAR(30) PRIMARY KEY NOT NULL,
     description  TEXT                 NOT NULL, -- description of CVE

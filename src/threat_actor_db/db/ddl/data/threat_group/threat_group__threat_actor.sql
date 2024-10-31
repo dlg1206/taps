@@ -1,5 +1,5 @@
 -- Create threat_actor threat_group join table
-CREATE TABLE IF NOT EXISTS threat_group__threat_actor
+CREATE TABLE threat_group__threat_actor
 (
     group_name VARCHAR(200) NOT NULL,
     actor_name VARCHAR(200) NOT NULL,

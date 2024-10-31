@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS concept__code_tag
+CREATE TABLE concept__code_tag
 (
     concept_name VARCHAR(200) NOT NULL,
     tag_name     VARCHAR(200) NOT NULL,

@@ -1,5 +1,5 @@
 -- Create country__threat_group join table
-CREATE TABLE IF NOT EXISTS threat_group__country
+CREATE TABLE threat_group__country
 (
     group_name   VARCHAR(200) NOT NULL,
     country_name VARCHAR(200) NOT NULL,

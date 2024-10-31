@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS category__concept
+CREATE TABLE category__concept
 (
     category_name VARCHAR(200) NOT NULL,
     concept_name  VARCHAR(200) NOT NULL,

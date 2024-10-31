@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS cwe__code_tag
+CREATE TABLE cwe__code_tag
 (
     cwe_name CHAR(10)     NOT NULL,
     tag_name VARCHAR(200) NOT NULL,

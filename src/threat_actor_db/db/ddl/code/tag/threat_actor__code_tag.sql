@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS threat_actor__code_tag
+CREATE TABLE threat_actor__code_tag
 (
     actor_name VARCHAR(200) NOT NULL,
     tag_name   VARCHAR(200) NOT NULL,

@@ -1,5 +1,5 @@
 -- Create alias table
-CREATE TABLE IF NOT EXISTS threat_group__threat_group
+CREATE TABLE threat_group__threat_group
 (
     group_name  VARCHAR(200) NOT NULL,
     group_alias VARCHAR(200) NOT NULL,

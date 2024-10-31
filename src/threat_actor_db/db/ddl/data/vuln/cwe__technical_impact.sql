@@ -1,5 +1,5 @@
 -- cwe__technical_impact join table
-CREATE TABLE IF NOT EXISTS cwe__technical_impact
+CREATE TABLE cwe__technical_impact
 (
     cwe_name    CHAR(10)     NOT NULL,
     impact_name VARCHAR(100) NOT NULL,

@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS consequence__code_tag
+CREATE TABLE consequence__code_tag
 (
     consequence_name VARCHAR(200) NOT NULL,
     tag_name         VARCHAR(200) NOT NULL,

@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS campaign__code_tag
+CREATE TABLE campaign__code_tag
 (
     campaign_name VARCHAR(200) NOT NULL,
     tag_name      VARCHAR(200) NOT NULL,

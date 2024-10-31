@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS technical_impact__code_tag
+CREATE TABLE technical_impact__code_tag
 (
     impact_name VARCHAR(200) NOT NULL,
     tag_name    VARCHAR(200) NOT NULL,

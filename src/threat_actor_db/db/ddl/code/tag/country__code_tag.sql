@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS country__code_tag
+CREATE TABLE country__code_tag
 (
     country_name VARCHAR(200) NOT NULL,
     tag_name     VARCHAR(200) NOT NULL,

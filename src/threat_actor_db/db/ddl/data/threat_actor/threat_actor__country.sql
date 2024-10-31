@@ -1,5 +1,5 @@
 -- Create country__threat_actor join table
-CREATE TABLE IF NOT EXISTS threat_actor__country
+CREATE TABLE threat_actor__country
 (
     actor_name   VARCHAR(200) NOT NULL,
     country_name VARCHAR(200) NOT NULL,

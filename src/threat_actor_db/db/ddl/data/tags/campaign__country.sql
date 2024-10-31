@@ -1,5 +1,5 @@
 -- Create campaign country join table
-CREATE TABLE IF NOT EXISTS campaign__country
+CREATE TABLE campaign__country
 (
     campaign_name VARCHAR(200) NOT NULL,
     country_name  VARCHAR(200) NOT NULL,

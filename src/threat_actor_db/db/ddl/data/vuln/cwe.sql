@@ -1,5 +1,5 @@
 -- Create cwe table
-CREATE TABLE IF NOT EXISTS cwe
+CREATE TABLE cwe
 (
     cwe_name    CHAR(10) PRIMARY KEY NOT NULL,
     status      CHAR(20)             NOT NULL, -- mitre status for referring to this cwe

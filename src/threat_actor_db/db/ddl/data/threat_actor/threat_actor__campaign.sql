@@ -1,5 +1,5 @@
 -- Create campaign__threat_actor join table
-CREATE TABLE IF NOT EXISTS threat_actor__campaign
+CREATE TABLE threat_actor__campaign
 (
     actor_name    VARCHAR(200) NOT NULL,
     campaign_name VARCHAR(200) NOT NULL,

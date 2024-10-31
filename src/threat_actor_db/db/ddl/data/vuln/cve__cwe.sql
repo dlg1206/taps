@@ -1,5 +1,5 @@
 -- Create cve cwe join table
-CREATE TABLE IF NOT EXISTS cve__cwe
+CREATE TABLE cve__cwe
 (
     cve_name CHAR(30) NOT NULL,
     cwe_name CHAR(10) NOT NULL,

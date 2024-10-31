@@ -1,5 +1,5 @@
 -- Create technical impact table
-CREATE TABLE IF NOT EXISTS technical_impact
+CREATE TABLE technical_impact
 (
     impact_name VARCHAR(100) PRIMARY KEY NOT NULL,
     notes       TEXT-- any misc. notes

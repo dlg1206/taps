@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS property__category
+CREATE TABLE property__category
 (
     property_name VARCHAR(200) NOT NULL,
     category_name VARCHAR(200) NOT NULL,

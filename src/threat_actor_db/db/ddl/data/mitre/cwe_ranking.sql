@@ -1,5 +1,5 @@
 -- Create cwe_ranking table
-CREATE TABLE IF NOT EXISTS cwe_ranking
+CREATE TABLE cwe_ranking
 (
     ranking INT PRIMARY KEY,
     year    INT,

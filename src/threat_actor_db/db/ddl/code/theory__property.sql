@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS theory__property
+CREATE TABLE theory__property
 (
     theory_name   VARCHAR(200) NOT NULL,
     property_name VARCHAR(200) NOT NULL,

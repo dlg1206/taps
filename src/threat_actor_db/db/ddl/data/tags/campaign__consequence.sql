@@ -1,5 +1,5 @@
 -- campaign__consequence join table
-CREATE TABLE IF NOT EXISTS campaign__consequence
+CREATE TABLE campaign__consequence
 (
     campaign_name    VARCHAR(200) NOT NULL,
     consequence_name VARCHAR(200) NOT NULL,
