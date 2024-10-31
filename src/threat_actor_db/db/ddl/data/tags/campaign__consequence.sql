@@ -6,5 +6,5 @@ CREATE TABLE campaign__consequence
     sources          TEXT         NOT NULL, -- sources of data
     PRIMARY KEY (campaign_name, consequence_name),
     FOREIGN KEY (campaign_name) REFERENCES campaign (campaign_name),
-    FOREIGN KEY (consequence_name) REFERENCES consquence (consequence_name)
+    FOREIGN KEY (consequence_name) REFERENCES consequence (consequence_name)
 );

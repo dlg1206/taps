@@ -6,5 +6,5 @@ CREATE TABLE threat_actor__consequence
     sources          TEXT         NOT NULL, -- sources of data
     PRIMARY KEY (actor_name, consequence_name),
     FOREIGN KEY (actor_name) REFERENCES threat_actor (actor_name),
-    FOREIGN KEY (consequence_name) REFERENCES consquence (consequence_name)
+    FOREIGN KEY (consequence_name) REFERENCES consequence (consequence_name)
 );
