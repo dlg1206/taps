@@ -7,13 +7,14 @@ Description: Associate items together in the database
 import csv
 import os
 
-from db.database import ThreatActorDatabase, Association
+from db.tables import DataAssociation
+from db.threat_actor_database import ThreatActorDatabase
 from log.logger import logger
 from mitre.search import fetch_technical_impacts
 from nvd.search import get_cwe_ids, get_query_time_estimate
 
 
-def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, association: Association) -> None:
+def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, association: DataAssociation) -> None:
     """
     Read data from database and associate them to x and y based on the given association
 
@@ -67,7 +68,7 @@ def bulk_associate_x_to_y(database: ThreatActorDatabase, root: str) -> None:
             if not (file.endswith('.csv')):
                 continue
             try:
-                association = Association(file.split('.csv')[0])
+                association = DataAssociation(file.split('.csv')[0])
                 _associate_x_to_y(database, os.path.join(root, file), association)
             except ValueError:
                 logger.error_msg("Skipping", exception=ValueError(f"{file} is an unknown association type"))
