@@ -22,7 +22,7 @@ class Table(Enum):
     """
 
 
-class JoinTable(Enum):
+class JoinTable(Table):
     """
     Generic join table to be expanded on by implementations
     """
