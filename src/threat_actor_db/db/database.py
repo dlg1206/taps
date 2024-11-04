@@ -171,7 +171,7 @@ class SQLiteDatabase:
                 return cur.fetchall()
 
     def _update(self, table: Table, updates: List[Tuple[str, str]],
-                where_equals: List[Tuple[str, str | int]] = None, on_success: str = None) -> bool:
+                where_equals: List[Tuple[str, str | int]] = None, on_success: str = None, amend: bool = False) -> bool:
         """
         Generic update from the database
 
@@ -179,12 +179,17 @@ class SQLiteDatabase:
         :param updates: list of updates to the table (column, value)
         :param where_equals: optional where equals clause (column, value)
         :param on_success: Optional debug message to print on success (default: nothing)
+        :param amend: Amend to row instead of replacing (default: False)
         :return: True if update, false otherwise
         """
         with self._open_connection() as conn:
             with self._get_cursor(conn) as cur:
                 # build SQL
-                set_clause = ', '.join(f"{u[0]} = (?)" for u in updates)
+                if amend:
+                    set_clause = ', '.join(f"{col} = {col} || (?)" for col, _ in updates)
+                else:
+                    set_clause = ', '.join(f"{col} = (?)" for col, _ in updates)
+
                 values = [u[1] for u in updates]
                 sql = f"UPDATE {table.value} SET {set_clause}"
 
@@ -207,7 +212,8 @@ class SQLiteDatabase:
                     logger.debug_msg(on_success)
                 return cur.rowcount > 0  # rows changed
 
-    def _upsert(self, table: Table, primary_key: Tuple[str, str], updates: List[Tuple[str, str]], print_on_success: bool = True) -> None:
+    def _upsert(self, table: Table, primary_key: Tuple[str, str], updates: List[Tuple[str, str]],
+                print_on_success: bool = True) -> None:
         """
         Generic upsert to the database
 
@@ -219,8 +225,9 @@ class SQLiteDatabase:
         # attempt to update
         if not self._update(table, updates,
                             where_equals=[primary_key],
-                            on_success=f"Updated {primary_key[0]} '{primary_key[1]}'" if print_on_success else None):
+                            on_success=f"Updated {primary_key[0]} '{primary_key[1]}'" if print_on_success else None,
+                            amend=True):
             # if fail, insert
             updates.append(primary_key)
-            self._insert(table, updates, on_success_msg=f"Inserted {primary_key[0]} '{primary_key[1]}'" if print_on_success else None)
-
+            self._insert(table, updates,
+                         on_success_msg=f"Inserted {primary_key[0]} '{primary_key[1]}'" if print_on_success else None)
