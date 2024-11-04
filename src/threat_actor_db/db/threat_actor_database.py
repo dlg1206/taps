@@ -645,3 +645,18 @@ class ThreatActorDatabase(SQLiteDatabase):
         if not method:
             logger.error_exp(ValueError(f"'{association}' is unknown"))
         return method
+
+    def get_all_unprocessed_cves(self) -> List[str]:
+        """
+        Get all unprocessed CVEs in the database
+        """
+        return [entry[0] for entry in self._select(Data.CVE, ['cve_id'], where_equals=[('searched_nvd', 0)])]
+
+    def has_cwe(self, cwe_id: str) -> bool:
+        """
+        Check if database has the cwe
+
+        :param cwe_id: CWE to check for
+        :return: True if has CWE, false otherwise
+        """
+        return len(self._select(Data.CWE, ['cwe_id'], where_equals=[('cwe_id', cwe_id)])) != 0

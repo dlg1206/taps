@@ -10,8 +10,8 @@ import os
 from db.tables import DataAssociation
 from db.threat_actor_database import ThreatActorDatabase
 from log.logger import logger
-from mitre.search import fetch_technical_impacts
-from nvd.search import get_cwe_ids, get_query_time_estimate
+from mitre.search import fetch_cwe
+from nvd.search import fetch_cve, get_query_time_estimate
 
 
 def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, association: DataAssociation) -> None:
@@ -44,18 +44,19 @@ async def nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
 
     # query for each cve
     for cve_id in logger.get_data_queue(cve_ids, 'Querying NVD', 'CVE'):
-        result = get_cwe_ids(cve_id)
+        cve_data = fetch_cve(cve_id)
         # skip if something went wrong
-        if result is None:
+        if cve_data is None:
             continue
         # add all cwes found in the result if found
-        for cwe_id in result.cwe_ids:
+        for cwe_id in cve_data.cwes:
             # get technical impacts if new cwe
             if not database.has_cwe(cwe_id):
-                [database.associate_cwe_to_technical_impact(cwe_id, ti)
-                 for ti in await fetch_technical_impacts(cwe_id) if ti is not None]
+                cwe_data = await fetch_cwe(cwe_id)
+                [database.associate_cwe_technical_impact(cwe_id, ti, [cwe_data.source])
+                 for ti in cwe_data.technical_impacts if ti is not None]
             # associate cve to cwe
-            database.associate_cve_to_cwe(cve_id, cwe_id, result.source, True)
+            database.associate_cve_cwe(cve_id, cwe_id, [cve_data.source])
 
     logger.info(f"Queried NVD for CWEs")
 
