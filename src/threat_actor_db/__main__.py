@@ -36,7 +36,8 @@ def _execute(database: ThreatActorDatabase, args: argparse.Namespace) -> None:
             asyncio.run(nvd_associate_cve_to_cwe(database))
         # launch sqlite_web server as a gui
         case 'server':
-            sqlite_web_args = [arg.strip("'") for arg in args.sqlite_web_args]  # strip '
+            # strip '
+            sqlite_web_args = [arg.strip("'") for arg in args.sqlite_web_args] if args.sqlite_web_args else []
             sys.argv = [f"{PROG_NAME} <database file> server"]
             # just get help if requested
             if len(sqlite_web_args) == 1 and (sqlite_web_args[0] == "-h" or sqlite_web_args[0] == "--help"):
@@ -44,7 +45,6 @@ def _execute(database: ThreatActorDatabase, args: argparse.Namespace) -> None:
             else:
                 # else launch server w/ args
                 sys.argv += sqlite_web_args + [database.db_location]
-            print(sys.argv)
             server.main()
 
 
@@ -78,17 +78,23 @@ def _create_parser() -> ArgumentParser:
     commands = parser.add_subparsers(dest='command', required=True)
 
     # Create command
-    create = commands.add_parser('create', description='Create a new database')
+    create = commands.add_parser('create',
+                                 help='Create a new database',
+                                 description='Create a new database')
     create.add_argument('-f', '--force',
                         action='store_true',
                         help='Overwrite existing database if exists.',
                         default=False)
 
     # Update command
-    commands.add_parser('update', description='Search NVD to associate stored CVEs with CWEs')
+    commands.add_parser('update',
+                        help='Search NVD to associate stored CVEs with CWEs',
+                        description='Search NVD to associate stored CVEs with CWEs')
 
     # Load command
-    load = commands.add_parser('load', description='Load associate datasource to database')
+    load = commands.add_parser('load',
+                               help='Load associate datasource to database',
+                               description='Load associate datasource to database')
 
     load.add_argument('datasource',
                       help="Root directory of the csvs to load",
@@ -101,10 +107,11 @@ def _create_parser() -> ArgumentParser:
 
     # Server command
     server_cmd = commands.add_parser('server',
+                                     help='Launch a sqlite_web gui',
                                      description='Launch a sqlite_web gui. For server args, run \'... server \'-h\'\'')
     # Tis a pain, but done because otherwise they get parsed as flags
     server_cmd.add_argument('sqlite_web_args',
-                            nargs='+',
+                            nargs='?',
                             metavar='\'<arg>\'',
                             help='Arguments for sqlite_web server inside SINGLE quotes. '
                                  'ex: ... server \'-H\' \'0.0.0.0\'')
