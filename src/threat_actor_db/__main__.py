@@ -12,7 +12,7 @@ from argparse import ArgumentParser
 from sqlite_web import sqlite_web as server
 
 from db.associate import bulk_associate_x_to_y, nvd_associate_cve_to_cwe
-from db.database import ThreatActorDatabase
+from db.threat_actor_database import ThreatActorDatabase
 from log.logger import Level, logger
 
 PROG_NAME = 'threat_actor_db'
