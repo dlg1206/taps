@@ -1,7 +1,7 @@
 CREATE TABLE theory__property
 (
-    theory_name   VARCHAR(200) NOT NULL,
-    property_name VARCHAR(200) NOT NULL,
+    theory_name   VARCHAR(200),
+    property_name VARCHAR(200),
 
 
     PRIMARY KEY (property_name, theory_name),
