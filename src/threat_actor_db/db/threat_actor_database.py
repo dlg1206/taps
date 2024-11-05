@@ -411,7 +411,7 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(Code.CODE_TAG, [('code_tag', code_tag)], on_success_msg=f"Add new code tag '{code_tag}'")
         # associate
         self._insert(CodeAssociation.TECHNICAL_IMPACT__CODE_TAG, [
-            ('technical_impact', technical_impact),
+            ('impact_name', technical_impact),
             ('code_tag', code_tag)
         ])
 
@@ -769,7 +769,7 @@ class ThreatActorDatabase(SQLiteDatabase):
         # associate
         self._insert(DataAssociation.CWE__TECHNICAL_IMPACT, [
             ('cwe_name', cwe_name),
-            ('technical_impact', technical_impact),
+            ('impact_name', technical_impact),
             ('sources', ', '.join(sources))
         ])
 
