@@ -160,13 +160,14 @@ class Logger:
         # else just return data
         return data
 
-    def debug_msg(self, msg: str) -> None:
+    def debug_msg(self, msg: str, exception: Exception = None) -> None:
         """
         Print debug message
 
         :param msg: Message to print
+        :param exception: Optional execution message
         """
-        self._log(Level.DEBUG, msg)
+        self._log(Level.DEBUG, msg, exception)
 
     def debug_exp(self, exception: Exception) -> None:
         """

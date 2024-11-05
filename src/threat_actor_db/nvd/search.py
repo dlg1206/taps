@@ -1,4 +1,3 @@
-import json
 import time
 from typing import List, Tuple
 
@@ -18,29 +17,11 @@ NVD_SLEEP = 6  # prevent rate limiting
 NVD_CVE_ENDPOINT = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 
 
-class NVDResult:
-    def __init__(self, source: str, cwe_ids: List[str]):
+class NVDCVEResult:
+    def __init__(self, source: str, description: str, cwes: List[str]):
         self.source = source
-        self.cwe_ids = cwe_ids
-
-
-def _search_by_cve_id(cve_id: str) -> json:
-    """
-    Query NVD using the CVE endpoint
-
-    :param last_request_time: datetime of the last time NVD was queried
-    :param cve_id: ID of cve
-    :return: NVD response object
-    """
-    # Build url and report
-    url = f"{NVD_CVE_ENDPOINT}?cveId={cve_id}"
-    logger.debug_msg(f"{cve_id} | Endpoint: {url}")
-
-    # Sleep and request
-    time.sleep(NVD_SLEEP)
-    r = requests.get(url)
-    r.raise_for_status()  # check if ok
-    return r.json()
+        self.description = description
+        self.cwes = cwes
 
 
 def get_query_time_estimate(num_requests: int) -> Tuple[float, float, float]:
@@ -60,7 +41,7 @@ def get_query_time_estimate(num_requests: int) -> Tuple[float, float, float]:
     return h, m, s
 
 
-def get_cwe_ids(cve_id: str) -> NVDResult | None:
+def fetch_cve(cve_id: str) -> NVDCVEResult | None:
     """
     Get CWEs for the CVE from NVD
 
@@ -68,9 +49,18 @@ def get_cwe_ids(cve_id: str) -> NVDResult | None:
     :return: NVD Result of cwes and the source, None if failed to get data
     """
     try:
-        source = f"{NVD_CVE_ENDPOINT}?cveId={cve_id}"
-        cve = _search_by_cve_id(cve_id)['vulnerabilities'][0]['cve']
+        nvd_url = f"{NVD_CVE_ENDPOINT}?cveId={cve_id}"
+        # Sleep and request
+        logger.debug_msg(f"{cve_id} | Querying {nvd_url}")
+        time.sleep(NVD_SLEEP)
+        r = requests.get(nvd_url)
+        r.raise_for_status()  # check if ok
+        logger.debug_msg(f"{cve_id} | Queried {nvd_url}")
+        cve = r.json()['vulnerabilities'][0]['cve']
+        # todo cpes?
+        description = [dcs['value'] for dcs in cve['descriptions'] if dcs['lang'] == 'en'][0]
         cwe_ids = {cwe['description'][0]['value'] for cwe in cve['weaknesses']}
-        return NVDResult(source, list(cwe_ids))
+        return NVDCVEResult(nvd_url, description, list(cwe_ids))
     except Exception as e:
         logger.error_exp(e)
+        return None
