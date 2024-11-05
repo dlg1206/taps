@@ -138,7 +138,7 @@ class SQLiteDatabase:
                     conn.commit()
                 except IntegrityError as ie:
                     # duplicate entry
-                    logger.debug_msg(f"{ie.sqlite_errorname} | ({', '.join(values)})", ie)
+                    logger.debug_msg(f"{ie.sqlite_errorname} | {table.value} | ({', '.join(values)})")
                 except OperationalError as oe:
                     # failed to insert
                     logger.error_exp(oe)
