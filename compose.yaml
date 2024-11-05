@@ -1,0 +1,25 @@
+# file: compose.yaml
+# description: create a KasmVNC based container to host a sqlitebrowser
+#
+# @author Derek Garcia
+
+services:
+  sqlitebrowser:
+    image: lscr.io/linuxserver/sqlitebrowser:latest
+    container_name: sqlitebrowser
+    security_opt:
+      - seccomp:unconfined
+    # optional env files
+    env_file:
+      - path: .env
+        required: false
+    # default values
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-Etc/UTC}
+    ports:
+      - ${HTTP_PORT:-3000}:${CUSTOM_PORT:-3000}
+      - ${HTTPS_PORT:-3001}:${CUSTOM_HTTPS_PORT:-3001}
+    volumes:
+      - ${ROOT_DB_DIR:-./data/db}:/_database
