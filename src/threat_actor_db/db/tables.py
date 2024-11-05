@@ -65,7 +65,7 @@ class DataAssociation(JoinTable):
     THREAT_ACTOR__CONSEQUENCE = 'threat_actor__consequence'
     THREAT_ACTOR__CVE = 'threat_actor__cve'
     THREAT_GROUP__CAMPAIGN = 'threat_group__campaign'
-    THREAT_GROUP__COUNTRY = 'country__threat_group'
+    THREAT_GROUP__COUNTRY = 'threat_group__country'
     THREAT_GROUP__CONSEQUENCE = 'threat_group__consequence'
     THREAT_GROUP__CVE = 'threat_group__cve'
     THREAT_GROUP__THREAT_ACTOR = 'threat_group__threat_actor'

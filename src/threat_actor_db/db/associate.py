@@ -27,7 +27,7 @@ def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, associatio
     with open(datasource, mode='r') as file:
         logger.info(f"Loading {association.name} associations from {datasource}")
         for row in logger.get_data_queue([r for r in csv.reader(file)], "Loading associations", "association"):
-            add_association_method(row[0].strip(), row[1].strip(), row[2].strip())
+            add_association_method(row[0].strip(), row[1].strip(), row[2].strip().split('\n'))
     logger.info(f"Loaded {association.name} associations from {datasource}")
 
 
@@ -72,4 +72,4 @@ def bulk_associate_x_to_y(database: ThreatActorDatabase, root: str) -> None:
                 association = DataAssociation(file.split('.csv')[0])
                 _associate_x_to_y(database, os.path.join(root, file), association)
             except ValueError:
-                logger.error_msg("Skipping", exception=ValueError(f"{file} is an unknown association type"))
+                logger.error_msg(f"'{file}' is an unknown association type, skipping", exception=ValueError())
