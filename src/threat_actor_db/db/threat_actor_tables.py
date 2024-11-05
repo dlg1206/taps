@@ -1,5 +1,5 @@
 """
-File: tables.py
+File: threat_actor_tables.py
 Description: Table enums for database
 
 @author Derek Garcia

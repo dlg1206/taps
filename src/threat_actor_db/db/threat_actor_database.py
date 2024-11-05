@@ -8,7 +8,7 @@ import re
 from typing import Callable, List, Any
 
 from db.database import SQLiteDatabase, JoinTable, DDL_PATH
-from db.tables import DataAssociation, Code, Data, CodeAssociation
+from db.threat_actor_tables import DataAssociation, Code, Data, CodeAssociation
 from log.logger import logger
 
 

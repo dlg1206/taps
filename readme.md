@@ -2,6 +2,7 @@
 
 > Database threat actors associated CVEs
 > [Commands README](docs/commands-readme.md) for development of dataset
+> [Developer's README](docs/developer-readme.md)
 
 ## Quickstart
 
@@ -49,4 +50,8 @@ HTTPS_PORT=
 ROOT_DB_DIR=
 ```
 
-
+## Workflow
+1. Create [Datasources](data/sources)
+Special csv files that are loaded into the database and build associations between data points
+2. Launch th GUI for coding
+Use to GUI to add descriptions and code data

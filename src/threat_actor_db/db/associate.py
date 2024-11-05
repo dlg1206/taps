@@ -7,7 +7,7 @@ Description: Associate items together in the database
 import csv
 import os
 
-from db.tables import DataAssociation
+from db.threat_actor_tables import DataAssociation
 from db.threat_actor_database import ThreatActorDatabase
 from log.logger import logger
 from mitre.search import fetch_cwe
