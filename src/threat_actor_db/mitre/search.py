@@ -42,7 +42,7 @@ async def fetch_cwe(cwe_id: str) -> MitreCWEResult | None:
                 response.raise_for_status()
                 html = await response.text()
                 logger.debug_msg(f"{cwe_id} | Queried {mitre_url}")
-    except Exception as e:
+    except ClientResponseError | Exception as e:
         logger.error_exp(e)
         return None
     # Extract technical impacts
