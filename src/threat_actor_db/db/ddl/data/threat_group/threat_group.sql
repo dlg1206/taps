@@ -4,6 +4,6 @@ CREATE TABLE threat_group
 (
     group_name  VARCHAR(200) PRIMARY KEY,
     description TEXT DEFAULT '', -- description of threat group
-    sources     TEXT DEFAULT '', -- sources of data
+    source      TEXT DEFAULT '', -- source of data
     notes       TEXT DEFAULT ''  -- any misc. notes
 );

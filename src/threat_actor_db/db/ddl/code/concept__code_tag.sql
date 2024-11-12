@@ -1,8 +1,8 @@
 CREATE TABLE concept__code_tag
 (
     concept_name VARCHAR(200),
-    tag_name     VARCHAR(200),
-    PRIMARY KEY (concept_name, tag_name),
+    tag_id       INTEGER,
+    PRIMARY KEY (concept_name, tag_id),
     FOREIGN KEY (concept_name) REFERENCES concept (concept_name),
-    FOREIGN KEY (tag_name) REFERENCES code_tag (tag_name)
+    FOREIGN KEY (tag_id) REFERENCES code_tag (tag_id)
 );
