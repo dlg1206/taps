@@ -14,7 +14,7 @@ from log.logger import logger
 
 MITRE_CWE_ROOT = "https://cwe.mitre.org/data/definitions"
 USAGE_REGEX = re.compile("Usage: <span style=\"color.*?>(.*?)<")
-DESCRIPTION_REGEX = re.compile("id=\"oc_[0-9]{2,3}_Description.*?\"indent\">(?:|.*?<td.*?>)(.*?)(?:</td>|</div>)")
+DESCRIPTION_REGEX = re.compile("id=\"oc_[0-9]{2,3}_Description.*?\"indent\">(?:.*?\"width:40%\">|)(.*?)(?:</td>|</div>)")
 TECHNICAL_IMPACT_REGEX = re.compile("Technical Impact:</span><i>(.*?)</i>")
 
 
