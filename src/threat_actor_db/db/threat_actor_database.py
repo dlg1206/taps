@@ -4,7 +4,6 @@ Description:
 
 @author Derek Garcia
 """
-import re
 from typing import Callable, List, Any
 
 from db.database import SQLiteDatabase, JoinTable, DDL_PATH
@@ -258,7 +257,7 @@ class ThreatActorDatabase(SQLiteDatabase):
     #
     # Data Associate
     #
-    def associate_campaign_country(self, campaign_name: str, country_name: str, sources: List[str]) -> None:
+    def associate_campaign_country(self, campaign_name: str, country_name: str, sources: str) -> None:
         """
         Associate a campaign with a specific country.
 
@@ -266,7 +265,7 @@ class ThreatActorDatabase(SQLiteDatabase):
 
         :param campaign_name: The name of the campaign to associate with the country.
         :param country_name: The name of the country to associate with the campaign.
-        :param sources: A list of sources that reference the association between the campaign and the country.
+        :param source: A list of sources that reference the association between the campaign and the country.
         """
         # Ensure values exist
         self._insert(Data.CAMPAIGN, [('campaign_name', campaign_name)],
@@ -276,10 +275,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.CAMPAIGN__COUNTRY, [
             ('campaign_name', campaign_name),
             ('country_name', country_name),
-            ('sources', ', '.join(sources))
+            ('source', sources)
         ])
 
-    def associate_campaign_consequence(self, campaign_name: str, consequence_name: str, sources: List[str]) -> None:
+    def associate_campaign_consequence(self, campaign_name: str, consequence_name: str, source: str) -> None:
         """
         Associate a campaign with a specific consequence.
 
@@ -287,7 +286,7 @@ class ThreatActorDatabase(SQLiteDatabase):
 
         :param campaign_name: The name of the campaign to associate with the consequence.
         :param consequence_name: The name of the consequence to associate with the campaign.
-        :param sources: A list of sources that reference the association between the campaign and the consequence.
+        :param source: A list of sources that reference the association between the campaign and the consequence.
         """
         # Ensure values exist
         self._insert(Data.CAMPAIGN, [('campaign_name', campaign_name)],
@@ -298,10 +297,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.CAMPAIGN__CONSEQUENCE, [
             ('campaign_name', campaign_name),
             ('consequence_name', consequence_name),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
-    def associate_threat_actor_campaign(self, actor_name: str, campaign_name: str, sources: List[str]) -> None:
+    def associate_threat_actor_campaign(self, actor_name: str, campaign_name: str, source: str) -> None:
         """
         Associate a threat actor with a specific campaign.
 
@@ -320,10 +319,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.THREAT_ACTOR__CAMPAIGN, [
             ('actor_name', actor_name),
             ('campaign_name', campaign_name),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
-    def associate_threat_actor_country(self, actor_name: str, country_name: str, sources: List[str]) -> None:
+    def associate_threat_actor_country(self, actor_name: str, country_name: str, source: str) -> None:
         """
         Associate a threat actor with a specific country.
 
@@ -331,7 +330,7 @@ class ThreatActorDatabase(SQLiteDatabase):
 
         :param actor_name: The name of the threat actor to associate with the country.
         :param country_name: The name of the country to associate with the threat actor.
-        :param sources: A list of sources that reference the association between the threat actor and the country.
+        :param source: A list of sources that reference the association between the threat actor and the country.
         """
         # Ensure values exist
         self._insert(Data.THREAT_ACTOR, [('actor_name', actor_name)],
@@ -341,10 +340,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.THREAT_ACTOR__COUNTRY, [
             ('actor_name', actor_name),
             ('country_name', country_name),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
-    def associate_threat_actor_consequence(self, actor_name: str, consequence_name: str, sources: List[str]) -> None:
+    def associate_threat_actor_consequence(self, actor_name: str, consequence_name: str, source: str) -> None:
         """
         Associate a threat actor with a specific consequence.
 
@@ -363,10 +362,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.THREAT_ACTOR__CONSEQUENCE, [
             ('actor_name', actor_name),
             ('consequence_name', consequence_name),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
-    def associate_threat_actor_cve(self, actor_name: str, cve_name: str, sources: List[str]) -> None:
+    def associate_threat_actor_cve(self, actor_name: str, cve_name: str, source: str) -> None:
         """
         Associate a threat actor with a specific CVE (Common Vulnerability and Exposure).
 
@@ -384,10 +383,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.THREAT_ACTOR__CVE, [
             ('actor_name', actor_name),
             ('cve_name', cve_name),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
-    def associate_threat_group_campaign(self, group_name: str, campaign_name: str, sources: List[str]) -> None:
+    def associate_threat_group_campaign(self, group_name: str, campaign_name: str, source: str) -> None:
         """
         Associate a threat group with a specific campaign.
 
@@ -395,7 +394,7 @@ class ThreatActorDatabase(SQLiteDatabase):
 
         :param group_name: The name of the threat group to associate with the campaign.
         :param campaign_name: The name of the campaign to associate with the threat group.
-        :param sources: A list of sources that reference the association between the threat group and the campaign.
+        :param source: Source that reference the association between the threat group and the campaign.
         """
         # Ensure values exist
         self._insert(Data.THREAT_GROUP, [('group_name', group_name)],
@@ -406,10 +405,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.THREAT_GROUP__CAMPAIGN, [
             ('group_name', group_name),
             ('campaign_name', campaign_name),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
-    def associate_threat_group_country(self, group_name: str, country_name: str, sources: List[str]) -> None:
+    def associate_threat_group_country(self, group_name: str, country_name: str, source: str) -> None:
         """
         Associate a threat group with a specific country.
 
@@ -417,7 +416,7 @@ class ThreatActorDatabase(SQLiteDatabase):
 
         :param group_name: The name of the threat group to associate with the country.
         :param country_name: The name of the country to associate with the threat group.
-        :param sources: A list of sources that reference the association between the threat group and the country.
+        :param source: Source that reference the association between the threat group and the country.
         """
         # Ensure values exist
         self._insert(Data.THREAT_GROUP, [('group_name', group_name)],
@@ -427,10 +426,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.THREAT_GROUP__COUNTRY, [
             ('group_name', group_name),
             ('country_name', country_name),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
-    def associate_threat_group_consequence(self, group_name: str, consequence_name: str, sources: List[str]) -> None:
+    def associate_threat_group_consequence(self, group_name: str, consequence_name: str, source: str) -> None:
         """
         Associate a threat group with a specific consequence.
 
@@ -438,7 +437,7 @@ class ThreatActorDatabase(SQLiteDatabase):
 
         :param group_name: The name of the threat group to associate with the consequence.
         :param consequence_name: The name of the consequence to associate with the threat group.
-        :param sources: A list of sources that reference the association between the threat group and the consequence.
+        :param source:Source that reference the association between the threat group and the consequence.
         """
         # Ensure values exist
         self._insert(Data.THREAT_GROUP, [('group_name', group_name)],
@@ -449,10 +448,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.THREAT_GROUP__CONSEQUENCE, [
             ('group_name', group_name),
             ('consequence_name', consequence_name),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
-    def associate_threat_group_cve(self, group_name: str, cve_name: str, sources: List[str]) -> None:
+    def associate_threat_group_cve(self, group_name: str, cve_name: str, source: str) -> None:
         """
         Associate a threat group with a specific CVE (Common Vulnerability and Exposure).
 
@@ -460,7 +459,7 @@ class ThreatActorDatabase(SQLiteDatabase):
 
         :param group_name: The name of the threat group to associate with the CVE.
         :param cve_name: The CVE ID to associate with the threat group.
-        :param sources: A list of sources that reference the association between the threat group and the CVE.
+        :param source: Source that reference the association between the threat group and the CVE.
         """
         # Ensure values exist
         self._insert(Data.THREAT_GROUP, [('group_name', group_name)],
@@ -470,10 +469,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.THREAT_GROUP__CVE, [
             ('group_name', group_name),
             ('cve_name', cve_name),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
-    def associate_threat_group_threat_actor(self, group_name: str, actor_name: str, sources: List[str]) -> None:
+    def associate_threat_group_threat_actor(self, group_name: str, actor_name: str, source: str) -> None:
         """
         Associate a threat group with a specific threat actor.
 
@@ -481,7 +480,7 @@ class ThreatActorDatabase(SQLiteDatabase):
 
         :param group_name: The name of the threat group to associate with the threat actor.
         :param actor_name: The name of the threat actor to associate with the threat group.
-        :param sources: A list of sources that reference the association between the threat group and the threat actor.
+        :param source: Source that reference the association between the threat group and the threat actor.
         """
         # Ensure values exist
         self._insert(Data.THREAT_GROUP, [('group_name', group_name)],
@@ -492,10 +491,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.THREAT_GROUP__THREAT_ACTOR, [
             ('group_name', group_name),
             ('actor_name', actor_name),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
-    def associate_threat_group_threat_group(self, group_name: str, group_alias: str, sources: List[str]) -> None:
+    def associate_threat_group_threat_group(self, group_name: str, group_alias: str, source: str) -> None:
         """
         Associate a threat group with another threat group (alias).
 
@@ -503,7 +502,7 @@ class ThreatActorDatabase(SQLiteDatabase):
 
         :param group_name: The name of the threat group to associate with the alias.
         :param group_alias: The alias of the threat group to associate with the primary threat group.
-        :param sources: A list of sources that reference the association between the threat group and its alias.
+        :param source: Sources that reference the association between the threat group and its alias.
         """
         # Ensure values exist
         self._insert(Data.THREAT_GROUP, [('group_name', group_name)],
@@ -514,10 +513,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.THREAT_GROUP__THREAT_GROUP, [
             ('group_name', group_name),
             ('group_alias', group_alias),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
-    def associate_cve_cwe(self, cve_name: str, cwe_name: str, sources: List[str]) -> None:
+    def associate_cve_cwe(self, cve_name: str, cwe_name: str, source: str) -> None:
         """
         Associate a CVE (Common Vulnerability and Exposure) with a specific CWE (Common Weakness Enumeration).
 
@@ -525,7 +524,7 @@ class ThreatActorDatabase(SQLiteDatabase):
 
         :param cve_name: The CVE ID to associate with the CWE.
         :param cwe_name: The CWE ID to associate with the CVE.
-        :param sources: A list of sources that reference the association between the CVE and the CWE.
+        :param source: Source that reference the association between the CVE and the CWE.
         """
         # Ensure values exist
         self._insert(Data.CVE, [('cve_name', cve_name)], on_success_msg=f"Add new cve '{cve_name}'")
@@ -534,10 +533,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.CVE__CWE, [
             ('cve_name', cve_name),
             ('cwe_name', cwe_name),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
-    def associate_cve_consequence(self, cve_name: str, consequence_name: str, sources: List[str]) -> None:
+    def associate_cve_consequence(self, cve_name: str, consequence_name: str, source: str) -> None:
         """
         Associate a CVE (Common Vulnerability and Exposure) with a specific consequence.
 
@@ -545,7 +544,7 @@ class ThreatActorDatabase(SQLiteDatabase):
 
         :param cve_name: The CVE ID to associate with the consequence.
         :param consequence_name: The name of the consequence to associate with the CVE.
-        :param sources: A list of sources that reference the association between the CVE and the consequence.
+        :param source: Sources that reference the association between the CVE and the consequence.
         """
         # Ensure values exist
         self._insert(Data.CVE, [('cve_name', cve_name)], on_success_msg=f"Add new cve '{cve_name}'")
@@ -555,10 +554,10 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.CVE__CONSEQUENCE, [
             ('cve_name', cve_name),
             ('consequence_name', consequence_name),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
-    def associate_cwe_technical_impact(self, cwe_name: str, technical_impact: str, sources: List[str]) -> None:
+    def associate_cwe_technical_impact(self, cwe_name: str, technical_impact: str, source: str) -> None:
         """
         Associate a CWE (Common Weakness Enumeration) with a specific technical impact.
 
@@ -566,7 +565,7 @@ class ThreatActorDatabase(SQLiteDatabase):
 
         :param cwe_name: The CWE ID to associate with the technical impact.
         :param technical_impact: The technical impact to associate with the CWE.
-        :param sources: A list of sources that reference the association between the CWE and the technical impact.
+        :param source: A source that reference the association between the CWE and the technical impact.
         """
         # Ensure values exist
         self._insert(Data.CWE, [('cwe_name', cwe_name)], on_success_msg=f"Add new cwe '{cwe_name}'")
@@ -576,7 +575,7 @@ class ThreatActorDatabase(SQLiteDatabase):
         self._insert(DataAssociation.CWE__TECHNICAL_IMPACT, [
             ('cwe_name', cwe_name),
             ('impact_name', technical_impact),
-            ('sources', ', '.join(sources))
+            ('source', source)
         ])
 
     def get_association_method(self, association: JoinTable) -> Callable[[str, str, Any], None] | None:

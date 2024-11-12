@@ -27,7 +27,7 @@ def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, associatio
     with open(datasource, mode='r') as file:
         logger.info(f"Loading {association.name} associations from {datasource}")
         for row in logger.get_data_queue([r for r in csv.reader(file)], "Loading associations", "association"):
-            add_association_method(row[0].strip(), row[1].strip(), row[2].strip().split('\n'))
+            add_association_method(row[0].strip(), row[1].strip(), row[2].strip())
     logger.info(f"Loaded {association.name} associations from {datasource}")
 
 
@@ -53,10 +53,10 @@ async def nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
             # get technical impacts if new cwe
             if not database.has_cwe(cwe_id):
                 cwe_data = await fetch_cwe(cwe_id)
-                [database.associate_cwe_technical_impact(cwe_id, ti, [cwe_data.source])
+                [database.associate_cwe_technical_impact(cwe_id, ti, cwe_data.source)
                  for ti in cwe_data.technical_impacts if ti is not None]
             # associate cve to cwe
-            database.associate_cve_cwe(cve_id, cwe_id, [cve_data.source])
+            database.associate_cve_cwe(cve_id, cwe_id, cve_data.source)
 
     logger.info(f"Queried NVD for CWEs")
 
