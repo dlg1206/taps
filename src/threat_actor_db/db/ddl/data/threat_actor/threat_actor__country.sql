@@ -3,7 +3,7 @@ CREATE TABLE threat_actor__country
 (
     actor_name   VARCHAR(200),
     country_name VARCHAR(200),
-    sources      TEXT, -- sources of data
+    source       TEXT, -- sources of data
     PRIMARY KEY (country_name, actor_name),
     FOREIGN KEY (actor_name) REFERENCES threat_actor (actor_name),
     FOREIGN KEY (country_name) REFERENCES country (country_name)

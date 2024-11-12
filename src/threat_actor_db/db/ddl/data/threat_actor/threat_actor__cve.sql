@@ -3,7 +3,7 @@ CREATE TABLE threat_actor__cve
 (
     actor_name VARCHAR(200),
     cve_name   CHAR(30),
-    sources    TEXT,-- sources of data
+    source     TEXT,-- sources of data
     PRIMARY KEY (actor_name, cve_name),
     FOREIGN KEY (actor_name) REFERENCES threat_actor (actor_name),
     FOREIGN KEY (cve_name) REFERENCES cve (cve_name)

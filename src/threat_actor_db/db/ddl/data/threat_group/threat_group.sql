@@ -3,7 +3,7 @@
 CREATE TABLE threat_group
 (
     group_name  VARCHAR(200) PRIMARY KEY NOT NULL,
-    description TEXT,             -- description of threat group
-    sources     TEXT,             -- sources of data
-    notes       TEXT DEFAULT NULL -- any misc. notes
+    description TEXT DEFAULT '', -- description of threat group
+    sources     TEXT DEFAULT '', -- sources of data
+    notes       TEXT DEFAULT ''  -- any misc. notes
 );
