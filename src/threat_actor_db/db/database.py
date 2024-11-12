@@ -136,15 +136,15 @@ class SQLiteDatabase:
                 try:
                     cur.execute(sql, values)
                     conn.commit()
+                    # print success message if given one
+                    if on_success_msg:
+                        logger.debug_msg(on_success_msg)
                 except IntegrityError as ie:
                     # duplicate entry
                     logger.debug_msg(f"{ie.sqlite_errorname} | {table.value} | ({', '.join(values)})")
                 except OperationalError as oe:
                     # failed to insert
                     logger.error_exp(oe)
-                # print success message if given one
-                if on_success_msg:
-                    logger.debug_msg(on_success_msg)
 
     def _select(self, table: Table, columns: List[str] = None,
                 where_equals: List[Tuple[str, str | int]] = None) \

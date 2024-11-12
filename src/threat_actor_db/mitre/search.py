@@ -8,6 +8,7 @@ import re
 from typing import List
 
 import aiohttp
+from aiohttp import ClientResponseError
 
 from log.logger import logger
 
@@ -42,7 +43,7 @@ async def fetch_cwe(cwe_id: str) -> MitreCWEResult | None:
                 response.raise_for_status()
                 html = await response.text()
                 logger.debug_msg(f"{cwe_id} | Queried {mitre_url}")
-    except ClientResponseError | Exception as e:
+    except ClientResponseError as e:
         logger.error_exp(e)
         return None
     # Extract technical impacts

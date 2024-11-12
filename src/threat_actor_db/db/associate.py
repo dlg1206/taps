@@ -7,8 +7,8 @@ Description: Associate items together in the database
 import csv
 import os
 
-from db.threat_actor_tables import DataAssociation
 from db.threat_actor_database import ThreatActorDatabase
+from db.threat_actor_tables import DataAssociation
 from log.logger import logger
 from mitre.search import fetch_cwe
 from nvd.search import fetch_cve, get_query_time_estimate
@@ -47,12 +47,17 @@ async def nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
         cve_data = fetch_cve(cve_id)
         # skip if something went wrong
         if cve_data is None:
+            database.set_cve(cve_id, '', '', -1)
             continue
+        database.set_cve(cve_id, cve_data.description, cve_data.source, 1)
         # add all cwes found in the result if found
         for cwe_id in cve_data.cwes:
             # get technical impacts if new cwe
             if not database.has_cwe(cwe_id):
                 cwe_data = await fetch_cwe(cwe_id)
+                if not cwe_data:
+                    continue
+                database.insert_cwe(cwe_id, cwe_data.usage, cwe_data.description, cve_data.source)
                 [database.associate_cwe_technical_impact(cwe_id, ti, cwe_data.source)
                  for ti in cwe_data.technical_impacts if ti is not None]
             # associate cve to cwe

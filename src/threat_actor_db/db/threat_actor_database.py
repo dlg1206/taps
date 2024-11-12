@@ -48,6 +48,31 @@ class ThreatActorDatabase(SQLiteDatabase):
             DataAssociation.CWE__TECHNICAL_IMPACT: self.associate_cwe_technical_impact,
         }
 
+    def set_cve(self, cve_name: str, description: str, source: str, searched_nvd: int) -> None:
+        """
+
+        :param cve_name:
+        :param description:
+        :param source:
+        :param searched_nvd:
+        :return:
+        """
+        self._update(Data.CVE, [('description', description), ('source', source), ('searched_nvd', searched_nvd)],
+                     where_equals=[('cve_name', cve_name)], on_success=f"Updated CVE '{cve_name}'")
+
+    def insert_cwe(self, cwe_id: str, status: str, description: str, source: str) -> None:
+        """
+
+        :param cwe_id:
+        :param status:
+        :param description:
+        :param source:
+        :return:
+        """
+        self._insert(Data.CWE,
+                     [('cwe_name', cwe_id), ('status', status), ('description', description), ('source', source)],
+                     on_success_msg=f"Added new CWE '{cwe_id}'")
+
     #
     # Coding Associate
     #
