@@ -60,7 +60,7 @@ def fetch_cve(cve_id: str) -> NVDCVEResult | None:
         # todo cpes?
         description = [dcs['value'] for dcs in cve['descriptions'] if dcs['lang'] == 'en'][0]
         cwe_ids = {cwe['description'][0]['value'] for cwe in cve['weaknesses']}
-        return NVDCVEResult(nvd_url, description, list(cwe_ids))
+        return NVDCVEResult(nvd_url, description.strip(), list(cwe_ids))
     except Exception as e:
         logger.error_exp(e)
         return None

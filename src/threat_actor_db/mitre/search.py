@@ -14,7 +14,8 @@ from log.logger import logger
 
 MITRE_CWE_ROOT = "https://cwe.mitre.org/data/definitions"
 USAGE_REGEX = re.compile("Usage: <span style=\"color.*?>(.*?)<")
-DESCRIPTION_REGEX = re.compile("id=\"oc_[0-9]{2,3}_Description.*?\"indent\">(?:.*?\"width:40%\">|)(.*?)(?:</td>|</div>)")
+DESCRIPTION_REGEX = re.compile(
+    "id=\"oc_[0-9]{2,3}_Description.*?\"indent\">(?:.*?\"width:40%\">|)(.*?)(?:</td>|</div>)")
 TECHNICAL_IMPACT_REGEX = re.compile("Technical Impact:</span><i>(.*?)</i>")
 
 
@@ -51,5 +52,5 @@ async def fetch_cwe(cwe_id: str) -> MitreCWEResult | None:
     for hit in TECHNICAL_IMPACT_REGEX.findall(html):
         technical_impacts += [ti.strip() for ti in hit.split(";")]
 
-    return MitreCWEResult(mitre_url, USAGE_REGEX.search(html).group(1), DESCRIPTION_REGEX.search(html).group(1),
-                          technical_impacts)
+    return MitreCWEResult(mitre_url, USAGE_REGEX.search(html).group(1).strip(),
+                          DESCRIPTION_REGEX.search(html).group(1).strip(), technical_impacts)
