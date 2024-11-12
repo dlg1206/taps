@@ -57,7 +57,7 @@ async def nvd_associate_cve_to_cwe(database: ThreatActorDatabase) -> None:
                 cwe_data = await fetch_cwe(cwe_id)
                 if not cwe_data:
                     continue
-                database.insert_cwe(cwe_id, cwe_data.usage, cwe_data.description, cve_data.source)
+                database.insert_cwe(cwe_id, cwe_data.usage, cwe_data.description, cwe_data.source)
                 [database.associate_cwe_technical_impact(cwe_id, ti, cwe_data.source)
                  for ti in cwe_data.technical_impacts if ti is not None]
             # associate cve to cwe
