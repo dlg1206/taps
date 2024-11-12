@@ -1,7 +1,7 @@
 -- Create technical impact table
 CREATE TABLE technical_impact
 (
-    impact_name VARCHAR(100) PRIMARY KEY NOT NULL,
+    impact_name VARCHAR(100) PRIMARY KEY,
     notes       TEXT DEFAULT '' -- any misc. notes
 );
 

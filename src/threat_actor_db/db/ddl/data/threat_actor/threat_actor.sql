@@ -2,7 +2,7 @@
 -- "Tooling" - ie bots, malware, etc
 CREATE TABLE threat_actor
 (
-    actor_name  VARCHAR(200) PRIMARY KEY NOT NULL,
+    actor_name  VARCHAR(200) PRIMARY KEY,
     type        VARCHAR(200),-- botnet, ransomware, etc
     description TEXT DEFAULT '',-- description of threat actor
     sources     TEXT DEFAULT '',-- sources of data

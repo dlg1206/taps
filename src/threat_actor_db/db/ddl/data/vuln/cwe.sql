@@ -1,7 +1,7 @@
 -- Create cwe table
 CREATE TABLE cwe
 (
-    cwe_name    CHAR(10) PRIMARY KEY NOT NULL,
+    cwe_name    CHAR(10) PRIMARY KEY,
     status      CHAR(20),        -- mitre status for referring to this cwe
     description TEXT DEFAULT '', -- description of cwe
     source      TEXT DEFAULT '', -- sources of data

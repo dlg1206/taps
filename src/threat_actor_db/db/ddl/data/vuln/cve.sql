@@ -1,7 +1,7 @@
 -- Create cve table
 CREATE TABLE cve
 (
-    cve_name     CHAR(30) PRIMARY KEY NOT NULL,
+    cve_name     CHAR(30) PRIMARY KEY,
     description  TEXT DEFAULT '', -- description of CVE
     sources      TEXT DEFAULT '', -- sources of data
     notes        TEXT DEFAULT '', -- any misc. notes
