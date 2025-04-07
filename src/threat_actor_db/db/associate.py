@@ -10,8 +10,8 @@ import os
 from db.threat_actor_database import ThreatActorDatabase
 from db.threat_actor_tables import DataAssociation
 from log.logger import logger
-from mitre.search import fetch_cwe
-from nvd.search import fetch_cve, get_query_time_estimate
+from mitre.mitre import fetch_cwe
+from nvd.nvd import fetch_cve, get_query_time_estimate
 
 
 def _associate_x_to_y(database: ThreatActorDatabase, datasource: str, association: DataAssociation) -> None:
