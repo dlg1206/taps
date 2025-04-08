@@ -65,12 +65,15 @@ class Neo4jDatabase:
                 with open(cypher_file, 'r') as file:
                     logger.debug_msg(f"Loading {cypher_file}")
                     for line in file.readlines():
+                        # todo - hotfix to ignore comments
+                        if line.startswith('\n') or line.startswith("/"):
+                            continue
                         session.run(line.strip())
 
     def close(self) -> None:
         """
         Close driver when finished
-        # todo - find automagic whay to do this
+        # todo - find automagic way to do this
         """
         self._driver.close()
 
