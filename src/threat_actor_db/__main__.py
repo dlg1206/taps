@@ -1,24 +1,22 @@
+import argparse
+import asyncio
+from argparse import ArgumentParser
+
+from db.database import Neo4jDatabase
+from db.load import bulk_associate_x_to_y, nvd_associate_cve_to_cwe
+from logger import Level, logger
+
+PROG_NAME = 'threat_actor_db'
+
 """
 File: __main.py__
 Description: Main Program that loads env vars and launches database
 
 @author Derek Garcia
 """
-import argparse
-import asyncio
-import sys
-from argparse import ArgumentParser
-
-from sqlite_web import sqlite_web as server
-
-from db.associate import bulk_associate_x_to_y, nvd_associate_cve_to_cwe
-from db.threat_actor_database import ThreatActorDatabase
-from log.logger import Level, logger
-
-PROG_NAME = 'threat_actor_db'
 
 
-def _execute(database: ThreatActorDatabase, args: argparse.Namespace) -> None:
+def _execute(database: Neo4jDatabase, args: argparse.Namespace) -> None:
     """
     Execute a command in the database
 
@@ -34,18 +32,6 @@ def _execute(database: ThreatActorDatabase, args: argparse.Namespace) -> None:
         # Update cve and cwe mappings with nvd data
         case 'update':
             asyncio.run(nvd_associate_cve_to_cwe(database))
-        # launch sqlite_web server as a gui
-        case 'server':
-            # strip '
-            sqlite_web_args = [arg.strip("'") for arg in args.sqlite_web_args] if args.sqlite_web_args else []
-            sys.argv = [f"{PROG_NAME} <database file> server"]
-            # just get help if requested
-            if len(sqlite_web_args) == 1 and (sqlite_web_args[0] == "-h" or sqlite_web_args[0] == "--help"):
-                sys.argv += sqlite_web_args
-            else:
-                # else launch server w/ args
-                sys.argv += sqlite_web_args + [database.db_location]
-            server.main()
 
 
 def _create_parser() -> ArgumentParser:
@@ -55,15 +41,11 @@ def _create_parser() -> ArgumentParser:
     :return: Arg parser
     """
     parser = argparse.ArgumentParser(
-        description="Database threat actors associated CVEs",
+        description="Neo4j Threat Actor Database",
         prog=PROG_NAME
     )
 
     # add the initial db arg
-    parser.add_argument('database',
-                        type=str,
-                        metavar="<database file>",
-                        help="Path to database file to create or use")
     parser.add_argument('-l', '--log-level',
                         metavar="<log level>",
                         choices=[Level.INFO.name, Level.DEBUG.name, Level.ERROR.name],
@@ -105,17 +87,6 @@ def _create_parser() -> ArgumentParser:
                       action='store_true',
                       default=False)
 
-    # Server command
-    server_cmd = commands.add_parser('server',
-                                     help='Launch a sqlite_web gui',
-                                     description='Launch a sqlite_web gui. For server args, run \'... server \'-h\'\'')
-    # Tis a pain, but done because otherwise they get parsed as flags
-    server_cmd.add_argument('sqlite_web_args',
-                            nargs='?',
-                            metavar='\'<arg>\'',
-                            help='Arguments for sqlite_web server inside SINGLE quotes. '
-                                 'ex: ... server \'-H\' \'0.0.0.0\'')
-
     return parser
 
 
@@ -133,7 +104,7 @@ def main() -> None:
         logger.set_log_level(args.log_level)
 
     # create command
-    db = ThreatActorDatabase(args.database, force_rebuild=args.force if args.command == 'create' else False)
+    db = Neo4jDatabase(args.database)
     # else just execute the single command
     _execute(db, args)
 
