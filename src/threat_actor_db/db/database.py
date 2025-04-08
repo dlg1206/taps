@@ -1,233 +1,90 @@
-"""
-File: database.py
-Description: Sqlite database interface for handling threat actor data
-
-@author Derek Garcia
-"""
 import os
 from contextlib import contextmanager
 from enum import Enum
-from pathlib import Path
-from sqlite3 import Connection, Cursor, connect, OperationalError, IntegrityError
-from typing import List, Tuple
 
-from log.logger import logger
+from dotenv import load_dotenv
+from neo4j import GraphDatabase, Session
 
-DDL_PATH = f"{os.path.dirname(__file__)}/ddl"  # path to ddb to make db
+from logger import logger
+
+DDL_PATH = f"{os.path.dirname(__file__)}/ddl"  # path to ddl to make db
+
+"""
+File: database.py
+Description: neo4j database interface for handling threat actor data
+
+@author Derek Garcia
+"""
 
 
-class Table(Enum):
+class Node(Enum):
     """
-    Generic table to be expanded on by implementations
+    Generic node to be expanded on by implementations
     """
 
 
-class JoinTable(Table):
+class Relationship(Enum):
     """
-    Generic join table to be expanded on by implementations
+    Generic relationship to be expanded on by implementations
     """
 
 
-class SQLiteDatabase:
+class Neo4jDatabase:
     """
     Generic interface for accessing a SQLite Database
     """
 
-    def __init__(self, db_location: str, ddl_location: str = DDL_PATH, force_rebuild: bool = False):
+    def __init__(self, ddl_location: str = DDL_PATH):
         """
-        Open interface to SQL db. If it doesn't exist, create new database
+        Open interface to neo4j db. If it doesn't exist, create new database
 
-        :param db_location: Location of the sqlite database
-        :param force_rebuild: Force rebuild the DB
+        :param ddl_location: Location of the ddl
         """
-        self.db_location = db_location if db_location.endswith('.db') else f"{db_location}.db"  # ensure '.db' file ext
+        # todo - best way to handle this?
+        load_dotenv()
+        self._uri = os.getenv("BOLT_URI")
+        self._driver = GraphDatabase.driver(
+            self._uri,
+            auth=(os.getenv("NEO4J_USER", 'neo4j'), os.getenv("NEO4J_AUTH")))
 
-        # If db exists, don't rebuild
-        if os.path.exists(self.db_location) and not force_rebuild:
-            logger.info(f"Using database at {self.db_location}")
-            return
-        if force_rebuild:
-            logger.warn("Force rebuilding the database")
-
-        # delete old iff exists
-        if os.path.exists(self.db_location):
-            logger.debug_msg(f"Deleting {self.db_location}")
-            os.remove(self.db_location)
+        # todo - delete iff exits
 
         # build db
-        logger.info(f"Creating database at {self.db_location}")
-        db_dir = os.path.dirname(self.db_location)
-        Path(db_dir).mkdir(parents=True, exist_ok=True)
-        sql_files = []
+        cypher_files = []
         # recursive parse ddl directory
         for root, dirs, files in os.walk(ddl_location):
             for file in files:
                 # skip any non sql files
-                if not (file.endswith('.sql')):
+                if not (file.endswith('.cypher')):
                     continue
-                sql_files.append(os.path.join(root, file))
+                cypher_files.append(os.path.join(root, file))
 
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                for sql_file in logger.get_data_queue(sql_files, 'Creating Database', 'table'):
-                    # Execute sql file
-                    with open(sql_file, 'r') as file:
-                        logger.debug_msg(f"Loading {sql_file}")
-                        cur.executescript(file.read())
+        with self._driver.session() as session:
+            for cypher_file in logger.get_data_queue(cypher_files, 'Creating Database', 'file'):
+                # Execute sql file
+                with open(cypher_file, 'r') as file:
+                    logger.debug_msg(f"Loading {cypher_file}")
+                    for line in file.readlines():
+                        session.run(line.strip())
 
-        logger.info(f"Created database at {self.db_location}")
+    def close(self) -> None:
+        """
+        Close driver when finished
+        # todo - find automagic whay to do this
+        """
+        self._driver.close()
 
     @contextmanager
-    def _open_connection(self) -> Connection:
+    def session(self) -> Session:
         """
-        Open a connection that can be closed on exit
+        Open a session that will be closed on exit
 
-        :return: Database connection
+        :return: session
         """
-        conn = None
+        session = None
         try:
-            conn = connect(self.db_location)
-            yield conn
-        except OperationalError as oe:
-            logger.fatal(oe)
+            session = self._driver.session()
+            yield session
         finally:
-            if conn:
-                conn.rollback()  # clear any uncommitted transactions
-                conn.close()
-
-    @contextmanager
-    def _get_cursor(self, connection: Connection) -> Cursor:
-        """
-        Open a cursor that can be closed on exit
-
-        :param connection: Database connection to get the cursor for
-        :return: cursor
-        """
-        cur = None
-        try:
-            cur = connection.cursor()
-            cur.execute('PRAGMA foreign_keys = ON;')  # enforce foreign keys
-            yield cur
-        except OperationalError as oe:
-            logger.fatal(oe)
-        finally:
-            if cur:
-                cur.close()
-
-    def _insert(self, table: Table, inserts: List[Tuple[str, str]], on_success_msg: str = None) -> None:
-        """
-        Generic insert into the database
-
-        :param table: Table to insert into
-        :param inserts: Values to insert (column, value)
-        :param on_success_msg: Optional debug message to print on success (default: nothing)
-        """
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                columns, values = zip(*[(e[0], e[1]) for e in inserts])  # unpack inserts
-                columns = list(columns)
-                values = list(values)
-                # build SQL
-                columns_names = f"({', '.join(columns)})" if columns else ''  # ( c1, ..., cN )
-                params = f"({', '.join('?' for _ in values)})"  # ( ?, ..., N )
-                sql = f"INSERT INTO {table.value} {columns_names} VALUES {params};"
-
-                # execute
-                try:
-                    cur.execute(sql, values)
-                    conn.commit()
-                    # print success message if given one
-                    if on_success_msg:
-                        logger.debug_msg(on_success_msg)
-                except IntegrityError as ie:
-                    # duplicate entry
-                    logger.debug_msg(f"{ie.sqlite_errorname} | {table.value} | ({', '.join(values)})")
-                except OperationalError as oe:
-                    # failed to insert
-                    logger.error_exp(oe)
-
-    def _select(self, table: Table, columns: List[str] = None,
-                where_equals: List[Tuple[str, str | int]] = None) \
-            -> List[Tuple[str]]:
-        """
-        Generic select from the database
-
-        :param table: Table to select from
-        :param columns: optional column names to insert into (default: *)
-        :param where_equals: optional where equals clause (column, value)
-        """
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                # build SQL
-                columns_names = f"({', '.join(columns)})" if columns else '*'  # ( c1, ..., cN )
-                sql = f"SELECT {columns_names} FROM {table.value}"
-                # add where clauses if given
-                if where_equals:
-                    sql += ' WHERE ' + ' AND '.join(
-                        [f"{clause[0]} = ?" for clause in where_equals])  # append all where's
-
-                # execute with where params if present
-                cur.execute(f"{sql};", [] if not where_equals else [clause[1] for clause in where_equals])
-                return cur.fetchall()
-
-    def _update(self, table: Table, updates: List[Tuple[str, str]],
-                where_equals: List[Tuple[str, str | int]] = None, on_success: str = None, amend: bool = False) -> bool:
-        """
-        Generic update from the database
-
-        :param table: Table to select from
-        :param updates: list of updates to the table (column, value)
-        :param where_equals: optional where equals clause (column, value)
-        :param on_success: Optional debug message to print on success (default: nothing)
-        :param amend: Amend to row instead of replacing (default: False)
-        :return: True if update, false otherwise
-        """
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                # build SQL
-                if amend:
-                    set_clause = ', '.join(f"{col} = {col} || (?)" for col, _ in updates)
-                else:
-                    set_clause = ', '.join(f"{col} = (?)" for col, _ in updates)
-
-                values = [u[1] for u in updates]
-                sql = f"UPDATE {table.value} SET {set_clause}"
-
-                # add where clauses if given
-                if where_equals:
-                    sql += ' WHERE ' + ' AND '.join(
-                        [f"{clause[0]} = ?" for clause in where_equals])  # append all where's
-                    [values.append(clause[1]) for clause in where_equals]
-                # execute
-                try:
-                    # execute with where params if present
-                    cur.execute(f"{sql};", values)
-                    conn.commit()
-                except OperationalError as oe:
-                    # failed to update
-                    logger.error_exp(oe)
-                    return False
-                # print success message if given one
-                if cur.rowcount > 0 and on_success:
-                    logger.debug_msg(on_success)
-                return cur.rowcount > 0  # rows changed
-
-    def _upsert(self, table: Table, primary_key: Tuple[str, str], updates: List[Tuple[str, str]],
-                print_on_success: bool = True) -> None:
-        """
-        Generic upsert to the database
-
-        :param table: Table to select from
-        :param primary_key: Primary key to update (column, value)
-        :param updates: list of updates to the table (column, value)
-        :param print_on_success: Print debug message on success (default: True)
-        """
-        # attempt to update
-        if not self._update(table, updates,
-                            where_equals=[primary_key],
-                            on_success=f"Updated {primary_key[0]} '{primary_key[1]}'" if print_on_success else None,
-                            amend=True):
-            # if fail, insert
-            updates.append(primary_key)
-            self._insert(table, updates,
-                         on_success_msg=f"Inserted {primary_key[0]} '{primary_key[1]}'" if print_on_success else None)
+            if session:
+                session.close()

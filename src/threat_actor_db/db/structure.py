@@ -1,13 +1,14 @@
+from db.database import Relationship, Node
+
 """
-File: threat_actor_tables.py
-Description: Table enums for database
+File: structure.py
+Description: Structure enums for database
 
 @author Derek Garcia
 """
-from db.database import JoinTable, Table
 
 
-class Code(Table):
+class Code(Node):
     """
     Tables for Grounded Theory coding
     """
@@ -18,7 +19,7 @@ class Code(Table):
     THEORY = 'theory'
 
 
-class Data(Table):
+class Data(Node):
     """
     Tables for data collection
     """
@@ -33,7 +34,7 @@ class Data(Table):
     TECHNICAL_IMPACT = 'technical_impact'
 
 
-class CodeAssociation(JoinTable):
+class CodeAssociation(Relationship):
     """
     Join tables for codes
     """
@@ -53,7 +54,7 @@ class CodeAssociation(JoinTable):
     THREAT_GROUP__CODE_TAG = 'threat_group__code_tag'
 
 
-class DataAssociation(JoinTable):
+class DataAssociation(Relationship):
     """
     Join tables for data
     """
@@ -107,7 +108,7 @@ _associations = {
 }
 
 
-def get_association(table_a: Code | Data, table_b: Code | Data) -> JoinTable:
+def get_association(table_a: Code | Data, table_b: Code | Data) -> Relationship:
     """
     Get the association join table for two tables
 

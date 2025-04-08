@@ -34,7 +34,7 @@ that will need to be updated with your tables.
 If you're looking to expand on this, this is the section to focus on.
 
 - [Threat DDL](../src/threat_actor_db/db/ddl/data): DDL for all the threat actor datapoints
-- [ta tables](../src/threat_actor_db/db/threat_actor_tables.py): Util enums for ddl tables
+- [ta tables](../src/threat_actor_db/db/structure.py): Util enums for ddl tables
 - [ta db](../src/threat_actor_db/db/threat_actor_database.py): Implementation specific interface for ta data
 
 ## Adding Associations
@@ -43,7 +43,7 @@ The many-to-many relationships were alot, but I've done my best to streamline th
 though :(
 
 1. Add the new `.sql` to the [ddl directory](../src/threat_actor_db/db/ddl)
-2. Add the corresponding tables and associations to the [ta tables](../src/threat_actor_db/db/threat_actor_tables.py)
+2. Add the corresponding tables and associations to the [ta tables](../src/threat_actor_db/db/structure.py)
 3. Add the new upload / associate methods to [ta db](../src/threat_actor_db/db/threat_actor_database.py)
 
 All the code is _very_ similar, so it should be easy copy-paste
