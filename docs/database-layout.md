@@ -1,8 +1,26 @@
 # Database DDL
 
-> Rough DDL structure of the Neo4j Threat Actor Database
+> Rough DDL structure of the Neo4j Threat Actor Database. The YAML represenation of each Node can be found in [`nodes.yaml`](../src/threat_actor_db/db/ddl/schema.yaml)
 
 ## Table of Contents
+- [Actor](#actor)
+  - [properties](#properties)
+  - [relationships](#relationships)
+- [Campaign](#campaign)
+  - [properties](#properties-1)
+  - [relationships](#relationships-1)
+- [Country](#country)
+  - [properties](#properties-2)
+  - [relationships](#relationships-2)
+- [CVE](#cve)
+  - [properties](#properties-3)
+  - [relationships](#relationships-3)
+- [CWE](#cwe)
+  - [properties](#properties-4)
+  - [relationships](#relationships-4)
+- [Tool](#tool)
+  - [properties](#properties-5)
+  - [relationships](#relationships-5)
 
 All relationships have the following properties
 
@@ -146,4 +164,3 @@ If there are additional properties, they will be noted
     - `ASSOCIATED_WITH`
 - **End Node:** [`CVE`](#CVE)
     - `EXPLOITED`
-
