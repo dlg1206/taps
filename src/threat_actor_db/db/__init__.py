@@ -9,7 +9,6 @@ Description:
 @author Derek Garcia
 """
 
-
 # Load the schema.yaml file when db is imported
 _DDL_SCHEMA_PATH = f"{os.path.dirname(__file__)}/ddl/schema.yaml"
 

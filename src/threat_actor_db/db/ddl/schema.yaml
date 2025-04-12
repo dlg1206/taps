@@ -50,8 +50,8 @@ nodes:
       - "source"
     relationships:
       EXPLOITED_BY:
-          "Actor"
-            "Tool"
+        - "Actor"
+        - "Tool"
       ASSOCIATED_WITH:
         - "Campaign"
         - "CWE"
@@ -82,7 +82,7 @@ nodes:
         - "Campaign"
         - "Country"
       EXPLOITED:
-        "CVE":
+        - "CVE"
 
 relationships:
   ALSO_KNOWN_AS:
