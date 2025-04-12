@@ -1,10 +1,12 @@
 import os
 from contextlib import contextmanager
+from typing import List, Tuple, Union, Dict
 
 from dotenv import load_dotenv
 from neo4j import GraphDatabase, Session
 
 from db import _NODE_SCHEMA
+from db.entity import Node, NodeType
 
 """
 File: database.py
@@ -62,4 +64,31 @@ class Neo4jDatabase:
         finally:
             if session:
                 session.close()
+
+    def insert_node(self, node: Node) -> None:
+        """
+        Insert a node into the neo4j database
+
+        todo - return node?
+        :param node: Node to insert into the database
+        """
+
+        query = f"MERGE (n:{node.type.value}"
+        # add constraints
+        if node.required_properties:
+            # append keys
+            composite_key = "{" + ", ".join([f"{k}: ${k}" for k in node.required_properties]) + "}"
+            query += f" {composite_key})"
+        else:
+            query += ")"
+
+        # add properties
+        if node.properties:
+            set_clause = ", ".join([f"n.{k} = ${k}" for k in node.properties])
+            query = f" {query} ON CREATE SET {set_clause}"
+
+        # execute query
+        with self._driver.session() as session:
+            session.run(query, parameters={**node.required_properties, **node.properties})
+
 

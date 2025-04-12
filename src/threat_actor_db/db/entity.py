@@ -1,7 +1,7 @@
 import uuid
 from abc import ABC
 from enum import Enum
-from typing import List, Union, Set, Dict, Tuple
+from typing import List, Union, Set, Dict, Tuple, Any
 
 from db import _NODE_SCHEMA, _RELATIONSHIP_SCHEMA
 
@@ -133,19 +133,21 @@ class InvalidRelationshipError(ValueError):
 
 
 class Entity(ABC):
-    def __init__(self, entity_type: NodeType | RelationshipType, **properties: Union[str, int]):
+    def __init__(self, entity_type: NodeType | RelationshipType, properties: Dict[str, str | int]):
         """
         Create new instance of an entity with properties
 
         :param entity_type: Entity that this object is an instance of
         :param properties: Properties of the node
         """
-        properties = {k.lower(): v for k, v in properties.items()} if properties else {}  # ensure keys are lower
-        _validate_entity(entity_type, set(properties.keys()))
+        entity_schema = _validate_entity(entity_type, set(properties.keys()))
         # params are valid
         self._id = uuid.uuid4()
         self._type: NodeType | RelationshipType = entity_type
-        self._properties: Dict[str, str | int] = properties
+        # split between required and properties
+        required_property_keys = set(entity_schema.get('required_properties', []))
+        self._required_properties: Dict[str, str | int] = {k: properties.get(k) for k in required_property_keys}
+        self._properties: Dict[str, str | int] = {k: v for k, v in properties.items() if k not in required_property_keys}
 
     @property
     def id(self):
@@ -155,20 +157,28 @@ class Entity(ABC):
     def type(self):
         return self._type
 
+    @property
+    def required_properties(self):
+        return self._required_properties
+
+    @property
+    def properties(self):
+        return self._properties
+
 
 class Relationship(Entity):
-    def __init__(self, relationship_type: RelationshipType, **properties: Union[str, int]):
+    def __init__(self, relationship_type: RelationshipType, properties: Dict[str, str | int]):
         """
         Create new instance of a relationship with properties
 
         :param relationship_type: Relationship that this object is an instance of
         :param properties: Properties of the node
         """
-        super().__init__(relationship_type, **properties)
+        super().__init__(relationship_type, properties)
 
 
 class Node(Entity):
-    def __init__(self, node_type: NodeType, **properties: Union[str, int]):
+    def __init__(self, node_type: NodeType, properties: Dict[str, str | int]):
         """
         Create new instance of a node with properties
 
@@ -176,7 +186,7 @@ class Node(Entity):
         :param properties: Properties of the node
         """
 
-        super().__init__(node_type, **properties)
+        super().__init__(node_type, properties)
         self._relationships: Dict[uuid, Tuple[Node, Relationship]] = dict()
 
     def _validate_relationship(self, relationship_type: RelationshipType, end_node_type: NodeType) -> None:
@@ -218,7 +228,7 @@ class Node(Entity):
         # todo - add bidirectional
 
 
-def _validate_entity(entity_type: NodeType | RelationshipType, property_keys: Set[str]) -> None:
+def _validate_entity(entity_type: NodeType | RelationshipType, property_keys: Set[str]) -> Dict[str, Any]:
     """
     Validate the entry has data matching the schema
 
@@ -227,10 +237,11 @@ def _validate_entity(entity_type: NodeType | RelationshipType, property_keys: Se
     :raises InvalidEntityError: If the given entity doesn't have a defined schema
     :raises MissingRequiredPropertyKeyError: If one or more required keys are missing
     :raises InvalidPropertyKeyError: If one or more property keys are not found in the schema
+    :return: Verified entity schema
     """
     # verify the schema exists
     entity_schema = _NODE_SCHEMA.get(entity_type.value) \
-        if entity_type == NodeType else _RELATIONSHIP_SCHEMA.get(entity_type.value)
+        if isinstance(entity_type, NodeType) else _RELATIONSHIP_SCHEMA.get(entity_type.value)
 
     if not entity_schema:
         raise MissingEntityError(entity_type)
@@ -245,7 +256,8 @@ def _validate_entity(entity_type: NodeType | RelationshipType, property_keys: Se
     # verify provided keys have no unknown keys
     properties = entity_schema.get('properties')
     if properties:
-        unknown_keys = list(property_keys - set(properties))
+        unknown_keys = list(property_keys - set(properties) - set(required_properties))  # remove accepted and required
         if unknown_keys:
             raise InvalidPropertyKeyError(entity_type, unknown_keys)
     # node is valid
+    return entity_schema
