@@ -1,12 +1,11 @@
 import os
 from contextlib import contextmanager
-from typing import List, Tuple, Union, Dict
 
 from dotenv import load_dotenv
 from neo4j import GraphDatabase, Session
 
 from db import _NODE_SCHEMA
-from db.entity import Node, NodeType
+from db.entity import Node, NodeType, Relationship, RelationshipType
 
 """
 File: database.py
@@ -69,7 +68,6 @@ class Neo4jDatabase:
         """
         Insert a node into the neo4j database
 
-        todo - return node?
         :param node: Node to insert into the database
         """
 
@@ -91,4 +89,45 @@ class Neo4jDatabase:
         with self._driver.session() as session:
             session.run(query, parameters={**node.required_properties, **node.properties})
 
+    def insert_relationship(self, start_node: Node, relationship: Relationship, end_node: Node,
+                            is_bidirectional: bool = False) -> None:
+        """
+        Insert a relationship into the neo4j database.
 
+        :param start_node: Start node
+        :param relationship: Relationship between nodes
+        :param end_node: End node
+        :param is_bidirectional: Add a bidirectional relationship (Default: False)
+        """
+
+        # match by uids
+        start_match = "{" + ", ".join([f"{k}: $start_{k}" for k in start_node.required_properties]) + "}"
+        end_match = "{" + ", ".join([f"{k}: $end_{k}" for k in end_node.required_properties]) + "}"
+
+        # add relationship properties
+        rel_set_clause = ""
+        if relationship.properties:
+            rel_set_clause = "SET " + ", ".join([f"r.{k} = $rel_{k}" for k in relationship.properties])
+
+        # generate query
+        query = f"""
+        MATCH (a:{start_node.type.value} {start_match})
+        MATCH (b:{end_node.type.value} {end_match})
+        MERGE (a)-[r:{relationship.type.value}]->(b)
+        {rel_set_clause}
+        """
+
+        # generate params
+        parameters = {
+            **{f"start_{k}": v for k, v in start_node.required_properties.items()},
+            **{f"end_{k}": v for k, v in end_node.required_properties.items()},
+            **{f"rel_{k}": v for k, v in relationship.properties.items()},
+        }
+
+        # execute query
+        with self._driver.session() as session:
+            session.run(query, parameters)
+
+        # if bidirectional, repeat in opposite direction
+        if is_bidirectional:
+            self.insert_relationship(end_node, relationship, start_node)

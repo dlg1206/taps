@@ -1,7 +1,7 @@
 import uuid
 from abc import ABC
 from enum import Enum
-from typing import List, Union, Set, Dict, Tuple, Any
+from typing import List, Set, Dict, Any
 
 from db import _NODE_SCHEMA, _RELATIONSHIP_SCHEMA
 
@@ -133,21 +133,28 @@ class InvalidRelationshipError(ValueError):
 
 
 class Entity(ABC):
-    def __init__(self, entity_type: NodeType | RelationshipType, properties: Dict[str, str | int]):
-        """
-        Create new instance of an entity with properties
-
-        :param entity_type: Entity that this object is an instance of
-        :param properties: Properties of the node
-        """
-        entity_schema = _validate_entity(entity_type, set(properties.keys()))
+    def __init__(self, entity_type: NodeType | RelationshipType, properties: Dict[str, Any]):
+        entity_schema = _NODE_SCHEMA.get(entity_type.value) \
+            if isinstance(entity_type, NodeType) else _RELATIONSHIP_SCHEMA.get(entity_type.value)
         # params are valid
         self._id = uuid.uuid4()
         self._type: NodeType | RelationshipType = entity_type
         # split between required and properties
         required_property_keys = set(entity_schema.get('required_properties', []))
         self._required_properties: Dict[str, str | int] = {k: properties.get(k) for k in required_property_keys}
-        self._properties: Dict[str, str | int] = {k: v for k, v in properties.items() if k not in required_property_keys}
+        self._properties: Dict[str, str | int] = {k: v for k, v in properties.items() if
+                                                  k not in required_property_keys}
+
+    @classmethod
+    def _create(cls, entity_type: NodeType | RelationshipType, properties: Dict[str, Any]) -> "Entity":
+        """
+        Create new instance of an entity with properties
+
+        :param entity_type: Entity that this object is an instance of
+        :param properties: Properties of the node
+        """
+        _validate_entity(entity_type, set(properties.keys()))
+        return cls(entity_type, properties)
 
     @property
     def id(self):
@@ -167,18 +174,26 @@ class Entity(ABC):
 
 
 class Relationship(Entity):
-    def __init__(self, relationship_type: RelationshipType, properties: Dict[str, str | int]):
+    def __init__(self, relationship_type: RelationshipType, properties: Dict[str, Any]):
+        super().__init__(relationship_type, properties)
+
+    @classmethod
+    def create(cls, start_node_type: NodeType, rel_type: RelationshipType, end_node_type: NodeType,
+               properties: Dict[str, Any] = None) -> "Relationship":
         """
         Create new instance of a relationship with properties
 
-        :param relationship_type: Relationship that this object is an instance of
-        :param properties: Properties of the node
+        :param start_node_type: Starting Node type
+        :param rel_type: Relationship type
+        :param end_node_type: Ending Node type
+        :param properties: Properties of the relationship
         """
-        super().__init__(relationship_type, properties)
+        _validate_relationship(start_node_type, rel_type, end_node_type)
+        return cls(rel_type, properties or {})
 
 
 class Node(Entity):
-    def __init__(self, node_type: NodeType, properties: Dict[str, str | int]):
+    def __init__(self, node_type: NodeType, properties: Dict[str, Any]):
         """
         Create new instance of a node with properties
 
@@ -187,48 +202,9 @@ class Node(Entity):
         """
 
         super().__init__(node_type, properties)
-        self._relationships: Dict[uuid, Tuple[Node, Relationship]] = dict()
-
-    def _validate_relationship(self, relationship_type: RelationshipType, end_node_type: NodeType) -> None:
-        """
-        Validate the relationship exists
-
-        :param end_node_type: Ending Node type
-        :raises InvalidEntityError: If the given nodes doesn't have a defined schema
-        """
-        # verify this node has relationships
-        node_start_schema = _NODE_SCHEMA.get(self.type.value)
-        relationships = node_start_schema.get('relationships')
-        if not relationships:
-            raise NoRelationshipsError(self.type)
-
-        # verify this node has the provided relationship type
-        if relationship_type.value not in relationships:
-            raise MissingRelationshipError(self.type, relationship_type)
-
-        # verify the end schema exists
-        if not _NODE_SCHEMA.get(end_node_type.value):
-            raise MissingEntityError(end_node_type)
-
-        # verify this node has the provided relationship type with the end node
-        if end_node_type.value not in relationships.get(relationship_type.value):
-            raise InvalidRelationshipError(self.type, relationship_type, end_node_type)
-        # relationship exists
-
-    def add_relationship(self, relationship: Relationship, end_node: "Node", is_directional: bool = False) -> None:
-        """
-        Add a relationship to another node
-
-        :param relationship: Relationship to add
-        :param end_node: Ending node to add the relationship to
-        :param is_directional: Add the same relationship in reverse (Default: False)
-        """
-        self._validate_relationship(relationship.type, end_node.type)
-        self._relationships[end_node.id] = (end_node, relationship)
-        # todo - add bidirectional
 
 
-def _validate_entity(entity_type: NodeType | RelationshipType, property_keys: Set[str]) -> Dict[str, Any]:
+def _validate_entity(entity_type: NodeType | RelationshipType, property_keys: Set[str]) -> None:
     """
     Validate the entry has data matching the schema
 
@@ -237,7 +213,6 @@ def _validate_entity(entity_type: NodeType | RelationshipType, property_keys: Se
     :raises InvalidEntityError: If the given entity doesn't have a defined schema
     :raises MissingRequiredPropertyKeyError: If one or more required keys are missing
     :raises InvalidPropertyKeyError: If one or more property keys are not found in the schema
-    :return: Verified entity schema
     """
     # verify the schema exists
     entity_schema = _NODE_SCHEMA.get(entity_type.value) \
@@ -256,8 +231,44 @@ def _validate_entity(entity_type: NodeType | RelationshipType, property_keys: Se
     # verify provided keys have no unknown keys
     properties = entity_schema.get('properties')
     if properties:
-        unknown_keys = list(property_keys - set(properties) - set(required_properties))  # remove accepted and required
+        # remove accepted and required
+        unknown_keys = list(property_keys - set(properties) - set(entity_schema.get('required_properties', {})))
         if unknown_keys:
             raise InvalidPropertyKeyError(entity_type, unknown_keys)
-    # node is valid
-    return entity_schema
+    # entity is valid
+
+
+def _validate_relationship(start_node_type: NodeType, relationship_type: RelationshipType,
+                           end_node_type: NodeType) -> None:
+    """
+    Validate the relationship between two node types
+
+    :param start_node_type: Starting Node type
+    :param relationship_type: Relationship type
+    :param end_node_type: Ending Node type
+    :raises NoRelationshipsError: If the starting node doesn't have any relationships
+    :raises MissingRelationshipError: If the starting node doesn't have the requested relationship
+    :raises InvalidRelationshipError: If the requested relationship doesn't exist between the start and end node
+    """
+    # verify the staring node schema exists
+    node_start_schema = _NODE_SCHEMA.get(start_node_type.value)
+    if not node_start_schema:
+        raise MissingEntityError(start_node_type)
+
+    # verify the end schema exists
+    if not _NODE_SCHEMA.get(end_node_type.value):
+        raise MissingEntityError(end_node_type)
+
+    # verify starting node has relationships
+    relationships = node_start_schema.get('relationships')
+    if not relationships:
+        raise NoRelationshipsError(start_node_type)
+
+    # verify this node has the provided relationship type
+    if relationship_type.value not in relationships:
+        raise MissingRelationshipError(start_node_type, relationship_type)
+
+    # verify this node has the provided relationship type with the end node
+    if end_node_type.value not in relationships.get(relationship_type.value):
+        raise InvalidRelationshipError(start_node_type, relationship_type, end_node_type)
+    # relationship exists
