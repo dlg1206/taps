@@ -24,6 +24,7 @@ NEO4J_AUTH=<user-pw-here>
 NEO4J_USER=
 BOLT_URI=
 BOLT_PORT=
+NVD_API_KEY=
 ```
 
 1. Launch Neo4j Database
