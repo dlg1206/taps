@@ -2,9 +2,10 @@ from argparse import ArgumentParser, Namespace, RawDescriptionHelpFormatter
 
 from dotenv import load_dotenv
 
-from db.database import Neo4jDatabase
 from db.load import CSVLoader
+from db.threat_actor_database import ThreatActorDatabase
 from logger import Level, logger
+from vuln_api import nvd
 
 PROG_NAME = 'threat_actor_db'
 
@@ -16,7 +17,7 @@ Description: Main Program that loads env vars and launches database
 """
 
 
-def _execute(database: Neo4jDatabase, args: Namespace) -> None:
+def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
     """
     Execute a given cli command
 
@@ -29,13 +30,11 @@ def _execute(database: Neo4jDatabase, args: Namespace) -> None:
             if args.init:
                 database.load_constraints()
             CSVLoader(database).import_csv_data(args.csv_directory)
-            # import_csv_data(database, args.datasource)
-            # if args.update:
-            #     asyncio.run(nvd_associate_cve_to_cwe(database))
-        # Update cve and cwe mappings with nvd data
-        # TODO
-        # case 'update':
-        #     asyncio.run(nvd_associate_cve_to_cwe(database))
+            if args.update:
+                nvd.update_database(database)
+        # Update CVE details with data from NVD
+        case 'update':
+            nvd.update_database(database, args.force)
 
 
 def _create_parser() -> ArgumentParser:
@@ -64,10 +63,12 @@ def _create_parser() -> ArgumentParser:
     commands = parser.add_subparsers(dest='command', required=True)
 
     # Update command
-    # todo
-    # commands.add_parser('update',
-    #                     help='Search NVD to associate stored CVEs with CWEs',
-    #                     description='Search NVD to associate stored CVEs with CWEs')
+    update = commands.add_parser('update',
+                                 help="Search NVD to update CVEs with data")
+    update.add_argument('-f', '--force',
+                        help="Overwrite existing data from NVD if it exists",
+                        action='store_true',
+                        default=False)
 
     # Load command
     load = commands.add_parser('load',
@@ -99,11 +100,10 @@ Relationship Data
                       action='store_true',
                       help="First time init of database - Load constraints into database before data")
 
-    # todo
-    # load.add_argument('-u', '--update',
-    #                   help='Search NVD to associate stored CVEs with CWEs',
-    #                   action='store_true',
-    #                   default=False)
+    load.add_argument('-u', '--update',
+                      help="Search NVD to update CVEs with data",
+                      action='store_true',
+                      default=False)
 
     return parser
 
@@ -123,7 +123,7 @@ def main() -> None:
 
     try:
         load_dotenv()
-        with Neo4jDatabase() as db:
+        with ThreatActorDatabase() as db:
             # Execute cli command
             _execute(db, args)
     except Exception as e:

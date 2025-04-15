@@ -6,6 +6,7 @@ from typing import List, Tuple
 
 import requests
 
+from db.threat_actor_database import ThreatActorDatabase
 from logger import logger
 
 """
@@ -36,11 +37,16 @@ class Client:
     def __init__(self):
         """
         Create a new NVD Client
+
+        'NVD_API_KEY' env variable is used if available
         """
         # determine sleep if key is available
-        self._sleep = PUBLIC_RATE_LIMIT_SLEEP_SECONDS if not os.getenv('NVD_API_KEY') else API_RATE_LIMIT_SLEEP_SECONDS
+        self._api_key_available = True if os.getenv('NVD_API_KEY') else False
+        self._sleep = API_RATE_LIMIT_SLEEP_SECONDS if self._api_key_available else PUBLIC_RATE_LIMIT_SLEEP_SECONDS
+        if self._api_key_available:
+            logger.debug_msg("Using NVD API Key")
 
-    def get_query_time_estimate(self, num_requests: int) -> Tuple[float, float, float]:
+    def get_query_time_estimate(self, num_requests: int) -> Tuple[int, int, int]:
         """
         Get the estimated time to query NVD
 
@@ -54,7 +60,7 @@ class Client:
         total_time = num_requests * self._sleep
         m, s = divmod(total_time, 60)
         h, m = divmod(m, 60)
-        return h, m, s
+        return int(h), int(m), int(s)
 
     def fetch_cve(self, cve_id: str) -> Result | None:
         """
@@ -69,7 +75,11 @@ class Client:
         # Sleep and request
         logger.debug_msg(f"{cve_id} | Querying {nvd_url}")
         time.sleep(self._sleep)
-        r = requests.get(nvd_url)
+        # use key if available
+        if self._api_key_available:
+            r = requests.get(nvd_url, headers={"apiKey": os.environ["NVD_API_KEY"]})
+        else:
+            r = requests.get(nvd_url)
         r.raise_for_status()  # check if ok
         logger.debug_msg(f"{cve_id} | Queried {nvd_url}")
         cve = r.json()['vulnerabilities'][0]['cve']
@@ -78,3 +88,23 @@ class Client:
         cwe_ids = [cwe['description'][0]['value'] for cwe in cve['weaknesses'] if
                    cwe['description'][0]['value'].startswith('CWE')]
         return Result(datetime.now(), nvd_url, description, list(cwe_ids))
+
+
+def update_database(database: ThreatActorDatabase, force_update: bool = False) -> None:
+    """
+    Update the database with CVE data
+
+    :param database: The database to update
+    :param force_update: Overwrite existing data (Default: False)
+    """
+    nvd_client = Client()
+    logger.info(f"Querying NVD")
+    # get cves
+    cve_ids_to_update = database.get_all_cves_ids(force_update)
+    h, m, s = nvd_client.get_query_time_estimate(len(cve_ids_to_update))
+    logger.info(f"Estimated NVD query time: {h:02d}:{m:02d}:{s:02d}")
+
+    # get and save data
+    for cve_id in logger.get_data_queue(cve_ids_to_update, "Querying NVD", "CVE"):
+        cve_data = nvd_client.fetch_cve(cve_id)
+        database.insert_cve(cve_id, cve_data.description, cve_data.last_queried, cve_data.source, cve_data.cwes)
