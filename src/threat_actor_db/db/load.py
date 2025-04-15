@@ -2,7 +2,7 @@ import csv
 import os
 
 from db.database import Neo4jDatabase
-from db.entity import Node, NodeType
+from db.entity import Node, NodeType, RelationshipFactory
 from logger import logger
 
 """
@@ -45,13 +45,48 @@ class CSVLoader:
         node_type = NodeType(node_label)  # will err if invalid label
         logger.debug_msg(f"Loading {node_type.value} node from '{node_source_path}'")
         # open CSV and add data
-        with open(node_source_path, mode='r', encoding="utf-8") as file:
+        with open(node_source_path, mode='r', encoding='utf-8') as file:
             csv_reader = csv.reader(file)
             property_keys = next(csv_reader)
             for row in logger.get_data_queue([r for r in csv_reader], "Loading data", "line"):
                 node = Node(node_type, dict(zip(property_keys, row)))
                 self._database.insert_node(node)
-        logger.debug_msg(f"Loading {node_type.value} node from '{node_source_path}'")
+        logger.debug_msg(f"Loaded {node_type.value} node from '{node_source_path}'")
+
+    def _import_relationship(self, start_node_label: str, end_node_label: str,
+                             relationship_source_path: str, is_bidirectional: bool = False) -> None:
+        """
+        Import relationship data
+
+        :param start_node_label: Start Node Label
+        :param end_node_label: End Node Label
+        :param relationship_source_path: Path to CSV to load data from
+        :param is_bidirectional: Insert reverse relationship (Default: False)
+        """
+        # will err if invalid labels or relationship
+        rel_factory = RelationshipFactory(start_node_label, end_node_label)
+
+        logger.debug_msg(
+            f"Loading {start_node_label}-{rel_factory.rel_type.value}->{end_node_label} relationship from '{relationship_source_path}'")
+        # open CSV and add data
+        with open(relationship_source_path, mode='r', encoding='utf-8') as file:
+            csv_reader = csv.reader(file)
+            line = next(csv_reader)
+            start_node_id_key, end_node_id_key, rel_property_keys = line[0], line[1], line[2:]
+            for row in logger.get_data_queue([r for r in csv_reader], f"Importing '{relationship_source_path}'", "line"):
+                s, r, e = rel_factory.create_entities({start_node_id_key: row[0]},
+                                                      dict(zip(rel_property_keys, row[2:])),
+                                                      {end_node_id_key: row[1]})
+                self._database.insert_relationship(s, r, e)
+                # insert reverse if bidirectional
+                if is_bidirectional:
+                    s, r, e = rel_factory.create_entities({start_node_id_key: row[0]},
+                                                          dict(zip(rel_property_keys, row[2:])),
+                                                          {end_node_id_key: row[1]}, True)
+                    self._database.insert_relationship(s, r, e)
+
+        logger.debug_msg(
+            f"Loaded {start_node_label}-{rel_factory.rel_type.value}->{end_node_label} relationship from '{relationship_source_path}'")
 
     def import_csv_data(self, root_dir: str) -> None:
         """
@@ -59,21 +94,23 @@ class CSVLoader:
 
         :param root_dir: Root directory of CSV data
         """
+        logger.info("Importing CSV data")
         logger.debug_msg(f"Processing {root_dir}")
+        n_csvs = 0
         for root_dir, dirs, files in os.walk(root_dir):
             for file in files:
                 # skip non csvs
                 if not (file.endswith('.csv')):
                     continue
-                # try:
-                labels = tuple(file.removesuffix('.csv').split(RELATIONSHIP_DELIMITER))
-                # if only 1 value, is node csv
-                if len(labels) == 1:
-                    self._import_node_data(labels[0], os.path.join(root_dir, file))
-                # else relationship
-                else:
-                    pass
-                    # self._import_relationship(start_node_label, end_node_label, file)
-                #
-                # except ValueError:
-                #     logger.error_msg(f"'{file}' is an unrecognized, skipping", exception=ValueError())
+                try:
+                    labels = tuple(file.removesuffix('.csv').split(RELATIONSHIP_DELIMITER))
+                    # if only 1 value, is node csv
+                    if len(labels) == 1:
+                        self._import_node_data(labels[0], os.path.join(root_dir, file))
+                    # else relationship
+                    else:
+                        self._import_relationship(labels[0], labels[1], os.path.join(root_dir, file),
+                                                  len(labels) == 3 and labels[2] == "b")
+                    n_csvs += 1
+                except ValueError:
+                    logger.error_msg(f"'{file}' is an unrecognized, skipping", exception=ValueError())

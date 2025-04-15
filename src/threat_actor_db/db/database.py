@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 from neo4j import GraphDatabase, Session
 
 from db import _NODE_SCHEMA
-from db.entity import Node, NodeType, Relationship, RelationshipType
+from db.entity import Node, Relationship
 
 """
 File: database.py
@@ -89,16 +89,17 @@ class Neo4jDatabase:
         with self._driver.session() as session:
             session.run(query, parameters={**node.required_properties, **node.properties})
 
-    def insert_relationship(self, start_node: Node, relationship: Relationship, end_node: Node,
-                            is_bidirectional: bool = False) -> None:
+    def insert_relationship(self, start_node: Node, relationship: Relationship, end_node: Node) -> None:
         """
-        Insert a relationship into the neo4j database.
+        Insert a relationship into the neo4j database. Will insert nodes to ensure they exist
 
         :param start_node: Start node
         :param relationship: Relationship between nodes
         :param end_node: End node
-        :param is_bidirectional: Add a bidirectional relationship (Default: False)
         """
+        # ensure nodes exist
+        self.insert_node(start_node)
+        self.insert_node(end_node)
 
         # match by uids
         start_match = "{" + ", ".join([f"{k}: $start_{k}" for k in start_node.required_properties]) + "}"
@@ -128,6 +129,6 @@ class Neo4jDatabase:
         with self._driver.session() as session:
             session.run(query, parameters)
 
-        # if bidirectional, repeat in opposite direction
-        if is_bidirectional:
-            self.insert_relationship(end_node, relationship, start_node)
+
+    def upsert_node(self, node: Node) -> None:
+        pass

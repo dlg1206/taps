@@ -1,7 +1,7 @@
 import uuid
 from abc import ABC
 from enum import Enum
-from typing import List, Set, Dict, Any
+from typing import List, Set, Dict, Any, Tuple, Optional
 
 from db import _NODE_SCHEMA, _RELATIONSHIP_SCHEMA
 
@@ -21,13 +21,31 @@ class NodeType(Enum):
     CWE = "CWE"
     TOOL = "Tool"
 
+    def get_relation_to(self, other_node_type: "NodeType") -> Optional["RelationshipType"]:
+        """
+        Get the relation to another node
+        # todo - assumes only one type of relation to other node
+
+        :param other_node_type: Other node to get the relation to
+        :return: RelationType or None if none exists
+        """
+        node_schema = _NODE_SCHEMA.get(self.value)
+        relationships = node_schema.get('relationships')
+        # no relationships
+        if not relationships:
+            return None
+        # check each relationship to see if one exists to the given node
+        return next((RelationshipType(k) for k, v in relationships.items() if other_node_type.value in v), None)
+
 
 class RelationshipType(Enum):
     ALSO_KNOWN_AS = "ALSO_KNOWN_AS"
     PART_OF = "PART_OF"
     ASSOCIATED_WITH = "ASSOCIATED_WITH"
     EXPLOITED = "EXPLOITED"
+    EXPLOITED_BY = "EXPLOITED_BY"
     USED = "USED"
+    USED_BY = "USED_BY"
 
 
 class MissingEntityError(ValueError):
@@ -202,6 +220,55 @@ class Node(Entity):
         """
 
         super().__init__(node_type, properties)
+
+
+class RelationshipFactory:
+
+    def __init__(self, start_node_label: str, end_node_label: str):
+        """
+        Factory to create verified instances between nodes and their relationship
+
+        :param start_node_label: Start Node Label
+        :param end_node_label: End Node Label
+        :raises InvalidRelationshipError: If relationship between the nodes does not exist
+        """
+        s, e = NodeType(start_node_label), NodeType(end_node_label)
+        r = s.get_relation_to(e)
+        # assert relationship exists
+        if not r:
+            raise InvalidRelationshipError(s, r, e)
+        _validate_relationship(s, r, e)
+        self._start_node_type = s
+        self._rel_type = r
+        self._end_node_type = e
+
+    @property
+    def rel_type(self):
+        return self._rel_type
+
+    def create_entities(self, start_node_properties: Dict[str, Any],
+                        rel_properties: Dict[str, Any],
+                        end_node_properties: Dict[str, Any], reverse: bool = False) -> Tuple[Node, Relationship, Node]:
+        """
+        Create instances of all entities in this relationship
+
+        :param start_node_properties: Start node properties
+        :param rel_properties: Relationship Properties
+        :param end_node_properties: End node properties
+        :param reverse: Return the inverse relationship (Default: False)
+        :return: Start Node, Relationship, End Node
+        """
+        # Create instances
+        start_node = Node(self._start_node_type, start_node_properties)
+        end_node = Node(self._end_node_type, end_node_properties)
+        # return reversed results
+        if reverse:
+            # validate the inverse
+            relationship = Relationship.create(end_node.type, end_node.type.get_relation_to(start_node.type), start_node.type, rel_properties)
+            return end_node, relationship, start_node
+        # return normal results
+        relationship = Relationship(self._rel_type, rel_properties)  # use stored results since already validated
+        return start_node, relationship, end_node
 
 
 def _validate_entity(entity_type: NodeType | RelationshipType, property_keys: Set[str]) -> None:
