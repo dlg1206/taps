@@ -60,7 +60,8 @@ usage: threat_actor_db [-h] [-l <log level>] [-s] {load} ...
 Neo4j Threat Actor Database
 
 positional arguments:
-  {load}
+  {update,load}
+    update              Search NVD to update CVEs with data
     load                Load CSV data to database
 
 options:
@@ -75,7 +76,7 @@ options:
 > Load data from data sources into database
 
 ```
-usage: threat_actor_db load [-h] [-i] <path>
+usage: threat_actor_db load [-h] [-i] [-u] <path>
 
 Load CSV data into the database based on configuration schema configuration.
 
@@ -95,11 +96,12 @@ Relationship Data
 
 
 positional arguments:
-  <path>      Root directory of the csvs to load
+  <path>        Root directory of the csvs to load
 
 options:
-  -h, --help  show this help message and exit
-  -i, --init  First time init of database - Load constraints into database before data
+  -h, --help    show this help message and exit
+  -i, --init    First time init of database - Load constraints into database before data
+  -u, --update  Search NVD to update CVEs with data
 ```
 
 ```bash
@@ -108,3 +110,23 @@ docker run --rm -it --env-file .env -v <path/to/db_root>:/data threat_db <option
 
 - ` --env-file .env`: Path to `.env` file used when creating the database
 - `<path/to/db_root>`: Path to mounted directory with csvs to load
+
+### Update
+
+> Search NVD to update CVEs with data
+
+```
+usage: threat_actor_db update [-h] [-f]
+
+Search NVD to update CVEs with data
+
+options:
+  -h, --help   show this help message and exit
+  -f, --force  Overwrite existing data from NVD if it exists
+```
+
+```bash
+docker run --rm -it --env-file .env threat_db <options> update <options>
+```
+
+- ` --env-file .env`: Path to `.env` file used when creating the database

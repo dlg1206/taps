@@ -64,7 +64,8 @@ def _create_parser() -> ArgumentParser:
 
     # Update command
     update = commands.add_parser('update',
-                                 help="Search NVD to update CVEs with data")
+                                 help="Search NVD to update CVEs with data",
+                                 description="Search NVD to update CVEs with data")
     update.add_argument('-f', '--force',
                         help="Overwrite existing data from NVD if it exists",
                         action='store_true',
