@@ -1,3 +1,4 @@
+id,id,sources
 Mirai,CVE-2022-22954,"https://unit42.paloaltonetworks.com/cve-2022-22954-vmware-vulnerabilities/#:~:text=Scanning/Callbacks-,Mirai/Gafgyt%20Dropper%20Scripts%20or%20Variants,for%20further%20exploitation%20and%20propagation.",botnet
 EnemyBot,CVE-2022-22954,"https://unit42.paloaltonetworks.com/cve-2022-22954-vmware-vulnerabilities/#:~:text=Scanning/Callbacks-,Mirai/Gafgyt%20Dropper%20Scripts%20or%20Variants,for%20further%20exploitation%20and%20propagation.",botnet
 EnemyBot,CVE-2022-1388,"https://unit42.paloaltonetworks.com/cve-2022-1388/#:~:text=EnemyBot%20Attempts%20to%20Exploit%20CVE,159",botnet

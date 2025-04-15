@@ -1,0 +1,108 @@
+nodes:
+
+  Actor:
+    required_properties:
+      - "id"
+    properties:
+      - "description"
+      - "sources"
+    relationships:
+      ALSO_KNOWN_AS:
+        - "Actor"
+      PART_OF:
+        - "Campaign"
+      ASSOCIATED_WITH:
+        - "Country"
+      EXPLOITED:
+        - "CVE"
+      USED:
+        - "Tool"
+
+  Campaign:
+    required_properties:
+      - "id"
+    properties:
+      - "id"
+      - "description"
+      - "sources"
+    relationships:
+      ASSOCIATED_WITH:
+        - "Actor"
+        - "Country"
+        - "CVE"
+        - "Tool"
+
+  Country:
+    required_properties:
+      - "id"
+    relationships:
+      ASSOCIATED_WITH:
+        - "Actor"
+        - "Country"
+        - "Tool"
+
+  CVE:
+    required_properties:
+      - "id"
+    properties:
+      - "description"
+      - "last_queried"
+      - "source"
+    relationships:
+      EXPLOITED_BY:
+        - "Actor"
+        - "Tool"
+      ASSOCIATED_WITH:
+        - "Campaign"
+        - "CWE"
+
+
+  CWE:
+    required_properties:
+      - "id"
+    properties:
+      - "name"
+      - "description"
+      - "source"
+    relationships:
+      ASSOCIATED_WITH:
+        - "CVE"
+
+  Tool:
+    required_properties:
+      - "id"
+    properties:
+      - "class"
+      - "description"
+      - "sources"
+    relationships:
+      USED_BY:
+        - "Actor"
+      ASSOCIATED_WITH:
+        - "Campaign"
+        - "Country"
+      EXPLOITED:
+        - "CVE"
+
+relationships:
+  ALSO_KNOWN_AS:
+    properties:
+      - "sources"
+  PART_OF:
+    properties:
+      - "sources"
+  ASSOCIATED_WITH:
+    properties:
+      - "sources"
+  EXPLOITED:
+    properties:
+      - "sources"
+  EXPLOITED_BY:
+    properties:
+      - "sources"
+  USED:
+    properties:
+      - "sources"
+  USED_BY:
+    properties:
+      - "sources"

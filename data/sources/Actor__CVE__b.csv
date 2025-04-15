@@ -1,3 +1,4 @@
+id,id,sources
 Agrius,CVE-2018-13379,https://www.securin.io/articles/new-threat-group-agrius-exploits-old-fortinet-vpn-vulnerabilities/
 FIN7,CVE-2021-34473,https://sbscyber.com/blog/threat-advisory-fin7-hacker-group-using-automation-to-compromise-unpatched-in-house-exchange-servers
 HAFNIUM,CVE-2021-34473,https://www.tenable.com/blog/proxyshell-attackers-actively-scanning-for-vulnerable-microsoft-exchange-servers-cve-2021-34473

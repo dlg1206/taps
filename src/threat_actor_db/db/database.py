@@ -1,233 +1,170 @@
+import os
+
+from neo4j import GraphDatabase
+
+from db import _NODE_SCHEMA
+from db.entity import Node, Relationship
+from logger import logger
+
 """
 File: database.py
-Description: Sqlite database interface for handling threat actor data
+Description: neo4j database interface for handling threat actor data
 
 @author Derek Garcia
 """
-import os
-from contextlib import contextmanager
-from enum import Enum
-from pathlib import Path
-from sqlite3 import Connection, Cursor, connect, OperationalError, IntegrityError
-from typing import List, Tuple
-
-from log.logger import logger
-
-DDL_PATH = f"{os.path.dirname(__file__)}/ddl"  # path to ddb to make db
+DDL_PATH = f"{os.path.dirname(__file__)}/ddl/schema.yaml"
+DEFAULT_USER = "neo4j"
+DEFAULT_BOLT_URI = "bolt://localhost"
+DEFAULT_BOLT_PORT = "7687"
 
 
-class Table(Enum):
+class Neo4jDatabase:
     """
-    Generic table to be expanded on by implementations
+    Generic interface for accessing a Neo4j Database
     """
 
-
-class JoinTable(Table):
-    """
-    Generic join table to be expanded on by implementations
-    """
-
-
-class SQLiteDatabase:
-    """
-    Generic interface for accessing a SQLite Database
-    """
-
-    def __init__(self, db_location: str, ddl_location: str = DDL_PATH, force_rebuild: bool = False):
+    def __init__(self):
         """
-        Open interface to SQL db. If it doesn't exist, create new database
+        Create interface to neo4j db.
 
-        :param db_location: Location of the sqlite database
-        :param force_rebuild: Force rebuild the DB
+        'BOLT_URI' env variable is used (Default: bolt://localhost)
+        'BOLT_PORT' env variable is used (Default: 7687)
         """
-        self.db_location = db_location if db_location.endswith('.db') else f"{db_location}.db"  # ensure '.db' file ext
+        self._uri = f"{os.getenv('BOLT_URI', DEFAULT_BOLT_URI)}:{os.getenv('BOLT_PORT', DEFAULT_BOLT_PORT)}"
+        self._driver = None
 
-        # If db exists, don't rebuild
-        if os.path.exists(self.db_location) and not force_rebuild:
-            logger.info(f"Using database at {self.db_location}")
-            return
-        if force_rebuild:
-            logger.warn("Force rebuilding the database")
-
-        # delete old iff exists
-        if os.path.exists(self.db_location):
-            logger.debug_msg(f"Deleting {self.db_location}")
-            os.remove(self.db_location)
-
-        # build db
-        logger.info(f"Creating database at {self.db_location}")
-        db_dir = os.path.dirname(self.db_location)
-        Path(db_dir).mkdir(parents=True, exist_ok=True)
-        sql_files = []
-        # recursive parse ddl directory
-        for root, dirs, files in os.walk(ddl_location):
-            for file in files:
-                # skip any non sql files
-                if not (file.endswith('.sql')):
-                    continue
-                sql_files.append(os.path.join(root, file))
-
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                for sql_file in logger.get_data_queue(sql_files, 'Creating Database', 'table'):
-                    # Execute sql file
-                    with open(sql_file, 'r') as file:
-                        logger.debug_msg(f"Loading {sql_file}")
-                        cur.executescript(file.read())
-
-        logger.info(f"Created database at {self.db_location}")
-
-    @contextmanager
-    def _open_connection(self) -> Connection:
+    def _verify_connection(self) -> None:
         """
-        Open a connection that can be closed on exit
+        Verify that a connection to the Neo4j database can be established.
 
-        :return: Database connection
+        :raises RuntimeError: If connection was never established
+        :raises ConnectionError: If failed to connect to the Neo4j database
         """
-        conn = None
+        logger.info("Attempting to access database")
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # attempt connection
         try:
-            conn = connect(self.db_location)
-            yield conn
-        except OperationalError as oe:
-            logger.fatal(oe)
-        finally:
-            if conn:
-                conn.rollback()  # clear any uncommitted transactions
-                conn.close()
+            with self._driver.session() as session:
+                session.run("RETURN 1")
+        except Exception as e:
+            raise ConnectionError(e)
+        logger.info("Connected Successfully")
 
-    @contextmanager
-    def _get_cursor(self, connection: Connection) -> Cursor:
+    def __enter__(self) -> "Neo4jDatabase":
         """
-        Open a cursor that can be closed on exit
+        Open database connection
 
-        :param connection: Database connection to get the cursor for
-        :return: cursor
+        'NEO4J_USER' env variable is used (Default: neo4j)
+        'NEO4J_AUTH' env variable MUST be set
+
+        :return: Neo4jDatabase with open connection
         """
-        cur = None
-        try:
-            cur = connection.cursor()
-            cur.execute('PRAGMA foreign_keys = ON;')  # enforce foreign keys
-            yield cur
-        except OperationalError as oe:
-            logger.fatal(oe)
-        finally:
-            if cur:
-                cur.close()
+        self._driver = GraphDatabase.driver(
+            self._uri,
+            auth=(os.getenv('NEO4J_USER', DEFAULT_USER), os.getenv('NEO4J_AUTH')))
+        self._verify_connection()
 
-    def _insert(self, table: Table, inserts: List[Tuple[str, str]], on_success_msg: str = None) -> None:
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
         """
-        Generic insert into the database
+        Close database connection
 
-        :param table: Table to insert into
-        :param inserts: Values to insert (column, value)
-        :param on_success_msg: Optional debug message to print on success (default: nothing)
+        :param exc_type:
+        :param exc_val:
+        :param exc_tb:
         """
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                columns, values = zip(*[(e[0], e[1]) for e in inserts])  # unpack inserts
-                columns = list(columns)
-                values = list(values)
-                # build SQL
-                columns_names = f"({', '.join(columns)})" if columns else ''  # ( c1, ..., cN )
-                params = f"({', '.join('?' for _ in values)})"  # ( ?, ..., N )
-                sql = f"INSERT INTO {table.value} {columns_names} VALUES {params};"
+        if self._driver:
+            self._driver.close()
+            self._driver = None
 
-                # execute
-                try:
-                    cur.execute(sql, values)
-                    conn.commit()
-                    # print success message if given one
-                    if on_success_msg:
-                        logger.debug_msg(on_success_msg)
-                except IntegrityError as ie:
-                    # duplicate entry
-                    logger.debug_msg(f"{ie.sqlite_errorname} | {table.value} | ({', '.join(values)})")
-                except OperationalError as oe:
-                    # failed to insert
-                    logger.error_exp(oe)
-
-    def _select(self, table: Table, columns: List[str] = None,
-                where_equals: List[Tuple[str, str | int]] = None) \
-            -> List[Tuple[str]]:
+    def load_constraints(self) -> None:
         """
-        Generic select from the database
-
-        :param table: Table to select from
-        :param columns: optional column names to insert into (default: *)
-        :param where_equals: optional where equals clause (column, value)
+        Load constraints from the schema yaml file
         """
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                # build SQL
-                columns_names = f"({', '.join(columns)})" if columns else '*'  # ( c1, ..., cN )
-                sql = f"SELECT {columns_names} FROM {table.value}"
-                # add where clauses if given
-                if where_equals:
-                    sql += ' WHERE ' + ' AND '.join(
-                        [f"{clause[0]} = ?" for clause in where_equals])  # append all where's
+        logger.info("Initializing database")
+        with self._driver.session() as session:
+            # enforce for unique keys
+            for node_label, details in _NODE_SCHEMA.items():
+                # todo - for now all required properties must be unique
+                for unique_key in details.get('required_properties', []):
+                    # Create the constraint query dynamically
+                    session.run(
+                        f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:{node_label}) REQUIRE n.{unique_key} IS UNIQUE;")
+        logger.info("Database initialized")
 
-                # execute with where params if present
-                cur.execute(f"{sql};", [] if not where_equals else [clause[1] for clause in where_equals])
-                return cur.fetchall()
-
-    def _update(self, table: Table, updates: List[Tuple[str, str]],
-                where_equals: List[Tuple[str, str | int]] = None, on_success: str = None, amend: bool = False) -> bool:
+    def insert_node(self, node: Node, upsert: bool = False) -> None:
         """
-        Generic update from the database
+        Insert a node into the neo4j database
 
-        :param table: Table to select from
-        :param updates: list of updates to the table (column, value)
-        :param where_equals: optional where equals clause (column, value)
-        :param on_success: Optional debug message to print on success (default: nothing)
-        :param amend: Amend to row instead of replacing (default: False)
-        :return: True if update, false otherwise
+        :param node: Node to insert into the database
+        :param upsert: Update the data if match is found (Default: False)
+        :raises RuntimeError: If attempt to insert using a closed connection
         """
-        with self._open_connection() as conn:
-            with self._get_cursor(conn) as cur:
-                # build SQL
-                if amend:
-                    set_clause = ', '.join(f"{col} = {col} || (?)" for col, _ in updates)
-                else:
-                    set_clause = ', '.join(f"{col} = (?)" for col, _ in updates)
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
 
-                values = [u[1] for u in updates]
-                sql = f"UPDATE {table.value} SET {set_clause}"
+        query = f"MERGE (n:{node.type.value}"
+        # add constraints
+        if node.required_properties:
+            # append keys
+            composite_key = "{" + ", ".join([f"{k}: ${k}" for k in node.required_properties]) + "}"
+            query += f" {composite_key})"
+        else:
+            query += ")"
 
-                # add where clauses if given
-                if where_equals:
-                    sql += ' WHERE ' + ' AND '.join(
-                        [f"{clause[0]} = ?" for clause in where_equals])  # append all where's
-                    [values.append(clause[1]) for clause in where_equals]
-                # execute
-                try:
-                    # execute with where params if present
-                    cur.execute(f"{sql};", values)
-                    conn.commit()
-                except OperationalError as oe:
-                    # failed to update
-                    logger.error_exp(oe)
-                    return False
-                # print success message if given one
-                if cur.rowcount > 0 and on_success:
-                    logger.debug_msg(on_success)
-                return cur.rowcount > 0  # rows changed
+        # add properties
+        if node.properties:
+            set_clause = ", ".join([f"n.{k} = ${k}" for k in node.properties])
+            query = f" {query} ON {'MATCH' if upsert else 'CREATE'} SET {set_clause}"
 
-    def _upsert(self, table: Table, primary_key: Tuple[str, str], updates: List[Tuple[str, str]],
-                print_on_success: bool = True) -> None:
+        # execute query
+        with self._driver.session() as session:
+            session.run(query, parameters={**node.required_properties, **node.properties})
+
+    def insert_relationship(self, start_node: Node, relationship: Relationship, end_node: Node) -> None:
         """
-        Generic upsert to the database
+        Insert a relationship into the neo4j database. Will insert nodes to ensure they exist
 
-        :param table: Table to select from
-        :param primary_key: Primary key to update (column, value)
-        :param updates: list of updates to the table (column, value)
-        :param print_on_success: Print debug message on success (default: True)
+        :param start_node: Start node
+        :param relationship: Relationship between nodes
+        :param end_node: End node
+        :raises RuntimeError: If attempt to insert using a closed connection
         """
-        # attempt to update
-        if not self._update(table, updates,
-                            where_equals=[primary_key],
-                            on_success=f"Updated {primary_key[0]} '{primary_key[1]}'" if print_on_success else None,
-                            amend=True):
-            # if fail, insert
-            updates.append(primary_key)
-            self._insert(table, updates,
-                         on_success_msg=f"Inserted {primary_key[0]} '{primary_key[1]}'" if print_on_success else None)
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+
+        # ensure nodes exist
+        self.insert_node(start_node)
+        self.insert_node(end_node)
+
+        # match by uids
+        start_match = "{" + ", ".join([f"{k}: $start_{k}" for k in start_node.required_properties]) + "}"
+        end_match = "{" + ", ".join([f"{k}: $end_{k}" for k in end_node.required_properties]) + "}"
+
+        # add relationship properties
+        rel_set_clause = ""
+        if relationship.properties:
+            rel_set_clause = "SET " + ", ".join([f"r.`{k}` = $rel_{k}" for k in relationship.properties])
+
+        # generate query
+        query = f"""
+        MATCH (a:{start_node.type.value} {start_match})
+        MATCH (b:{end_node.type.value} {end_match})
+        MERGE (a)-[r:{relationship.type.value}]->(b)
+        {rel_set_clause}
+        """
+
+        # generate params
+        parameters = {
+            **{f"start_{k}": v for k, v in start_node.required_properties.items()},
+            **{f"end_{k}": v for k, v in end_node.required_properties.items()},
+            **{f"rel_{k}": v for k, v in relationship.properties.items()},
+        }
+
+        # execute query
+        with self._driver.session() as session:
+            session.run(query, parameters)
