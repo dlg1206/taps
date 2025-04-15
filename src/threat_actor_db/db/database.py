@@ -1,11 +1,10 @@
 import os
-from contextlib import contextmanager
 
-from dotenv import load_dotenv
-from neo4j import GraphDatabase, Session
+from neo4j import GraphDatabase
 
 from db import _NODE_SCHEMA
 from db.entity import Node, Relationship
+from logger import logger
 
 """
 File: database.py
@@ -14,25 +13,77 @@ Description: neo4j database interface for handling threat actor data
 @author Derek Garcia
 """
 DDL_PATH = f"{os.path.dirname(__file__)}/ddl/schema.yaml"
+DEFAULT_USER = "neo4j"
+DEFAULT_BOLT_URI = "bolt://localhost"
+DEFAULT_BOLT_PORT = "7687"
 
 
 class Neo4jDatabase:
     """
-    Generic interface for accessing a SQLite Database
+    Generic interface for accessing a Neo4j Database
     """
 
     def __init__(self):
         """
-        Open interface to neo4j db.
+        Create interface to neo4j db.
+
+        'BOLT_URI' env variable is used (Default: bolt://localhost)
+        'BOLT_PORT' env variable is used (Default: 7687)
         """
-        # todo - best way to handle this?
-        load_dotenv()
-        self._uri = os.getenv("BOLT_URI")
+        self._uri = f"{os.getenv('BOLT_URI', DEFAULT_BOLT_URI)}:{os.getenv('BOLT_PORT', DEFAULT_BOLT_PORT)}"
+        self._driver = None
+
+    def _verify_connection(self) -> None:
+        """
+        Verify that a connection to the Neo4j database can be established.
+
+        :raises RuntimeError: If connection was never established
+        :raises ConnectionError: If failed to connect to the Neo4j database
+        """
+        logger.info("Attempting to access database")
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # attempt connection
+        try:
+            with self._driver.session() as session:
+                session.run("RETURN 1")
+        except Exception as e:
+            raise ConnectionError(e)
+        logger.info("Connected Successfully")
+
+    def __enter__(self) -> "Neo4jDatabase":
+        """
+        Open database connection
+
+        'NEO4J_USER' env variable is used (Default: neo4j)
+        'NEO4J_AUTH' env variable MUST be set
+
+        :return: Neo4jDatabase with open connection
+        """
         self._driver = GraphDatabase.driver(
             self._uri,
-            auth=(os.getenv("NEO4J_USER", 'neo4j'), os.getenv("NEO4J_AUTH")))
+            auth=(os.getenv('NEO4J_USER', DEFAULT_USER), os.getenv('NEO4J_AUTH')))
+        self._verify_connection()
 
-        # todo args to create or force create db from cypher or yaml
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        """
+        Close database connection
+
+        :param exc_type:
+        :param exc_val:
+        :param exc_tb:
+        """
+        if self._driver:
+            self._driver.close()
+            self._driver = None
+
+    def load_constraints(self) -> None:
+        """
+        Load constraints from the schema yaml file
+        """
+        logger.info("Initializing database")
         with self._driver.session() as session:
             # enforce for unique keys
             for node_label, details in _NODE_SCHEMA.items():
@@ -41,28 +92,7 @@ class Neo4jDatabase:
                     # Create the constraint query dynamically
                     session.run(
                         f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:{node_label}) REQUIRE n.{unique_key} IS UNIQUE;")
-
-    def close(self) -> None:
-        """
-        Close driver when finished
-        # todo - find automagic way to do this
-        """
-        self._driver.close()
-
-    @contextmanager
-    def session(self) -> Session:
-        """
-        Open a session that will be closed on exit
-
-        :return: session
-        """
-        session = None
-        try:
-            session = self._driver.session()
-            yield session
-        finally:
-            if session:
-                session.close()
+        logger.info("Database initialized")
 
     def insert_node(self, node: Node, upsert: bool = False) -> None:
         """
@@ -70,7 +100,11 @@ class Neo4jDatabase:
 
         :param node: Node to insert into the database
         :param upsert: Update the data if match is found (Default: False)
+        :raises RuntimeError: If attempt to insert using a closed connection
         """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
 
         query = f"MERGE (n:{node.type.value}"
         # add constraints
@@ -97,7 +131,12 @@ class Neo4jDatabase:
         :param start_node: Start node
         :param relationship: Relationship between nodes
         :param end_node: End node
+        :raises RuntimeError: If attempt to insert using a closed connection
         """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+
         # ensure nodes exist
         self.insert_node(start_node)
         self.insert_node(end_node)

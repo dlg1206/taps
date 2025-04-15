@@ -10,6 +10,7 @@ Description:
 """
 
 # Load the schema.yaml file when db is imported
+# todo - not hardcoded path
 _DDL_SCHEMA_PATH = f"{os.path.dirname(__file__)}/ddl/schema.yaml"
 
 with open(_DDL_SCHEMA_PATH, 'r') as f:

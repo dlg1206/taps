@@ -1,9 +1,9 @@
-import argparse
-import asyncio
-from argparse import ArgumentParser
+from argparse import ArgumentParser, Namespace, RawDescriptionHelpFormatter
+
+from dotenv import load_dotenv
 
 from db.database import Neo4jDatabase
-from db.load import bulk_associate_x_to_y, nvd_associate_cve_to_cwe
+from db.load import CSVLoader
 from logger import Level, logger
 
 PROG_NAME = 'threat_actor_db'
@@ -16,9 +16,9 @@ Description: Main Program that loads env vars and launches database
 """
 
 
-def _execute(database: Neo4jDatabase, args: argparse.Namespace) -> None:
+def _execute(database: Neo4jDatabase, args: Namespace) -> None:
     """
-    Execute a command in the database
+    Execute a given cli command
 
     :param database: Threat Actor Database
     :param args: args to get command details from
@@ -26,12 +26,16 @@ def _execute(database: Neo4jDatabase, args: argparse.Namespace) -> None:
     match args.command:
         # Load data into db
         case 'load':
-            bulk_associate_x_to_y(database, args.datasource)
-            if args.update:
-                asyncio.run(nvd_associate_cve_to_cwe(database))
+            if args.init:
+                database.load_constraints()
+            CSVLoader(database).import_csv_data(args.csv_directory)
+            # import_csv_data(database, args.datasource)
+            # if args.update:
+            #     asyncio.run(nvd_associate_cve_to_cwe(database))
         # Update cve and cwe mappings with nvd data
-        case 'update':
-            asyncio.run(nvd_associate_cve_to_cwe(database))
+        # TODO
+        # case 'update':
+        #     asyncio.run(nvd_associate_cve_to_cwe(database))
 
 
 def _create_parser() -> ArgumentParser:
@@ -40,7 +44,7 @@ def _create_parser() -> ArgumentParser:
 
     :return: Arg parser
     """
-    parser = argparse.ArgumentParser(
+    parser = ArgumentParser(
         description="Neo4j Threat Actor Database",
         prog=PROG_NAME
     )
@@ -59,33 +63,47 @@ def _create_parser() -> ArgumentParser:
     # Create subparsers for different commands
     commands = parser.add_subparsers(dest='command', required=True)
 
-    # Create command
-    create = commands.add_parser('create',
-                                 help='Create a new database',
-                                 description='Create a new database')
-    create.add_argument('-f', '--force',
-                        action='store_true',
-                        help='Overwrite existing database if exists.',
-                        default=False)
-
     # Update command
-    commands.add_parser('update',
-                        help='Search NVD to associate stored CVEs with CWEs',
-                        description='Search NVD to associate stored CVEs with CWEs')
+    # todo
+    # commands.add_parser('update',
+    #                     help='Search NVD to associate stored CVEs with CWEs',
+    #                     description='Search NVD to associate stored CVEs with CWEs')
 
     # Load command
     load = commands.add_parser('load',
-                               help='Load associate datasource to database',
-                               description='Load associate datasource to database')
+                               help="Load CSV data to database",
+                               description="""
+Load CSV data into the database based on configuration schema configuration. 
 
-    load.add_argument('datasource',
-                      help="Root directory of the csvs to load",
-                      metavar='<path>')
+This can be done automatically, but must follow a strict naming convention. 
+File names are case sensitive!
+---
+Node Data
+- Filename: <node-label>.csv
+- First row must indicate properties
+    - node_prop_1, ..., node_prop_n
+---
+Relationship Data
+- Filename: <node-label-a>__<node-label-b>.csv
+    - append '__b' if relationships are bi-directional
+- First row must indicate ids of nodes, then properties of relationship
+    - id_a, id_b, rel_prop_1, ..., rel_prop_n
+                                """,
+                               formatter_class=RawDescriptionHelpFormatter)
 
-    load.add_argument('-u', '--update',
-                      help='Search NVD to associate stored CVEs with CWEs',
+    load.add_argument('csv_directory',
+                      metavar="<path>",
+                      type=str,
+                      help="Root directory of the csvs to load")
+    load.add_argument('-i', '--init',
                       action='store_true',
-                      default=False)
+                      help="First time init of database - Load constraints into database before data")
+
+    # todo
+    # load.add_argument('-u', '--update',
+    #                   help='Search NVD to associate stored CVEs with CWEs',
+    #                   action='store_true',
+    #                   default=False)
 
     return parser
 
@@ -103,10 +121,13 @@ def main() -> None:
         # else update if option
         logger.set_log_level(args.log_level)
 
-    # create command
-    db = Neo4jDatabase(args.database)
-    # else just execute the single command
-    _execute(db, args)
+    try:
+        load_dotenv()
+        with Neo4jDatabase() as db:
+            # Execute cli command
+            _execute(db, args)
+    except Exception as e:
+        logger.fatal(e)
 
 
 if __name__ == '__main__':
