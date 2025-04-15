@@ -1,26 +1,28 @@
 # Database DDL
 
-> Rough DDL structure of the Neo4j Threat Actor Database. The YAML represenation of each Node can be found in [`nodes.yaml`](../src/threat_actor_db/db/ddl/schema.yaml)
+> Rough DDL structure of the Neo4j Threat Actor Database. The YAML representation of each Entity can be found
+> in [`schema.yaml`](../src/threat_actor_db/db/ddl/schema.yaml)
 
 ## Table of Contents
+
 - [Actor](#actor)
-  - [properties](#properties)
-  - [relationships](#relationships)
+    - [properties](#properties)
+    - [relationships](#relationships)
 - [Campaign](#campaign)
-  - [properties](#properties-1)
-  - [relationships](#relationships-1)
+    - [properties](#properties-1)
+    - [relationships](#relationships-1)
 - [Country](#country)
-  - [properties](#properties-2)
-  - [relationships](#relationships-2)
+    - [properties](#properties-2)
+    - [relationships](#relationships-2)
 - [CVE](#cve)
-  - [properties](#properties-3)
-  - [relationships](#relationships-3)
+    - [properties](#properties-3)
+    - [relationships](#relationships-3)
 - [CWE](#cwe)
-  - [properties](#properties-4)
-  - [relationships](#relationships-4)
+    - [properties](#properties-4)
+    - [relationships](#relationships-4)
 - [Tool](#tool)
-  - [properties](#properties-5)
-  - [relationships](#relationships-5)
+    - [properties](#properties-5)
+    - [relationships](#relationships-5)
 
 All relationships have the following properties
 

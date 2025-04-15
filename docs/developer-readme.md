@@ -1,49 +1,94 @@
 # Developer's README
 
+> [!NOTE]  
+> This project has changed _DRASTICALLY_ since the last release. If you are interested in the SQLite implementation
+> and / or Grounded Theory support, see [v1 release](https://github.com/dlg1206/threat-actor-database/tree/v1.0.0).
+
+
 If you're the poor soul tasked with reusing this or moderating this for another project - I apologize in advance.
-I've done my best to keep up with comments, but this is still 200+ files and I've had to figure out code before, so
-consider
+I've done my best to keep up with comments and documentation, but I get this can get very confusing. Consider
 this your "guide" to this mess. If it's too much, feel free to reach out :)
+
+As previously mentioned, a LOT has changed since v1 (rewrote 80% at least), but if this is the only version you've seen
+lucky you!
+However, if you have, the rough layout and structure is still the same.
 
 # [src/threat_actor_db](../src/threat_actor_db)
 
 This is the main part of the code - simple stuff first:
 
-- [\_\_main\_\_.py](../src/threat_actor_db/__main__.py): argparse cli entrance
-- [log](../src/threat_actor_db/log): custom logging package
-- [mitre](../src/threat_actor_db/mitre): interface to scrape mitre website for cwe data
-- [nvd](../src/threat_actor_db/nvd): interface to scrape nvd website for cve data
+- [\_\_main\_\_.py](../src/threat_actor_db/__main__.py): CLI entrance
+- [logger.py](../src/threat_actor_db/logger.py): custom logging module
+- [vuln_api](../src/threat_actor_db/vuln_api): module with scripts to scrape for CVE and CWE data
 
 ## [db](../src/threat_actor_db/db)
 
-This is the true monster. It's split between generic db logic and threat actor specifics
+This ~~is~~ was the true monster. I've gutted nearly all of it, replacing a million join tables with a graph database,
+which makes things MUCH easier - hindsight is 20/20 _sigh_
 
-### Database Generic / Grounded Theory Tables
+### Structure
 
-If you're looking to reuse this for another GT project, this is the section to focus on.
+If you're looking to expand on this dataset, this is the section to focus on. Since graph databases are unstructured, I
+wrote a framework to ensure some consistency.
+For the full schema details, see the [schema doc](db-schema-readme.md). This section is focused on explaining how to
+expand on the schema.
 
-- [database](../src/threat_actor_db/db/database.py): The database generic for using SQLite
-- [GT DDL](../src/threat_actor_db/db/ddl/code): DDL for GT coding
+#### The Schema
 
-This logic has been explicitly kept separate for the _explicit_ purpose of being reused one day. 95% should just be
-copy-paste with your logic ontop, small exception with the [coding tables](../src/threat_actor_db/db/ddl/code/tag),
-that will need to be updated with your tables.
+I've created a "[schema.yaml](../src/threat_actor_db/db/ddl/schema.yaml)" file that is the main framework. The main
+entity structure is like so:
 
-### Everything Else
+```yaml
+Entity_Name:
+  properties:
+    - "prop_1"
+    ...
+    - "prop_n"
+```
 
-If you're looking to expand on this, this is the section to focus on.
+- `Entity_Name` (REQUIRED): Unique name of the Node or Relationship in the database
+- `properties` (optional): List of additional properties for this entity
 
-- [Threat DDL](../src/threat_actor_db/db/ddl/data): DDL for all the threat actor datapoints
-- [ta tables](../src/threat_actor_db/db/structure.py): Util enums for ddl tables
-- [ta db](../src/threat_actor_db/db/threat_actor_database.py): Implementation specific interface for ta data
+There are two types of entities: Nodes (objects) and Relationships (pointers between objects). While Relationships are
+identical to that above, Nodes have a few additional fields:
 
-## Adding Associations
+```yaml
+...
+required_properties:
+  - "prop_1"
+  ...
+  - "prop_n"
+relationships:
+  Relationship_Name:
+    - "Node_Name_1"
+    ...
+    - "Node_Name_n"
+```
 
-The many-to-many relationships were alot, but I've done my best to streamline the process. It is still very tedious
-though :(
+- `required_properties` (REQUIRED): List of required properties for this node. Each must be unique to that node, ie uid.
+  This is used for matching later.
+- `relationships` (optional): List of relationships that this node has with other nodes.
+- `Relationship_Name`: Name of the relationship this Node has. Name MUST be defined as a key in the
+  overall `relationships` object.
+    - The list of nodes are the ending node of this relationship. Name MUST be defined as a key in the overall `nodes`
+      object.
+    - As of v2.0.0, it is assumed a Node can only have ONE relation type to another
 
-1. Add the new `.sql` to the [ddl directory](../src/threat_actor_db/db/ddl)
-2. Add the corresponding tables and associations to the [ta tables](../src/threat_actor_db/db/structure.py)
-3. Add the new upload / associate methods to [ta db](../src/threat_actor_db/db/threat_actor_database.py)
+Finally, the list of Nodes and Relationships are recorded under their respective keys words:
 
-All the code is _very_ similar, so it should be easy copy-paste
+```yaml
+nodes:
+  ...
+relationships:
+  ...
+```
+
+#### Updating the Schema Workflow
+
+1. Update the "ddl" - make the desired changes to the [schema.yaml](../src/threat_actor_db/db/ddl/schema.yaml)
+2. If adding any new Nodes or relationships (as opposed to additional properties), update the respective enum
+   in [entity.py](../src/threat_actor_db/db/entity.py) with the value matching the keyword name in the yaml file
+
+And that's it!
+
+If you do modify or make changes, be kind to future devs and update the docs :)
