@@ -1,0 +1,50 @@
+id,id,sources
+APT-C-23,Molerats,https://beta05.cyfirma.com/news/weekly-cyber-intelligence-report-11-apr-2021
+Hafnium,UNC2639,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+Hafnium,UNC2640,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+Hafnium,UNC2643,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+Hafnium,Ant,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+Tick,Bronze Butler,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+LuckyMouse,Emissary Panda,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+LuckyMouse,APT27,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+Winnti Group,Wicked Panda,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+Winnti Group,APT41,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+Winnti Group,BARIUM,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Tonto Team,CactusPete,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Mikroceen,Vicious Panda,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Storm-1567,Punk Spider,https://blogs.blackberry.com/en/2024/07/akira-ransomware-targets-the-latam-airline-industry
+Storm-1568,GOLD SAHARA,https://blogs.blackberry.com/en/2024/07/akira-ransomware-targets-the-latam-airline-industry
+APT28,UNC4697,https://cloud.google.com/blog/topics/threat-intelligence/zero-days-exploited-2022/
+Volt Typhoon,BRONZE SILHOUETTE,https://doit.maryland.gov/cybersecurity/Documents/AR20240209-003.pdf
+Volt Typhoon,Insidious Taurus,https://doit.maryland.gov/cybersecurity/Documents/AR20240209-003.pdf
+Volt Typhoon,TAG-87,https://doit.maryland.gov/cybersecurity/Documents/AR20240209-003.pdf
+Volt Typhoon,VANGUARD PANDA,https://doit.maryland.gov/cybersecurity/Documents/AR20240209-003.pdf
+Volt Typhoon,Dev-0391,https://doit.maryland.gov/cybersecurity/Documents/AR20240209-003.pdf
+Volt Typhoon,UNC3236,https://doit.maryland.gov/cybersecurity/Documents/AR20240209-003.pdf
+Volt Typhoon,Voltzite,https://doit.maryland.gov/cybersecurity/Documents/AR20240209-003.pdf
+PHOSPHORUS,Magic Hound,https://github.com/curated-intel/Log4Shell-IOCs
+Wizard Spider,FIN12,https://github.com/curated-intel/Log4Shell-IOCs
+KNOTWEED,Denim Tsunami,https://securelist.com/windows-vulnerabilities/112232/
+Emissary Panda,APT27,https://www.anomali.com/blog/weekly-threat-briefing-emissary-panda-attacks-middle-east-government-sharepoint-servers
+Pioneer Kitten,UNC757,https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-259a
+APT29,Midnight Blizzard,https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-057a
+APT29,Dukes,https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-057a
+APT29,Cozy Bear,https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-057a
+REvil,Sodinokibi,https://www.cognyte.com/blog/what-you-need-to-know-about-the-top-4-global-ransomware-vulnerabilities-and-how-to-stay-protected/
+HelloKitty,FiveHands,https://www.corero.com/hellokitty-adds-ddos-threat-ransomware/
+Hafnium,Exchange Marauder,https://www.cyware.com/blog/list-of-all-cves-and-iocs-used-by-Hafnium-to-target-microsoft-exchange-servers-f19e
+Volt Typhoon,UNC5291,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5266,UNC3569,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+KNOTWEED,Denim Tsunami,https://www.microsoft.com/en-us/security/blog/2022/07/27/untangling-knotweed-european-private-sector-offensive-actor-using-0-day-exploits/
+DEV-0270,Storm-0270,https://www.microsoft.com/en-us/security/blog/2022/09/07/profiling-dev-0270-phosphorus-ransomware-operations/
+PHOSPHORUS,Mint Sandstorm,https://www.microsoft.com/en-us/security/blog/2022/09/07/profiling-dev-0270-phosphorus-ransomware-operations/
+DEV-0270,Nemesis Kitten,https://www.microsoft.com/en-us/security/blog/2022/09/07/profiling-dev-0270-phosphorus-ransomware-operations/
+Mint Sandstorm,APT42,https://www.microsoft.com/en-us/security/security-insider/mint-sandstorm
+Mint Sandstorm,Charming Kitten,https://www.microsoft.com/en-us/security/security-insider/mint-sandstorm
+Mint Sandstorm,APT35,https://www.microsoft.com/en-us/security/security-insider/mint-sandstorm
+Void Manticore,Storm-0842,https://www.picussecurity.com/resource/blog/may-24-top-threat-actors-malware-vulnerabilities-and-exploits
+Void Manticore,Homeland Justice,https://www.picussecurity.com/resource/blog/may-24-top-threat-actors-malware-vulnerabilities-and-exploits
+Void Manticore,Karma,https://www.picussecurity.com/resource/blog/may-24-top-threat-actors-malware-vulnerabilities-and-exploits
+Magic Hound,APT35,https://www.secureblink.com/threat-research/magic-hound-apt-35-iranian-state-sponsored-cyber-espionage
+Emissary Panda,BRONZE UNION,https://www.secureworks.com/blog/ongoing-campaign-leveraging-exchange-vulnerability-potentially-linked-to-iran
+Hafnium,Ant,https://www.security.com/threat-intelligence/microsoft-exchange-server-protection

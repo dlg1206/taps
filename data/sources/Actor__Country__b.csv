@@ -1,27 +1,51 @@
 id,id,sources
-HAFNIUM,China,https://malpedia.caad.fkie.fraunhofer.de/actor/hafnium
-DragonForce,Malaysia,https://malpedia.caad.fkie.fraunhofer.de/actor/dragonforce
+Volt Typhoon,China,https://arcticwolf.com/resources/blog/prc-state-sponsored-threat-actors-volt-typhoon-target-critical-infrastructure-entities/
+APT-C-23,Palestine,https://beta05.cyfirma.com/news/weekly-cyber-intelligence-report-11-apr-2021
+Molerats,Palestine,https://beta05.cyfirma.com/news/weekly-cyber-intelligence-report-11-apr-2021
+Cycldek,China,https://beta05.cyfirma.com/news/weekly-cyber-intelligence-report-11-apr-2021
+Hafnium,China,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+Tick,Japan,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Tick,South Korea,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Tick,Russia,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+APT28,Russia,https://cloud.google.com/blog/topics/threat-intelligence/zero-days-exploited-2022/
+UNC3886,China,https://cloud.google.com/blog/topics/threat-intelligence/zero-days-exploited-2022/
+TEMP.Hermit,North Korea,https://cloud.google.com/blog/topics/threat-intelligence/zero-days-exploited-2022/
+Aquatic Panda,China,https://cybernews.com/security/top-5-cyber-threat-actors-2023/
+Fighting Ursa,Russia,https://cybernews.com/security/top-5-cyber-threat-actors-2023/
+PHOSPHORUS,Iran,https://github.com/curated-intel/Log4Shell-IOCs
+Wizard Spider,Russia,https://github.com/curated-intel/Log4Shell-IOCs
+EvilCorp,Russia,https://github.com/curated-intel/Log4Shell-IOCs
+DEV-0401,China,https://github.com/curated-intel/Log4Shell-IOCs
+Mummy Spider,Russia,https://github.com/curated-intel/Log4Shell-IOCs
+Prophet Spider,Russia,https://github.com/curated-intel/Log4Shell-IOCs
 UNC5221,China,https://securityaffairs.com/162811/hacking/mitre-security-breach-china.html
-UNC5266,China,
-UNC5291,China,
-UNC5325,China,
-UNC5330,China,
-UNC5337,China,
-UNC3886,China,
-Bronze Butler,China,https://attack.mitre.org/groups/
-Emissary Panda,China,https://www.secureworks.com/blog/ongoing-campaign-leveraging-exchange-vulnerability-potentially-linked-to-iran
-Calypso,China,https://threatpost.com/calypso-apt-target-governments/149773/
-Wicked Panda,China,https://malpedia.caad.fkie.fraunhofer.de/actor/apt41
-Volt Typhoon,China,https://doit.maryland.gov/cybersecurity/Documents/AR20240209-003.pdf
-FIN7,Russia,https://www.sentinelone.com/labs/fin7-reboot-cybercrime-gang-enhances-ops-with-new-edr-bypasses-and-automated-attacks/
-Phosphorus,Iran,https://www.microsoft.com/en-us/security/security-insider/mint-sandstorm
-Aquatic Panda,China,https://github.com/curated-intel/Log4Shell-IOCs
-LockBit,Russia,https://www.justice.gov/opa/pr/us-charges-russian-national-developing-and-operating-lockbit-ransomware
-Black Basta,Russia,https://www.forge.institute/news/black-basta-ransomware-an-emerging-threat
+DragonForce,Malaysia,https://www.avertium.com/resources/threat-reports/new-ransomware-groups-to-watch-ra-world-and-dragonforce
+Pioneer Kitten,Iran,https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-259a
+APT29,Russia,https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-057a
 Agrius,Iran,https://www.darkreading.com/threat-intelligence/new-iranian-threat-actor-using-ransomware-wipers-in-destructive-attacks
-Magic Hound,Iran,https://www.secureblink.com/threat-research/magic-hound-apt-35-iranian-state-sponsored-cyber-espionage
-SVR,Russia,https://www.cisa.gov/topics/cyber-threats-and-advisories/advanced-persistent-threats/russia
-TA413,China,https://www.recordedfuture.com/research/chinese-state-sponsored-group-ta413-adopts-new-capabilities-in-pursuit-of-tibetan-targets
+APT33,Iran,https://www.darkreading.com/threat-intelligence/new-iranian-threat-actor-using-ransomware-wipers-in-destructive-attacks
+Sandworm,Russia,https://www.darkreading.com/threat-intelligence/new-iranian-threat-actor-using-ransomware-wipers-in-destructive-attacks
+Lazarus,North Korea,https://www.darkreading.com/threat-intelligence/new-iranian-threat-actor-using-ransomware-wipers-in-destructive-attacks
+Black Basta,Russia,https://www.forge.institute/news/black-basta-ransomware-an-emerging-threat
+TA413,China,https://www.fortinet.com/blog/threat-research/analysis-of-follina-zero-day
+UNC5221,China,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5266,China,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5325,China,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5330,China,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5337,China,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC3886,China,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+DEV-0322,China,https://www.microsoft.com/en-us/security/blog/2021/11/08/threat-actor-dev-0322-exploiting-zoho-manageengine-adselfservice-plus/
 KNOTWEED,Austria,https://www.microsoft.com/en-us/security/blog/2022/07/27/untangling-knotweed-european-private-sector-offensive-actor-using-0-day-exploits/
+Void Manticore,Iran,https://www.picussecurity.com/resource/blog/may-24-top-threat-actors-malware-vulnerabilities-and-exploits
+Magic Hound,Iran,https://www.secureblink.com/threat-research/magic-hound-apt-35-iranian-state-sponsored-cyber-espionage
+MuddyWater,Iran,https://www.securin.io/articles/have-you-patched-the-apache-log4j-vulnerability-cve-2021-44228-2/
+Deep Panda,China,https://www.securin.io/articles/have-you-patched-the-apache-log4j-vulnerability-cve-2021-44228-2/
+TunnelVision,Iran,https://www.securin.io/articles/have-you-patched-the-apache-log4j-vulnerability-cve-2021-44228-2/
+DEV-0401,China,https://www.securin.io/articles/have-you-patched-the-apache-log4j-vulnerability-cve-2021-44228-2/
+Aquatic Panda,China,https://www.securin.io/articles/have-you-patched-the-apache-log4j-vulnerability-cve-2021-44228-2/
+Nemesis Kitten,Iran,https://www.securin.io/articles/have-you-patched-the-apache-log4j-vulnerability-cve-2021-44228-2/
+Orange,Russia,https://www.securin.io/articles/new-threat-group-agrius-exploits-old-fortinet-vpn-vulnerabilities/
+FIN7,Russia,https://www.sentinelone.com/labs/fin7-reboot-cybercrime-gang-enhances-ops-with-new-edr-bypasses-and-automated-attacks/
 Velvet Ant,China,https://www.sygnia.co/blog/china-threat-group-velvet-ant-cisco-zero-day/
-Lazarus Group,North Korea,https://attack.mitre.org/groups/G0032/
+UTA0178,China,https://www.tenable.com/blog/cve-2023-46805-cve-2024-21887-zero-day-vulnerabilities-exploited-in-ivanti-connect-secure-and
+TA2101,Russia,https://www.ust.com/en/insights/maze-ransomware-mitigation-strategies-in-light-of-recent-attack

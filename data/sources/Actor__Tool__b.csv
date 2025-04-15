@@ -1,2 +1,96 @@
 id,id,sources
-Keksec,EnemyBot,https://cybersecurity.att.com/blogs/labs-research/rapidly-evolving-iot-malware-enemybot-now-targeting-content-management-system-servers
+Volt Typhoon,Volume Shadow Copy Service,
+Hafnium,Covenant,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+Hafnium,Procdump,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+Hafnium,7-Zip,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+Hafnium,Nishang,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+Hafnium,PowerCat,https://blog.joshlemon.com.au/microsoft-exchange-the-Hafnium-threat-actor-417d8bdd00aa
+Tick,Daserf,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Tick,xxmm,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Tick,Datper,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Tick,Lilith,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+LuckyMouse,Nbtscan tool,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+LuckyMouse,SysUpdate,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+LuckyMouse,HyperBro,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+LuckyMouse,SysUpdate,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Calypso,Mimikat_ssp,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Winnti Group,ShadowPad,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Winnti Group,Winnti malware,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Tonto Team,ShadowPad,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Tonto Team,Bisonal RAT,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+KeyBoy,ShadowPad,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+IceFog,ShadowPad,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+TA428,ShadowPad,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Mikroceen,Mikroceen RAT,https://www.welivesecurity.com/2021/03/10/exchange-servers-under-siege-10-apt-groups/
+Storm-1567,Akira,https://blogs.blackberry.com/en/2024/07/akira-ransomware-targets-the-latam-airline-industry
+Storm-1567,WinSCP,https://blogs.blackberry.com/en/2024/07/akira-ransomware-targets-the-latam-airline-industry
+Storm-1567,Advanced IP Scanne,https://blogs.blackberry.com/en/2024/07/akira-ransomware-targets-the-latam-airline-industry
+Storm-1567,Netscan,https://blogs.blackberry.com/en/2024/07/akira-ransomware-targets-the-latam-airline-industry
+Storm-1567,AnyDesk,https://blogs.blackberry.com/en/2024/07/akira-ransomware-targets-the-latam-airline-industry
+UNC2633,QAKBOT,https://cloud.google.com/blog/topics/threat-intelligence/zero-days-exploited-2022/
+Medusa,Medusa,https://cybernews.com/security/top-5-cyber-threat-actors-2023/
+Aquatic Panda,Cobalt Strike,https://cybernews.com/security/top-5-cyber-threat-actors-2023/
+Aquatic Panda,Winnti,https://cybernews.com/security/top-5-cyber-threat-actors-2023/
+Aquatic Panda,Spyder,https://cybernews.com/security/top-5-cyber-threat-actors-2023/
+Arid Viper,Micropsia,https://cybernews.com/security/top-5-cyber-threat-actors-2023/
+Keksec,EnemyBot,https://levelblue.com/blogs/labs-research/rapidly-evolving-iot-malware-enemybot-now-targeting-content-management-system-servers
+FIN7,Checkmarks,https://sbscyber.com/blog/threat-advisory-fin7-hacker-group-using-automation-to-compromise-unpatched-in-house-exchange-servers
+FIN7,Zoominfo,https://sbscyber.com/blog/threat-advisory-fin7-hacker-group-using-automation-to-compromise-unpatched-in-house-exchange-servers
+UNC5221,ROOTROT web shell,https://securityaffairs.com/162811/hacking/mitre-security-breach-china.html
+UNC5221,BRICKSTORM,https://securityaffairs.com/162811/hacking/mitre-security-breach-china.html
+UNC5221,BEEFLUSH,https://securityaffairs.com/162811/hacking/mitre-security-breach-china.html
+UNC5221,WIREFIRE,https://securityaffairs.com/162811/hacking/mitre-security-breach-china.html
+UNC5221,BUSHWALK,https://securityaffairs.com/162811/hacking/mitre-security-breach-china.html
+Calypso,Calypso,https://threatpost.com/calypso-apt-target-governments/149773/
+DragonForce,DragonForce,https://www.avertium.com/resources/threat-reports/new-ransomware-groups-to-watch-ra-world-and-dragonforce
+Pioneer Kitten,Nmap,https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-259a
+Pioneer Kitten,ngrok,https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-259a
+Pioneer Kitten,fast reverse proxy,https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-259a
+Pioneer Kitten,Lightweight Directory Access Protocol,https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-259a
+Pioneer Kitten,ChunkyTuna,https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-259a
+Pioneer Kitten,Tiny,https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-259a
+Pioneer Kitten,China Chopper,https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-259a
+REvil,REvil,https://www.cognyte.com/blog/what-you-need-to-know-about-the-top-4-global-ransomware-vulnerabilities-and-how-to-stay-protected/
+Maze,Maze,https://www.cognyte.com/blog/what-you-need-to-know-about-the-top-4-global-ransomware-vulnerabilities-and-how-to-stay-protected/
+Clop,Clop,https://www.cognyte.com/blog/what-you-need-to-know-about-the-top-4-global-ransomware-vulnerabilities-and-how-to-stay-protected/
+HelloKitty,HelloKitty,https://www.corero.com/hellokitty-adds-ddos-threat-ransomware/
+Agrius,IPsec Helper,https://www.darkreading.com/threat-intelligence/new-iranian-threat-actor-using-ransomware-wipers-in-destructive-attacks
+Agrius,Deadwood,https://www.darkreading.com/threat-intelligence/new-iranian-threat-actor-using-ransomware-wipers-in-destructive-attacks
+APT33,Deadwood,https://www.darkreading.com/threat-intelligence/new-iranian-threat-actor-using-ransomware-wipers-in-destructive-attacks
+APT34,Deadwood,https://www.darkreading.com/threat-intelligence/new-iranian-threat-actor-using-ransomware-wipers-in-destructive-attacks
+Agrius,Apostle,https://www.darkreading.com/threat-intelligence/new-iranian-threat-actor-using-ransomware-wipers-in-destructive-attacks
+Black Basta,Black Basta,https://www.forge.institute/news/black-basta-ransomware-an-emerging-threat
+Magic Hound,Fast Reverse Proxy,https://www.fortinet.com/blog/threat-research/threat-actors-exploit-geoserver-vulnerability-cve-2024-36401
+Fox Kitten,Fast Reverse Proxy,https://www.fortinet.com/blog/threat-research/threat-actors-exploit-geoserver-vulnerability-cve-2024-36401
+Volt Typhoon,Fast Reverse Proxy,https://www.fortinet.com/blog/threat-research/threat-actors-exploit-geoserver-vulnerability-cve-2024-36401
+UNC5266,TERRIBLETEA,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5330,PHANTOMNET,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5330,TONERJAM,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5337,SPAWNSNAIL,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5337,SPAWNANT,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5337,SPAWNMOLE,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+UNC5337,SPAWNSLOTH,https://www.mescomputing.com/news/4194607/multiple-china-linked-attacking-ivanti-vulnerabilities
+DEV-0322,Trojan:Win64/Zebracon,https://www.microsoft.com/en-us/security/blog/2021/11/08/threat-actor-dev-0322-exploiting-zoho-manageengine-adselfservice-plus/
+KNOTWEED,Mex,https://www.microsoft.com/en-us/security/blog/2022/07/27/untangling-knotweed-european-private-sector-offensive-actor-using-0-day-exploits/
+KNOTWEED,PassLib,https://www.microsoft.com/en-us/security/blog/2022/07/27/untangling-knotweed-european-private-sector-offensive-actor-using-0-day-exploits/
+TGR-STA-0043,TunnelSpecter,https://www.picussecurity.com/resource/blog/may-24-top-threat-actors-malware-vulnerabilities-and-exploits
+TGR-STA-0044,SweetSpecter,https://www.picussecurity.com/resource/blog/may-24-top-threat-actors-malware-vulnerabilities-and-exploits
+Void Manticore,Cl Wiper,https://www.picussecurity.com/resource/blog/may-24-top-threat-actors-malware-vulnerabilities-and-exploits
+Void Manticore,No-Justice,https://www.picussecurity.com/resource/blog/may-24-top-threat-actors-malware-vulnerabilities-and-exploits
+Void Manticore,BiBi,https://www.picussecurity.com/resource/blog/may-24-top-threat-actors-malware-vulnerabilities-and-exploits
+Void Manticore,Karma Shell,https://www.picussecurity.com/resource/blog/may-24-top-threat-actors-malware-vulnerabilities-and-exploits
+TA413,LOWZERO,https://www.recordedfuture.com/research/chinese-state-sponsored-group-ta413-adopts-new-capabilities-in-pursuit-of-tibetan-targets
+TA413,Royal Road,https://www.recordedfuture.com/research/chinese-state-sponsored-group-ta413-adopts-new-capabilities-in-pursuit-of-tibetan-targets
+TA413,ExileRAT,https://www.recordedfuture.com/research/chinese-state-sponsored-group-ta413-adopts-new-capabilities-in-pursuit-of-tibetan-targets
+TA413,LuckyCat,https://www.recordedfuture.com/research/chinese-state-sponsored-group-ta413-adopts-new-capabilities-in-pursuit-of-tibetan-targets
+TA413,Stowaway,https://www.recordedfuture.com/research/chinese-state-sponsored-group-ta413-adopts-new-capabilities-in-pursuit-of-tibetan-targets
+Medusa,Medusa,
+FIN7,AvNeutralizer,https://www.sentinelone.com/labs/fin7-reboot-cybercrime-gang-enhances-ops-with-new-edr-bypasses-and-automated-attacks/
+FIN7,Powertrash,https://www.sentinelone.com/labs/fin7-reboot-cybercrime-gang-enhances-ops-with-new-edr-bypasses-and-automated-attacks/
+FIN7,Diceloader,https://www.sentinelone.com/labs/fin7-reboot-cybercrime-gang-enhances-ops-with-new-edr-bypasses-and-automated-attacks/
+FIN7,Core Impact,https://www.sentinelone.com/labs/fin7-reboot-cybercrime-gang-enhances-ops-with-new-edr-bypasses-and-automated-attacks/
+Velvet Ant,VELVETSHELL,https://www.techradar.com/pro/security/new-magnet-goblin-cybercrime-crew-is-targeting-windows-and-linux-devices-with-all-new-malware
+Magnet Goblin,NerbianRAT,https://www.techradar.com/pro/security/new-magnet-goblin-cybercrime-crew-is-targeting-windows-and-linux-devices-with-all-new-malware
+Magnet Goblin,MiniNerbian,https://www.techradar.com/pro/security/new-magnet-goblin-cybercrime-crew-is-targeting-windows-and-linux-devices-with-all-new-malware
+Magnet Goblin,WARPWIRE,https://www.techradar.com/pro/security/new-magnet-goblin-cybercrime-crew-is-targeting-windows-and-linux-devices-with-all-new-malware
+TA2101,Maze,https://www.ust.com/en/insights/maze-ransomware-mitigation-strategies-in-light-of-recent-attack

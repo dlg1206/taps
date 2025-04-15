@@ -1,0 +1,98 @@
+id,class
+Volume Shadow Copy Service
+Covenant,tools/malware
+Procdump,tools/malware
+7-Zip,tools/malware
+Nishang,tools/malware
+PowerCat,tools/malware
+Daserf,tools/malware
+xxmm,tools/malware
+Datper,tools/malware
+Lilith,RAT
+Nbtscan tool,
+SysUpdate,backdoor
+HyperBro,
+SysUpdate,
+Mimikat_ssp,
+ShadowPad,
+Winnti malware,
+ShadowPad,
+Bisonal RAT,
+ShadowPad,
+ShadowPad,
+ShadowPad,
+Mikroceen RAT,
+Akira,randsomware
+WinSCP,file manager
+Advanced IP Scanne,network scanner
+Netscan,
+AnyDesk,
+QAKBOT,malware
+Medusa,randsomware
+Cobalt Strike,malware
+Winnti,malware
+Spyder,malware
+Micropsia,malware
+EnemyBot,botnet
+Checkmarks,automation
+Zoominfo,
+ROOTROT web shell,
+BRICKSTORM,
+BEEFLUSH,
+WIREFIRE,
+BUSHWALK,
+Calypso,RAT
+DragonForce,ransomware
+Nmap,
+ngrok,
+fast reverse proxy,
+Lightweight Directory Access Protocol,
+ChunkyTuna,
+Tiny,
+China Chopper,
+Akira,ransomware
+REvil,ransomware
+Maze,ransomware
+Clop,ransomware
+EDA2,ransomware
+HelloKitty,ransomware
+IPsec Helper,
+Deadwood,wiper
+Deadwood,wiper
+Deadwood,wiper
+Apostle,wiper
+Black Basta,randsomware
+Fast Reverse Proxy,
+Fast Reverse Proxy,
+Fast Reverse Proxy,
+TERRIBLETEA,backdoor
+PHANTOMNET,trojan
+TONERJAM,trojan launcher
+SPAWNSNAIL,backdoor
+SPAWNANT,
+SPAWNMOLE,
+SPAWNSLOTH,
+Trojan:Win64/Zebracon,
+Mex,
+PassLib,
+TunnelSpecter,
+SweetSpecter,
+Cl Wiper,wiper
+No-Justice,wiper
+BiBi,wiper
+Karma Shell,
+LOWZERO,
+Royal Road,
+ExileRAT,
+LuckyCat,
+Stowaway,
+Medusa,
+AvNeutralizer,
+Powertrash,
+Diceloader,
+Core Impact,
+VELVETSHELL,
+NerbianRAT,
+MiniNerbian,
+WARPWIRE,
+Maze,
