@@ -64,11 +64,12 @@ class Neo4jDatabase:
             if session:
                 session.close()
 
-    def insert_node(self, node: Node) -> None:
+    def insert_node(self, node: Node, upsert: bool = False) -> None:
         """
         Insert a node into the neo4j database
 
         :param node: Node to insert into the database
+        :param upsert: Update the data if match is found (Default: False)
         """
 
         query = f"MERGE (n:{node.type.value}"
@@ -83,7 +84,7 @@ class Neo4jDatabase:
         # add properties
         if node.properties:
             set_clause = ", ".join([f"n.{k} = ${k}" for k in node.properties])
-            query = f" {query} ON CREATE SET {set_clause}"
+            query = f" {query} ON {'MATCH' if upsert else 'CREATE'} SET {set_clause}"
 
         # execute query
         with self._driver.session() as session:
@@ -108,7 +109,7 @@ class Neo4jDatabase:
         # add relationship properties
         rel_set_clause = ""
         if relationship.properties:
-            rel_set_clause = "SET " + ", ".join([f"r.{k} = $rel_{k}" for k in relationship.properties])
+            rel_set_clause = "SET " + ", ".join([f"r.`{k}` = $rel_{k}" for k in relationship.properties])
 
         # generate query
         query = f"""
@@ -128,7 +129,3 @@ class Neo4jDatabase:
         # execute query
         with self._driver.session() as session:
             session.run(query, parameters)
-
-
-    def upsert_node(self, node: Node) -> None:
-        pass

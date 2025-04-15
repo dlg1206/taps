@@ -48,9 +48,9 @@ class CSVLoader:
         with open(node_source_path, mode='r', encoding='utf-8') as file:
             csv_reader = csv.reader(file)
             property_keys = next(csv_reader)
-            for row in logger.get_data_queue([r for r in csv_reader], "Loading data", "line"):
-                node = Node(node_type, dict(zip(property_keys, row)))
-                self._database.insert_node(node)
+            for row in logger.get_data_queue([r for r in csv_reader], f"Importing '{node_source_path}'", "line"):
+                node = Node.create(node_type, dict(zip(property_keys, row)))
+                self._database.insert_node(node, True)
         logger.debug_msg(f"Loaded {node_type.value} node from '{node_source_path}'")
 
     def _import_relationship(self, start_node_label: str, end_node_label: str,
@@ -73,7 +73,8 @@ class CSVLoader:
             csv_reader = csv.reader(file)
             line = next(csv_reader)
             start_node_id_key, end_node_id_key, rel_property_keys = line[0], line[1], line[2:]
-            for row in logger.get_data_queue([r for r in csv_reader], f"Importing '{relationship_source_path}'", "line"):
+            for row in logger.get_data_queue([r for r in csv_reader], f"Importing '{relationship_source_path}'",
+                                             "line"):
                 s, r, e = rel_factory.create_entities({start_node_id_key: row[0]},
                                                       dict(zip(rel_property_keys, row[2:])),
                                                       {end_node_id_key: row[1]})
@@ -94,7 +95,7 @@ class CSVLoader:
 
         :param root_dir: Root directory of CSV data
         """
-        logger.info("Importing CSV data")
+        logger.info("Importing CSV data. . .")
         logger.debug_msg(f"Processing {root_dir}")
         n_csvs = 0
         for root_dir, dirs, files in os.walk(root_dir):
@@ -114,3 +115,4 @@ class CSVLoader:
                     n_csvs += 1
                 except ValueError:
                     logger.error_msg(f"'{file}' is an unrecognized, skipping", exception=ValueError())
+        logger.info(f"Imported data from {n_csvs} CSV files")

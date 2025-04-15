@@ -207,7 +207,7 @@ class Relationship(Entity):
         :param properties: Properties of the relationship
         """
         _validate_relationship(start_node_type, rel_type, end_node_type)
-        return cls(rel_type, properties or {})
+        return cls._create(rel_type, properties or {})
 
 
 class Node(Entity):
@@ -218,8 +218,18 @@ class Node(Entity):
         :param node_type: Node that this object is an instance of
         :param properties: Properties of the node
         """
-
         super().__init__(node_type, properties)
+
+    @classmethod
+    def create(cls, node_type: NodeType, properties: Dict[str, Any]) -> "Node":
+        """
+        Factory method to create a node using the shared _create method from Entity.
+
+        :param node_type: Node that this object is an instance of
+        :param properties: Properties of the node
+        :return: A new Node instance
+        """
+        return cls._create(node_type, properties)
 
 
 class RelationshipFactory:
@@ -259,12 +269,13 @@ class RelationshipFactory:
         :return: Start Node, Relationship, End Node
         """
         # Create instances
-        start_node = Node(self._start_node_type, start_node_properties)
-        end_node = Node(self._end_node_type, end_node_properties)
+        start_node = Node.create(self._start_node_type, start_node_properties)
+        end_node = Node.create(self._end_node_type, end_node_properties)
         # return reversed results
         if reverse:
             # validate the inverse
-            relationship = Relationship.create(end_node.type, end_node.type.get_relation_to(start_node.type), start_node.type, rel_properties)
+            relationship = Relationship.create(end_node.type, end_node.type.get_relation_to(start_node.type),
+                                               start_node.type, rel_properties)
             return end_node, relationship, start_node
         # return normal results
         relationship = Relationship(self._rel_type, rel_properties)  # use stored results since already validated
