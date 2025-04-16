@@ -2,9 +2,10 @@ import os
 import time
 from dataclasses import dataclass
 from datetime import datetime
-from typing import List, Tuple
+from typing import List
 
 import requests
+from requests import HTTPError
 
 from db.threat_actor_database import ThreatActorDatabase
 from logger import logger
@@ -33,6 +34,19 @@ class Result:
         self.description = self.description.strip()
 
 
+class CVENotFoundError(IOError):
+    def __init__(self, cve_id: str, nvd_url: str):
+        """
+        CVE is not found in NVD
+
+        :param cve_id: Missing CVE
+        :param nvd_url: URL attempt to access for CVE
+        """
+        self.cve_id = cve_id
+        self.nvd_url = nvd_url
+        super().__init__(f"CVE '{cve_id}' does not exist: {nvd_url}")
+
+
 class Client:
     def __init__(self):
         """
@@ -46,28 +60,13 @@ class Client:
         if self._api_key_available:
             logger.debug_msg("Using NVD API Key")
 
-    def get_query_time_estimate(self, num_requests: int) -> Tuple[int, int, int]:
-        """
-        Get the estimated time to query NVD
-
-        :param num_requests: Number of requests to make
-        :return: Tuple of hour, minute, second
-        """
-        # no queries mean a time of 0
-        if num_requests == 0:
-            return 0, 0, 0
-        # Get estimated time
-        total_time = num_requests * self._sleep
-        m, s = divmod(total_time, 60)
-        h, m = divmod(m, 60)
-        return int(h), int(m), int(s)
-
     def fetch_cve(self, cve_id: str) -> Result | None:
         """
         Get CVE data from NVD
 
         :param cve_id: CVE to get cwes for
         :raises HTTPError: If the request fails
+        :raises CVENotFoundError: If request success, but returns no CVE matches
         :return: NVD Result of cwes and the source, None if failed to get data
         """
 
@@ -82,6 +81,9 @@ class Client:
             r = requests.get(nvd_url)
         r.raise_for_status()  # check if ok
         logger.debug_msg(f"{cve_id} | Queried {nvd_url}")
+        # ensure CVE exists
+        if not r.json()['vulnerabilities']:
+            raise CVENotFoundError(cve_id, nvd_url)
         cve = r.json()['vulnerabilities'][0]['cve']
         # todo cpes?
         description = [dsc['value'] for dsc in cve['descriptions'] if dsc['lang'] == 'en'][0]
@@ -98,13 +100,15 @@ def update_database(database: ThreatActorDatabase, force_update: bool = False) -
     :param force_update: Overwrite existing data (Default: False)
     """
     nvd_client = Client()
-    logger.info(f"Querying NVD")
     # get cves
-    cve_ids_to_update = database.get_all_cves_ids(force_update)
-    h, m, s = nvd_client.get_query_time_estimate(len(cve_ids_to_update))
-    logger.info(f"Estimated NVD query time: {h:02d}:{m:02d}:{s:02d}")
+    cve_ids_to_update = database.get_all_cves_ids(not force_update)  # if !forced, only get ids that need update
 
     # get and save data
     for cve_id in logger.get_data_queue(cve_ids_to_update, "Querying NVD", "CVE"):
-        cve_data = nvd_client.fetch_cve(cve_id)
-        database.insert_cve(cve_id, cve_data.description, cve_data.last_queried, cve_data.source, cve_data.cwes)
+        try:
+            cve_data = nvd_client.fetch_cve(cve_id)
+            database.insert_cve(cve_id, cve_data.description, cve_data.last_queried, cve_data.source, cve_data.cwes)
+        except HTTPError as e:
+            logger.error_msg(f"{e.response.status_code} | {e.response.url}", e)
+        except CVENotFoundError as e:
+            logger.error_exp(e)
