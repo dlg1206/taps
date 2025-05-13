@@ -9,6 +9,7 @@ Catalogs can be found here: https://cwe.mitre.org/data/downloads.html
 import os
 import xml.etree.ElementTree as et
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import List
 
 from db.threat_actor_database import ThreatActorDatabase
@@ -27,8 +28,8 @@ class Consequence:
 
 @dataclass
 class RelatedWeakness:
-    nature: str
     cwe_id: str
+    nature: str
     view_id: int
     ordinal: str
 
@@ -127,8 +128,8 @@ class Client:
         cc_data = cwe_data.find('cwe:Common_Consequences', CWE_NAMESPACE)
         if cc_data is not None:
             for consequence in cc_data.findall('cwe:Consequence', CWE_NAMESPACE):
-                scopes = [s.text for s in consequence.find('cwe:Scope', CWE_NAMESPACE)]
-                impacts = [i.text for i in consequence.find('cwe:Impact', CWE_NAMESPACE)]
+                scopes = [s.text for s in consequence.findall('cwe:Scope', CWE_NAMESPACE)]
+                impacts = [i.text for i in consequence.findall('cwe:Impact', CWE_NAMESPACE)]
                 common_consequences.append(Consequence(scopes, impacts))
 
         # parse related_weaknesses
@@ -139,8 +140,8 @@ class Client:
                 cwe_id_num = weakness.get('CWE_ID')
                 vuln_id_num = weakness.get('View_ID')
                 related_weaknesses.append(RelatedWeakness(
-                    weakness.get('Nature'),
                     f"CWE-{cwe_id_num}" if cwe_id_num else None,
+                    weakness.get('Nature'),
                     int(vuln_id_num) if vuln_id_num else None,
                     weakness.get('Ordinal')
                 ))
@@ -155,3 +156,23 @@ class Client:
             common_consequences=common_consequences,
             related_weaknesses=related_weaknesses
         )
+
+
+def update_database(database: ThreatActorDatabase, force_update: bool = False) -> None:
+    """
+    Update the database with CWE data
+
+    :param database: The database to update
+    :param force_update: Overwrite existing data (Default: False)
+    """
+    mitre_client = Client(CWE_CATALOG_PATH)  # todo - pass path
+    # get cwes
+    cwe_ids_to_update = database.get_all_cwes_ids(not force_update)  # if !forced, only get ids that need update
+
+    # get and save data
+    for cwe_id in logger.get_data_queue(cwe_ids_to_update, "Querying CWE Catalog", "CWE"):
+        w = mitre_client.fetch_weakness(cwe_id)
+        database.insert_cwe(cwe_id, w.name, w.description, w.abstraction, w.structure,
+                            w.modes_of_introduction, w.likelihood_of_exploit,
+                            w.common_consequences, w.related_weaknesses, datetime.now(timezone.utc))
+        logger.debug_msg(f"Updated '{cwe_id}'")

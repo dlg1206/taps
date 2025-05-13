@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 from db.load import CSVLoader
 from db.threat_actor_database import ThreatActorDatabase
 from logger import Level, logger
-from vuln_api import nvd
+from vuln_api import nvd, mitre
 
 PROG_NAME = 'threat_actor_db'
 
@@ -32,9 +32,11 @@ def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
             CSVLoader(database).import_csv_data(args.csv_directory)
             if args.update:
                 nvd.update_database(database)
+                mitre.update_database(database)
         # Update CVE details with data from NVD
         case 'update':
             nvd.update_database(database, args.force)
+            mitre.update_database(database, args.force)
 
 
 def _create_parser() -> ArgumentParser:
@@ -65,7 +67,7 @@ def _create_parser() -> ArgumentParser:
     # Update command
     update = commands.add_parser('update',
                                  help="Search NVD to update CVEs with data",
-                                 description="Search NVD to update CVEs with data")
+                                 description="Search NVD to update CVEs with data and add CWE data")
     update.add_argument('-f', '--force',
                         help="Overwrite existing data from NVD if it exists",
                         action='store_true',
@@ -102,7 +104,7 @@ Relationship Data
                       help="First time init of database - Load constraints into database before data")
 
     load.add_argument('-u', '--update',
-                      help="Search NVD to update CVEs with data",
+                      help="Search NVD to update CVEs with data and add CWE data",
                       action='store_true',
                       default=False)
 
@@ -123,7 +125,6 @@ def main() -> None:
         logger.set_log_level(args.log_level)
 
     try:
-        load_dotenv()
         with ThreatActorDatabase() as db:
             # Execute cli command
             _execute(db, args)
@@ -132,4 +133,5 @@ def main() -> None:
 
 
 if __name__ == '__main__':
+    load_dotenv()
     main()

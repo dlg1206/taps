@@ -94,7 +94,7 @@ class Client:
         headers = {"apiKey": os.environ["NVD_API_KEY"]} if self._api_key_available else None
         r = requests.get(nvd_url, headers=headers, allow_redirects=True, timeout=999)
         r.raise_for_status()  # check if ok
-        logger.info(f"Queried {nvd_url}")
+        logger.debug_msg(f"Queried {nvd_url}")
         # ensure CVE exists
         if not r.json()['vulnerabilities']:
             raise CVENotFoundError(cve_id, nvd_url)

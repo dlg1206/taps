@@ -63,10 +63,30 @@ nodes:
     properties:
       - "name"
       - "description"
-      - "source"
+      - "abstraction"
+      - "structure"
+      - "modes_of_introduction"
+      - "likelihood_of_exploit"
+      - "last_queried"
     relationships:
       ASSOCIATED_WITH:
         - "CVE"
+      RELATED_TO:
+        - "RelatedWeakness"
+      HAS:
+        - "Consequence"
+
+  RelatedWeakness:
+    properties:
+      - "cwe_id"
+      - "nature"
+      - "view_id"
+      - "ordinal"
+
+  Consequence:
+    properties:
+      - "scopes"
+      - "impacts"
 
   Tool:
     required_properties:
@@ -106,3 +126,7 @@ relationships:
   USED_BY:
     properties:
       - "sources"
+  RELATED_TO:
+    properties:
+  HAS:
+    properties:

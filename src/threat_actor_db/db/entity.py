@@ -20,6 +20,8 @@ class NodeType(Enum):
     CVE = "CVE"
     CWE = "CWE"
     TOOL = "Tool"
+    RELATED_WEAKNESS = "RelatedWeakness"
+    CONSEQUENCE = "Consequence"
 
     def get_relation_to(self, other_node_type: "NodeType") -> Optional["RelationshipType"]:
         """
@@ -46,6 +48,8 @@ class RelationshipType(Enum):
     EXPLOITED_BY = "EXPLOITED_BY"
     USED = "USED"
     USED_BY = "USED_BY"
+    RELATED_TO = "RELATED_TO"
+    HAS = "HAS"
 
 
 class MissingEntityError(ValueError):
