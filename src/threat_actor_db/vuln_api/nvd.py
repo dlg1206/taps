@@ -1,7 +1,7 @@
 import os
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List
 
 import requests
@@ -15,6 +15,8 @@ file: nvd.py
 Description: Pull CVE data from NVD
 Documentation: https://nvd.nist.gov/developers/vulnerabilities
 
+Adapted from https://github.com/dlg1206/graven/blob/main/graven/graven/worker/vuln_fetcher.py 
+
 @author Derek Garcia
 """
 # prevent rate limiting
@@ -24,17 +26,29 @@ NVD_CVE_ENDPOINT = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 
 
 @dataclass
-class Result:
-    last_queried: datetime
-    source: str
+class NVDResult:
+    """
+    Data from NVD
+    """
+    cvss: float
+    publish_date: str
     description: str
+    source: str
+    last_queried: datetime
     cwes: List[str]
 
     def __post_init__(self):
+        """
+        Ensure description has no newlines or leading or trailing whitespace
+        """
         self.description = self.description.strip()
 
 
 class CVENotFoundError(IOError):
+    """
+    CVE is not found in NVD
+    """
+
     def __init__(self, cve_id: str, nvd_url: str):
         """
         CVE is not found in NVD
@@ -55,41 +69,49 @@ class Client:
         'NVD_API_KEY' env variable is used if available
         """
         # determine sleep if key is available
-        self._api_key_available = True if os.getenv('NVD_API_KEY') else False
+        self._api_key_available = bool(os.getenv('NVD_API_KEY'))
         self._sleep = API_RATE_LIMIT_SLEEP_SECONDS if self._api_key_available else PUBLIC_RATE_LIMIT_SLEEP_SECONDS
         if self._api_key_available:
             logger.debug_msg("Using NVD API Key")
+        else:
+            logger.warn("Not using NVD API Key, this will affect query time")
 
-    def fetch_cve(self, cve_id: str) -> Result | None:
+    def fetch_cve(self, cve_id: str) -> NVDResult:
         """
         Get CVE data from NVD
 
         :param cve_id: CVE to get cwes for
-        :raises HTTPError: If the request fails
+        :raises RequestException: If the request fails
         :raises CVENotFoundError: If request success, but returns no CVE matches
-        :return: NVD Result of cwes and the source, None if failed to get data
+        :return: NVD Result of cve data
         """
 
         nvd_url = f"{NVD_CVE_ENDPOINT}?cveId={cve_id}"
-        # Sleep and request
-        logger.debug_msg(f"{cve_id} | Querying {nvd_url}")
+        # ensure sleep before next attempt
+        logger.debug_msg(f"{cve_id} | Sleeping for {self._sleep} seconds")
         time.sleep(self._sleep)
         # use key if available
-        if self._api_key_available:
-            r = requests.get(nvd_url, headers={"apiKey": os.environ["NVD_API_KEY"]})
-        else:
-            r = requests.get(nvd_url)
+        headers = {"apiKey": os.environ["NVD_API_KEY"]} if self._api_key_available else None
+        r = requests.get(nvd_url, headers=headers, allow_redirects=True, timeout=999)
         r.raise_for_status()  # check if ok
-        logger.debug_msg(f"{cve_id} | Queried {nvd_url}")
+        logger.info(f"Queried {nvd_url}")
         # ensure CVE exists
         if not r.json()['vulnerabilities']:
             raise CVENotFoundError(cve_id, nvd_url)
         cve = r.json()['vulnerabilities'][0]['cve']
-        # todo cpes?
-        description = [dsc['value'] for dsc in cve['descriptions'] if dsc['lang'] == 'en'][0]
-        cwe_ids = [cwe['description'][0]['value'] for cwe in cve['weaknesses'] if
-                   cwe['description'][0]['value'].startswith('CWE')]
-        return Result(datetime.now(), nvd_url, description, list(cwe_ids))
+        # get cvss 3.1 if available
+        cvss_score = None
+        cvss_31_metrics = cve.get('metrics', {}).get('cvssMetricV31')
+        if cvss_31_metrics:
+            cvss_score = float(cvss_31_metrics[0]['cvssData']['baseScore'])
+        # get additional CVE details
+        description = [dsc['value']
+                       for dsc in cve['descriptions'] if dsc['lang'] == 'en'][0]
+        cwe_ids = [cwe['description'][0]['value'] for cwe in cve['weaknesses']
+                   if cwe['description'][0]['value'].startswith('CWE')]
+
+        # return results
+        return NVDResult(cvss_score, cve['published'], description, nvd_url, datetime.now(timezone.utc), cwe_ids)
 
 
 def update_database(database: ThreatActorDatabase, force_update: bool = False) -> None:
