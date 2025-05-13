@@ -20,6 +20,8 @@ class NodeType(Enum):
     CVE = "CVE"
     CWE = "CWE"
     TOOL = "Tool"
+    RELATED_WEAKNESS = "RelatedWeakness"
+    CONSEQUENCE = "Consequence"
 
     def get_relation_to(self, other_node_type: "NodeType") -> Optional["RelationshipType"]:
         """
@@ -46,6 +48,8 @@ class RelationshipType(Enum):
     EXPLOITED_BY = "EXPLOITED_BY"
     USED = "USED"
     USED_BY = "USED_BY"
+    RELATED_TO = "RELATED_TO"
+    HAS = "HAS"
 
 
 class MissingEntityError(ValueError):
@@ -160,8 +164,8 @@ class Entity(ABC):
         # split between required and properties
         required_property_keys = set(entity_schema.get('required_properties', []))
         self._required_properties: Dict[str, str | int] = {k: properties.get(k) for k in required_property_keys}
-        self._properties: Dict[str, str | int] = {k: v for k, v in properties.items() if
-                                                  k not in required_property_keys}
+        self._properties: Dict[str, Any] = {k: v for k, v in properties.items() if
+                                            k not in required_property_keys}
 
     @classmethod
     def _create(cls, entity_type: NodeType | RelationshipType, properties: Dict[str, Any]) -> "Entity":
