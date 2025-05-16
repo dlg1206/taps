@@ -72,18 +72,13 @@ nodes:
       ASSOCIATED_WITH:
         - "CVE"
       RELATED_TO:
-        - "RelatedWeakness"
+        - "CWE"
       HAS:
         - "Consequence"
 
-  RelatedWeakness:
-    properties:
-      - "cwe_id"
-      - "nature"
-      - "view_id"
-      - "ordinal"
-
   Consequence:
+    required_properties:
+      - "id"
     properties:
       - "scopes"
       - "impacts"
@@ -128,5 +123,8 @@ relationships:
       - "sources"
   RELATED_TO:
     properties:
+      - "view_id"
+      - "nature"
+      - "ordinal"
   HAS:
     properties:

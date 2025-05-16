@@ -20,7 +20,6 @@ class NodeType(Enum):
     CVE = "CVE"
     CWE = "CWE"
     TOOL = "Tool"
-    RELATED_WEAKNESS = "RelatedWeakness"
     CONSEQUENCE = "Consequence"
 
     def get_relation_to(self, other_node_type: "NodeType") -> Optional["RelationshipType"]:

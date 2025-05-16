@@ -20,13 +20,22 @@ CWE_NAMESPACE = {"cwe": "http://cwe.mitre.org/cwe-7"}
 CWE_CATALOG_PATH = f"{os.path.dirname(__file__)}/cwec_v4.17.xml"
 
 
-@dataclass
+@dataclass(frozen=True)
 class Consequence:
     scopes: List[str]
     impacts: List[str]
 
+    def __hash__(self):
+        """
+        Hash contents to ensure identical
+        """
+        return hash((
+            tuple(sorted(self.scopes)),
+            tuple(sorted(self.impacts)),
+        ))
 
-@dataclass
+
+@dataclass(frozen=True)
 class RelatedWeakness:
     cwe_id: str
     nature: str
@@ -34,7 +43,7 @@ class RelatedWeakness:
     ordinal: str
 
 
-@dataclass
+@dataclass(frozen=True)
 class CWE:
     """
     Data from MITRE
@@ -87,7 +96,7 @@ class Client:
         """
         self._cwe_catalog_path = cwe_catalog_path
 
-    def fetch_weakness(self, cwe_id: str):
+    def fetch_weakness(self, cwe_id: str) -> CWE | None:
         """
         Get CWE details from the cwe catalog
 
@@ -128,7 +137,7 @@ class Client:
         cc_data = cwe_data.find('cwe:Common_Consequences', CWE_NAMESPACE)
         if cc_data is not None:
             for consequence in cc_data.findall('cwe:Consequence', CWE_NAMESPACE):
-                scopes = [s.text for s in consequence.findall('cwe:Scope', CWE_NAMESPACE)]
+                scopes = [s.text for s in consequence.findall('cwe:Scope', CWE_NAMESPACE) if s.text]
                 impacts = [i.text for i in consequence.findall('cwe:Impact', CWE_NAMESPACE)]
                 common_consequences.append(Consequence(scopes, impacts))
 
@@ -151,10 +160,10 @@ class Client:
             description=description,
             abstraction=cwe_data.get('Abstraction'),
             structure=cwe_data.get('Structure'),
-            modes_of_introduction=modes_of_introduction,
+            modes_of_introduction=sorted(modes_of_introduction),
             likelihood_of_exploit=loe,
-            common_consequences=common_consequences,
-            related_weaknesses=related_weaknesses
+            common_consequences=sorted(common_consequences, key=lambda x: (x.scopes, x.impacts)),
+            related_weaknesses=sorted(related_weaknesses, key=lambda x: (x.cwe_id, x.nature, x.view_id, x.ordinal))
         )
 
 
@@ -172,7 +181,8 @@ def update_database(database: ThreatActorDatabase, force_update: bool = False) -
     # get and save data
     for cwe_id in logger.get_data_queue(cwe_ids_to_update, "Querying CWE Catalog", "CWE"):
         w = mitre_client.fetch_weakness(cwe_id)
-        database.insert_cwe(cwe_id, w.name, w.description, w.abstraction, w.structure,
-                            w.modes_of_introduction, w.likelihood_of_exploit,
-                            w.common_consequences, w.related_weaknesses, datetime.now(timezone.utc))
+        if w:
+            database.insert_cwe(cwe_id, w.name, w.description, w.abstraction, w.structure,
+                                w.modes_of_introduction, w.likelihood_of_exploit,
+                                w.common_consequences, w.related_weaknesses, datetime.now(timezone.utc))
         logger.debug_msg(f"Updated '{cwe_id}'")

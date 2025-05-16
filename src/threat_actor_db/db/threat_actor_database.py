@@ -45,7 +45,6 @@ class ThreatActorDatabase(Neo4jDatabase):
         for cwe_id in cwes:
             # insert cwe and relationship
             cve_node, rel, cwe_node = rel_factory.create_entities({'id': cve_id}, {}, {'id': cwe_id})
-            self.insert_node(cwe_node)
             self.insert_relationship(cve_node, rel, cwe_node)
             # insert inverse
             self.insert_relationship(*rel_factory.create_entities({'id': cve_id}, {}, {'id': cwe_id}, reverse=True))
@@ -94,21 +93,19 @@ class ThreatActorDatabase(Neo4jDatabase):
             cwe_node, rel, cc_node = cc_rel_factory.create_entities(
                 {'id': cwe_id},
                 {},
-                {'scopes': cc.scopes, 'impacts': cc.impacts}
+                {'id': hash(cc), 'scopes': cc.scopes, 'impacts': cc.impacts}
             )
-            self.insert_node(cc_node)
             self.insert_relationship(cwe_node, rel, cc_node)
 
         # Add RW relationships
-        rw_rel_factory = RelationshipFactory(NodeType.CWE.value, NodeType.RELATED_WEAKNESS.value)
+        rw_rel_factory = RelationshipFactory(NodeType.CWE.value, NodeType.CWE.value)
         for rw in related_weaknesses:
             # insert cwe and rw
             cwe_node, rel, rw_node = rw_rel_factory.create_entities(
                 {'id': cwe_id},
-                {},
-                {'cwe_id': rw.cwe_id, 'nature': rw.nature, 'view_id': rw.view_id, 'ordinal': rw.ordinal}
+                {'view_id': rw.view_id, 'nature': rw.nature, 'ordinal': rw.ordinal},
+                {'id': rw.cwe_id}
             )
-            self.insert_node(rw_node)
             self.insert_relationship(cwe_node, rel, rw_node)
 
     def get_all_cves_ids(self, never_queried: bool = False) -> List[str]:
