@@ -186,3 +186,4 @@ def update_database(database: ThreatActorDatabase, force_update: bool = False) -
                                 w.modes_of_introduction, w.likelihood_of_exploit,
                                 w.common_consequences, w.related_weaknesses, datetime.now(timezone.utc))
         logger.debug_msg(f"Updated '{cwe_id}'")
+    logger.info(f"Updated {len(cwe_ids_to_update)} CWEs")

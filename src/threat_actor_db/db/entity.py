@@ -157,16 +157,20 @@ class InvalidRelationshipError(ValueError):
 
 class Entity(ABC):
     def __init__(self, entity_type: NodeType | RelationshipType, properties: Dict[str, Any]):
-        entity_schema = _NODE_SCHEMA.get(entity_type.value) \
-            if isinstance(entity_type, NodeType) else _RELATIONSHIP_SCHEMA.get(entity_type.value)
+        if isinstance(entity_type, NodeType):
+            entity_schema = _NODE_SCHEMA.get(entity_type.value)
+        else:
+            entity_schema = _RELATIONSHIP_SCHEMA.get(entity_type.value)
+        # entity has no properties - common with relationships
+        if not entity_schema:
+            entity_schema = {}
         # params are valid
         self._id = uuid.uuid4()
         self._type: NodeType | RelationshipType = entity_type
         # split between required and properties
         required_property_keys = set(entity_schema.get('required_properties', []))
         self._required_properties: Dict[str, str | int] = {k: properties.get(k) for k in required_property_keys}
-        self._properties: Dict[str, Any] = {k: v for k, v in properties.items() if
-                                            k not in required_property_keys}
+        self._properties: Dict[str, Any] = {k: v for k, v in properties.items() if k not in required_property_keys}
 
     @classmethod
     def _create(cls, entity_type: NodeType | RelationshipType, properties: Dict[str, Any]) -> "Entity":
