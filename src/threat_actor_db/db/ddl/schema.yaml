@@ -54,8 +54,8 @@ nodes:
         - "Tool"
       ASSOCIATED_WITH:
         - "Campaign"
+      HAS_WEAKNESS:
         - "CWE"
-
 
   CWE:
     required_properties:
@@ -69,11 +69,11 @@ nodes:
       - "likelihood_of_exploit"
       - "last_queried"
     relationships:
-      ASSOCIATED_WITH:
+      WEAKNESS_OF:
         - "CVE"
       RELATED_TO:
         - "CWE"
-      HAS:
+      HAS_CONSEQUENCE:
         - "Consequence"
 
   Consequence:
@@ -126,5 +126,6 @@ relationships:
       - "view_id"
       - "nature"
       - "ordinal"
-  HAS:
-    properties:
+  HAS_CONSEQUENCE:
+  HAS_WEAKNESS:
+  WEAKNESS_OF:

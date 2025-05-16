@@ -48,7 +48,9 @@ class RelationshipType(Enum):
     USED = "USED"
     USED_BY = "USED_BY"
     RELATED_TO = "RELATED_TO"
-    HAS = "HAS"
+    HAS_CONSEQUENCE = "HAS_CONSEQUENCE"
+    HAS_WEAKNESS = "HAS_WEAKNESS"
+    WEAKNESS_OF = "WEAKNESS_OF"
 
 
 class MissingEntityError(ValueError):
