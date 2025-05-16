@@ -1,6 +1,7 @@
 import os
 
 from neo4j import GraphDatabase
+from neo4j.exceptions import ConstraintError
 
 from db import _NODE_SCHEMA
 from db.entity import Node, Relationship
@@ -94,19 +95,20 @@ class Neo4jDatabase:
                         f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:{node_label}) REQUIRE n.{unique_key} IS UNIQUE;")
         logger.info("Database initialized")
 
-    def insert_node(self, node: Node, upsert: bool = False) -> None:
+    def insert_node(self, node: Node, upsert: bool = False) -> bool:
         """
         Insert a node into the neo4j database
 
         :param node: Node to insert into the database
         :param upsert: Update the data if match is found (Default: False)
         :raises RuntimeError: If attempt to insert using a closed connection
+        :return True if inserted or updated, False if not
         """
         # ensure open connection
         if not self._driver:
             raise RuntimeError("Database driver is not initialized")
 
-        query = f"MERGE (n:{node.type.value}"
+        query = f"{'MERGE' if upsert else 'CREATE'} (n:{node.type.value}"
         # add constraints
         if node.required_properties:
             # append keys
@@ -118,11 +120,19 @@ class Neo4jDatabase:
         # add properties
         if node.properties:
             set_clause = ", ".join([f"n.{k} = ${k}" for k in node.properties])
-            query = f" {query} ON {'MATCH' if upsert else 'CREATE'} SET {set_clause}"
+            if upsert:
+                query = f"{query} ON CREATE SET {set_clause} ON MATCH SET {set_clause}"
+            else:
+                query = f"{query} SET {set_clause}"
 
         # execute query
-        with self._driver.session() as session:
-            session.run(query, parameters={**node.required_properties, **node.properties})
+        try:
+            with self._driver.session() as session:
+                session.run(query, parameters={**node.required_properties, **node.properties})
+            return True
+        except ConstraintError:
+            # already inserted
+            return False
 
     def insert_relationship(self, start_node: Node, relationship: Relationship, end_node: Node) -> None:
         """
