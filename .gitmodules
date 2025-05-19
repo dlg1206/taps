@@ -1,0 +1,3 @@
+[submodule "data/cisa_csaf"]
+	path = data/cisa_csaf
+	url = git@github.com:cisagov/CSAF.git
