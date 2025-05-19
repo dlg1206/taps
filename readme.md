@@ -9,7 +9,7 @@
 > [Developer's README](docs/developer-readme.md)
 
 > [!NOTE]  
-> This project has changed _DRASTICALLY_ since the last release. If you are interested in the SQLite implementation and / or Grounded Theory support, see [v1 release](https://github.com/dlg1206/threat-actor-database/tree/v1.0.0).
+> This project has changed _DRASTICALLY_ since the last release. If you are interested in the SQLite implementation and / or Grounded Theory support, see [v1 release](https://github.com/dlg1206/threat-actor-database/tree/1.0.0).
 
 ## Quickstart
 

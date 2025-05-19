@@ -2,7 +2,7 @@
 
 > [!NOTE]  
 > This project has changed _DRASTICALLY_ since the last release. If you are interested in the SQLite implementation
-> and / or Grounded Theory support, see [v1 release](https://github.com/dlg1206/threat-actor-database/tree/v1.0.0).
+> and / or Grounded Theory support, see [v1 release](https://github.com/dlg1206/threat-actor-database/tree/1.0.0).
 
 
 If you're the poor soul tasked with reusing this or moderating this for another project - I apologize in advance.
