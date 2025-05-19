@@ -65,7 +65,7 @@ class CSVLoader:
         """
         start_node_type = NodeType(start_node_label)
         end_node_type = NodeType(end_node_label)
-        rel_type = start_node_type.get_relations_to(end_node_type)[0]    # todo - assumes just 1
+        rel_type = start_node_type.get_relations_to(end_node_type)[0]  # todo - assumes just 1
         logger.debug_msg(
             f"Loading {start_node_label}-{rel_type.value}->{end_node_label} relationship from '{relationship_source_path}'")
         # open CSV and add data
@@ -78,7 +78,8 @@ class CSVLoader:
                                              "line"):
                 start_node = Node.create(start_node_type, {start_node_id_key: row[0]})
                 end_node = Node.create(end_node_type, {end_node_id_key: row[1]})
-                rel = Relationship.create(start_node_type, rel_type, end_node_type, dict(zip(rel_property_keys, row[2:])))
+                rel = Relationship.create(start_node_type, rel_type, end_node_type,
+                                          dict(zip(rel_property_keys, row[2:])))
                 self._database.insert_relationship(start_node, rel, end_node)
                 # insert reverse if bidirectional
                 if is_bidirectional:

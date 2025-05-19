@@ -5,11 +5,12 @@ Description: Specialized interface for abstracting Neo4j commands to the databas
 
 @author Derek Garcia
 """
+import re
 from datetime import datetime
 from typing import List
 
 from db.database import Neo4jDatabase
-from db.entity import Node, NodeType, RelationshipType
+from db.entity import Node, NodeType, RelationshipType, Relationship
 
 
 class ThreatActorDatabase(Neo4jDatabase):
@@ -97,7 +98,17 @@ class ThreatActorDatabase(Neo4jDatabase):
             self.insert_relationship(cwe_node,
                                      cwe_node.create_relationship_to(cc_node.type, RelationshipType.HAS_CONSEQUENCE),
                                      cc_node)
-        # todo related weaknesses
+
+        # Add RW relationships
+        for rw in related_weaknesses:
+            # convert to caps snake case
+            rel_type_str = re.sub(r'(?<!^)(?=[A-Z])', '_', rw.nature).upper()
+            rel = Relationship.create(NodeType.CWE,
+                                      RelationshipType(rel_type_str),
+                                      NodeType.CWE,
+                                      {'view_id': rw.view_id, 'ordinal': rw.ordinal})
+            # insert cwe and rw
+            self.insert_relationship(cwe_node, rel, Node.create(NodeType.CWE, {'id': rw.cwe_id}))
 
     def get_all_cves_ids(self, never_queried: bool = False) -> List[str]:
         """

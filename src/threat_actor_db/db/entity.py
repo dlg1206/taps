@@ -47,10 +47,15 @@ class RelationshipType(Enum):
     EXPLOITED_BY = "EXPLOITED_BY"
     USED = "USED"
     USED_BY = "USED_BY"
-    RELATED_TO = "RELATED_TO"
     HAS_CONSEQUENCE = "HAS_CONSEQUENCE"
     HAS_WEAKNESS = "HAS_WEAKNESS"
     WEAKNESS_OF = "WEAKNESS_OF"
+    REQUIRES = "REQUIRES"
+    CAN_ALSO_BE = "CAN_ALSO_BE"
+    STARTS_WITH = "STARTS_WITH"
+    CAN_PRECEDE = "CAN_PRECEDE"
+    CHILD_OF = "CHILD_OF"
+    PEER_OF = "PEER_OF"
 
 
 class MissingEntityError(ValueError):
@@ -204,11 +209,18 @@ class Relationship(Entity):
     def __init__(self, relationship_type: RelationshipType, properties: Dict[str, Any]):
         super().__init__(relationship_type, properties)
         # save the inverse if one is defined
-        inverse_name = _RELATIONSHIP_SCHEMA.get(relationship_type.value, {}).get('inverse', None)
-        self._inverse_rel_type = RelationshipType(inverse_name) if inverse_name else None
+        entity_schema = _RELATIONSHIP_SCHEMA.get(relationship_type.value, {})
+        # get inverse if properties
+        if entity_schema:
+            inverse_name = entity_schema.get('inverse', None)
+            self._inverse_rel_type = RelationshipType(inverse_name) if inverse_name else None
+        else:
+            self._inverse_rel_type = None
 
     @classmethod
-    def create(cls, start_node_type: NodeType, rel_type: RelationshipType, end_node_type: NodeType,
+    def create(cls, start_node_type: NodeType,
+               rel_type: RelationshipType,
+               end_node_type: NodeType,
                properties: Dict[str, Any] = None) -> "Relationship":
         """
         Create new instance of a relationship with properties
@@ -260,15 +272,6 @@ class Node(Entity):
         """
         return Relationship.create(self._type, rel_type, other_node, rel_properties)
 
-    def get_relationships_to(self, other_node: NodeType) -> List[Relationship]:
-        """
-        Get all the relationships between this node and the other node
-
-        :param other_node: Other node to get the relationships to
-        :return: List of the relationships between this node and the other node
-        """
-
-
 
 def _validate_entity(entity_type: NodeType | RelationshipType, property_keys: Set[str]) -> None:
     """
@@ -280,13 +283,15 @@ def _validate_entity(entity_type: NodeType | RelationshipType, property_keys: Se
     :raises MissingRequiredPropertyKeyError: If one or more required keys are missing
     :raises InvalidPropertyKeyError: If one or more property keys are not found in the schema
     """
+    schema_dict = _NODE_SCHEMA if isinstance(entity_type, NodeType) else _RELATIONSHIP_SCHEMA
     # verify the schema exists
-    entity_schema = _NODE_SCHEMA.get(entity_type.value) \
-        if isinstance(entity_type, NodeType) else _RELATIONSHIP_SCHEMA.get(entity_type.value)
-
-    if not entity_schema:
+    if entity_type.value not in schema_dict:
         raise MissingEntityError(entity_type)
 
+    entity_schema = schema_dict.get(entity_type.value)
+    # if no properties to verify, return true
+    if not entity_schema:
+        return
     # verify all required keys are present
     required_properties = entity_schema.get('required_properties')
     if required_properties:
