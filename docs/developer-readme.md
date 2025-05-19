@@ -74,6 +74,7 @@ relationships:
       object.
 
 Relationships can have one additional optional keyword: `inverse`
+
 ```yaml
 inverse: "Relationship_Name"
 ```

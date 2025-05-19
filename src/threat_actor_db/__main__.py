@@ -124,12 +124,12 @@ def main() -> None:
         # else update if option
         logger.set_log_level(args.log_level)
 
-    try:
-        with ThreatActorDatabase() as db:
-            # Execute cli command
-            _execute(db, args)
-    except Exception as e:
-        logger.fatal(e)
+    # try:
+    with ThreatActorDatabase() as db:
+        # Execute cli command
+        _execute(db, args)
+    # except Exception as e:
+    #     logger.fatal(e)
 
 
 if __name__ == '__main__':

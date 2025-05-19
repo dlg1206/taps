@@ -23,18 +23,12 @@
 - [Tool](#tool)
     - [properties](#properties-5)
     - [relationships](#relationships-5)
-
-All relationships have the following properties
-
-| **Name**  | **Type** |                  **Description**                  |
-|:---------:|:--------:|:-------------------------------------------------:|
-| `sources` | Set[str] | Collection of sources that proves this to be true |
-
-If there are additional properties, they will be noted
+- [Consequence](#consequence)
+    - [properties](#properties-6)
 
 # Nodes
 
-## `Actor`
+## Actor
 
 > A threat actor or group (ie. Volt Typhoon, Velvet Ant, Lazarus Group, etc)
 
@@ -121,7 +115,7 @@ If there are additional properties, they will be noted
 - **End Node:** [`Campaign`](#campaign)
     - `ASSOCIATED_WITH`
 - **End Node:** [`CWE`](#CWE)
-    - `ASSOCIATED_WITH`
+    - `HAS_WEAKNESS`
 - **End Node:** [`Tool`](#tool)
     - `EXPLOITED_BY`
 
@@ -131,17 +125,30 @@ If there are additional properties, they will be noted
 
 ### Properties
 
-|   **Name**    | **Type** |           **Description**           |
-|:-------------:|:--------:|:-----------------------------------:|
-|     `id`      |   str    |               CWE ID                |
-|    `name`     |   str    |         Common name for CWE         |
-| `description` |   str    |     CWE description from MITRE      |
-|   `source`    |   str    | MITRE website data was crawled from |
+|        **Name**         | **Type**  |                **Description**                 |
+|:-----------------------:|:---------:|:----------------------------------------------:|
+|          `id`           |    str    |                     CWE ID                     |
+|         `name`          |    str    |              Common name for CWE               |
+|      `description`      |    str    |           CWE description from MITRE           |
+|      `abstraction`      |    str    |            Abstraction level of CVE            |
+|       `structure`       |    str    |                Structure of CWE                |
+| `modes_of_introduction` | List[str] | When during the SDLC the CWE can be introduced |
+| `likelihood_of_exploit` |    str    |             Likelihood of exploit              |
+|     `last_queried`      |    str    |         MITRE CWE catalog was indexed          |
 
 ### Relationships
 
 - **End Node:** [`CVE`](#CVE)
-    - `ASSOCIATED_WITH`
+    - `WEAKNESS_OF`
+- **End Node:** [`CWE`](#CWE)
+    - `REQUIRES`
+    - `CAN_ALSO_BE`
+    - `STARTS_WITH`
+    - `CAN_PRECEDE`
+    - `CHILD_OF`
+    - `PEER_OF`
+- **End Node:** [`Consequence`](#Consequence)
+    - `HAS_CONSEQUENCE`
 
 ## Tool
 
@@ -166,3 +173,17 @@ If there are additional properties, they will be noted
     - `ASSOCIATED_WITH`
 - **End Node:** [`CVE`](#CVE)
     - `EXPLOITED`
+
+## Consequence
+
+> A consequence of a CWE
+
+### Properties
+
+| **Name**  | **Type**  |      **Description**      |
+|:---------:|:---------:|:-------------------------:|
+|   `id`    |    str    |     Hash of contents      |
+| `scopes`  | List[str] |  Scopes of consequences   |
+| `impacts` | List[str] | Result of the consequence |
+
+
