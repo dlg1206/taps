@@ -101,24 +101,30 @@ nodes:
 
 relationships:
   ALSO_KNOWN_AS:
+    inverse: "ALSO_KNOWN_AS"
     properties:
       - "sources"
   PART_OF:
     properties:
       - "sources"
   ASSOCIATED_WITH:
+    inverse: "ASSOCIATED_WITH"
     properties:
       - "sources"
   EXPLOITED:
+    inverse: "EXPLOITED_BY"
     properties:
       - "sources"
   EXPLOITED_BY:
+    inverse: "EXPLOITED"
     properties:
       - "sources"
   USED:
+    inverse: "USED_BY"
     properties:
       - "sources"
   USED_BY:
+    inverse: "USED"
     properties:
       - "sources"
   RELATED_TO:
@@ -128,4 +134,6 @@ relationships:
       - "ordinal"
   HAS_CONSEQUENCE:
   HAS_WEAKNESS:
+    inverse: "WEAKNESS_OF"
   WEAKNESS_OF:
+    inverse: "HAS_WEAKNESS"

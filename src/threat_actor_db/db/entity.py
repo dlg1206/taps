@@ -1,7 +1,7 @@
 import uuid
 from abc import ABC
 from enum import Enum
-from typing import List, Set, Dict, Any, Tuple, Optional
+from typing import List, Set, Dict, Any
 
 from db import _NODE_SCHEMA, _RELATIONSHIP_SCHEMA
 
@@ -22,7 +22,7 @@ class NodeType(Enum):
     TOOL = "Tool"
     CONSEQUENCE = "Consequence"
 
-    def get_relation_to(self, other_node_type: "NodeType") -> Optional["RelationshipType"]:
+    def get_relations_to(self, other_node_type: "NodeType") -> List["RelationshipType"]:
         """
         Get the relation to another node
         # todo - assumes only one type of relation to other node
@@ -34,9 +34,9 @@ class NodeType(Enum):
         relationships = node_schema.get('relationships')
         # no relationships
         if not relationships:
-            return None
+            return []
         # check each relationship to see if one exists to the given node
-        return next((RelationshipType(k) for k, v in relationships.items() if other_node_type.value in v), None)
+        return [next((RelationshipType(k) for k, v in relationships.items() if other_node_type.value in v), None)]
 
 
 class RelationshipType(Enum):
@@ -173,14 +173,14 @@ class Entity(ABC):
         self._properties: Dict[str, Any] = {k: v for k, v in properties.items() if k not in required_property_keys}
 
     @classmethod
-    def _create(cls, entity_type: NodeType | RelationshipType, properties: Dict[str, Any]) -> "Entity":
+    def _create(cls, entity_type: NodeType | RelationshipType, properties: Dict[str, Any] = None) -> "Entity":
         """
         Create new instance of an entity with properties
 
         :param entity_type: Entity that this object is an instance of
-        :param properties: Properties of the node
+        :param properties: Optional Properties of the node
         """
-        _validate_entity(entity_type, set(properties.keys()))
+        _validate_entity(entity_type, set(properties.keys()) if properties else set())
         return cls(entity_type, properties)
 
     @property
@@ -203,6 +203,9 @@ class Entity(ABC):
 class Relationship(Entity):
     def __init__(self, relationship_type: RelationshipType, properties: Dict[str, Any]):
         super().__init__(relationship_type, properties)
+        # save the inverse if one is defined
+        inverse_name = _RELATIONSHIP_SCHEMA.get(relationship_type.value, {}).get('inverse', None)
+        self._inverse_rel_type = RelationshipType(inverse_name) if inverse_name else None
 
     @classmethod
     def create(cls, start_node_type: NodeType, rel_type: RelationshipType, end_node_type: NodeType,
@@ -218,6 +221,10 @@ class Relationship(Entity):
         _validate_relationship(start_node_type, rel_type, end_node_type)
         return cls._create(rel_type, properties or {})
 
+    @property
+    def inverse_rel_type(self):
+        return self._inverse_rel_type
+
 
 class Node(Entity):
     def __init__(self, node_type: NodeType, properties: Dict[str, Any]):
@@ -230,65 +237,37 @@ class Node(Entity):
         super().__init__(node_type, properties)
 
     @classmethod
-    def create(cls, node_type: NodeType, properties: Dict[str, Any]) -> "Node":
+    def create(cls, node_type: NodeType, properties: Dict[str, Any] = None) -> "Node":
         """
         Factory method to create a node using the shared _create method from Entity.
 
         :param node_type: Node that this object is an instance of
-        :param properties: Properties of the node
+        :param properties: Optional Properties of the node
         :return: A new Node instance
         """
         return cls._create(node_type, properties)
 
-
-class RelationshipFactory:
-
-    def __init__(self, start_node_label: str, end_node_label: str):
+    def create_relationship_to(self,
+                               other_node: NodeType,
+                               rel_type: RelationshipType,
+                               rel_properties: Dict[str, Any] = None) -> Relationship:
         """
-        Factory to create verified instances between nodes and their relationship
+        Attempt to create a relationship to another node, will raise an error if invalid
 
-        :param start_node_label: Start Node Label
-        :param end_node_label: End Node Label
-        :raises InvalidRelationshipError: If relationship between the nodes does not exist
+        :param other_node: Other node type to get the relationship to
+        :param rel_type: Type of relationship to make
+        :param rel_properties: Optional properties of the relationship
         """
-        s, e = NodeType(start_node_label), NodeType(end_node_label)
-        r = s.get_relation_to(e)
-        # assert relationship exists
-        if not r:
-            raise InvalidRelationshipError(s, r, e)
-        _validate_relationship(s, r, e)
-        self._start_node_type = s
-        self._rel_type = r
-        self._end_node_type = e
+        return Relationship.create(self._type, rel_type, other_node, rel_properties)
 
-    @property
-    def rel_type(self):
-        return self._rel_type
-
-    def create_entities(self, start_node_properties: Dict[str, Any],
-                        rel_properties: Dict[str, Any],
-                        end_node_properties: Dict[str, Any], reverse: bool = False) -> Tuple[Node, Relationship, Node]:
+    def get_relationships_to(self, other_node: NodeType) -> List[Relationship]:
         """
-        Create instances of all entities in this relationship
+        Get all the relationships between this node and the other node
 
-        :param start_node_properties: Start node properties
-        :param rel_properties: Relationship Properties
-        :param end_node_properties: End node properties
-        :param reverse: Return the inverse relationship (Default: False)
-        :return: Start Node, Relationship, End Node
+        :param other_node: Other node to get the relationships to
+        :return: List of the relationships between this node and the other node
         """
-        # Create instances
-        start_node = Node.create(self._start_node_type, start_node_properties)
-        end_node = Node.create(self._end_node_type, end_node_properties)
-        # return reversed results
-        if reverse:
-            # validate the inverse
-            relationship = Relationship.create(end_node.type, end_node.type.get_relation_to(start_node.type),
-                                               start_node.type, rel_properties)
-            return end_node, relationship, start_node
-        # return normal results
-        relationship = Relationship(self._rel_type, rel_properties)  # use stored results since already validated
-        return start_node, relationship, end_node
+
 
 
 def _validate_entity(entity_type: NodeType | RelationshipType, property_keys: Set[str]) -> None:

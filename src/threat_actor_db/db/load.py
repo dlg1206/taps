@@ -2,7 +2,7 @@ import csv
 import os
 
 from db.database import Neo4jDatabase
-from db.entity import Node, NodeType, RelationshipFactory
+from db.entity import Node, NodeType, Relationship
 from logger import logger
 
 """
@@ -63,31 +63,30 @@ class CSVLoader:
         :param relationship_source_path: Path to CSV to load data from
         :param is_bidirectional: Insert reverse relationship (Default: False)
         """
-        # will err if invalid labels or relationship
-        rel_factory = RelationshipFactory(start_node_label, end_node_label)
-
+        start_node_type = NodeType(start_node_label)
+        end_node_type = NodeType(end_node_label)
+        rel_type = start_node_type.get_relations_to(end_node_type)[0]    # todo - assumes just 1
         logger.debug_msg(
-            f"Loading {start_node_label}-{rel_factory.rel_type.value}->{end_node_label} relationship from '{relationship_source_path}'")
+            f"Loading {start_node_label}-{rel_type.value}->{end_node_label} relationship from '{relationship_source_path}'")
         # open CSV and add data
         with open(relationship_source_path, mode='r', encoding='utf-8') as file:
             csv_reader = csv.reader(file)
             line = next(csv_reader)
             start_node_id_key, end_node_id_key, rel_property_keys = line[0], line[1], line[2:]
-            for row in logger.get_data_queue([r for r in csv_reader], f"Importing '{relationship_source_path}'",
+            for row in logger.get_data_queue([r for r in csv_reader],
+                                             f"Importing '{relationship_source_path}'",
                                              "line"):
-                s, r, e = rel_factory.create_entities({start_node_id_key: row[0]},
-                                                      dict(zip(rel_property_keys, row[2:])),
-                                                      {end_node_id_key: row[1]})
-                self._database.insert_relationship(s, r, e)
+                start_node = Node.create(start_node_type, {start_node_id_key: row[0]})
+                end_node = Node.create(end_node_type, {end_node_id_key: row[1]})
+                rel = Relationship.create(start_node_type, rel_type, end_node_type, dict(zip(rel_property_keys, row[2:])))
+                self._database.insert_relationship(start_node, rel, end_node)
                 # insert reverse if bidirectional
                 if is_bidirectional:
-                    s, r, e = rel_factory.create_entities({start_node_id_key: row[0]},
-                                                          dict(zip(rel_property_keys, row[2:])),
-                                                          {end_node_id_key: row[1]}, True)
-                    self._database.insert_relationship(s, r, e)
+                    rev_rel = Relationship.create(end_node_type, rel.inverse_rel_type, start_node_type)
+                    self._database.insert_relationship(end_node, rev_rel, start_node)
 
         logger.debug_msg(
-            f"Loaded {start_node_label}-{rel_factory.rel_type.value}->{end_node_label} relationship from '{relationship_source_path}'")
+            f"Loaded {start_node_label}-{rel_type.value}->{end_node_label} relationship from '{relationship_source_path}'")
 
     def import_csv_data(self, root_dir: str) -> None:
         """
