@@ -71,7 +71,17 @@ nodes:
     relationships:
       WEAKNESS_OF:
         - "CVE"
-      RELATED_TO:
+      REQUIRES:
+        - "CWE"
+      CAN_ALSO_BE:
+        - "CWE"
+      STARTS_WITH:
+        - "CWE"
+      CAN_PRECEDE:
+        - "CWE"
+      CHILD_OF:
+        - "CWE"
+      PEER_OF:
         - "CWE"
       HAS_CONSEQUENCE:
         - "Consequence"
@@ -101,31 +111,58 @@ nodes:
 
 relationships:
   ALSO_KNOWN_AS:
+    inverse: "ALSO_KNOWN_AS"
     properties:
       - "sources"
   PART_OF:
     properties:
       - "sources"
   ASSOCIATED_WITH:
+    inverse: "ASSOCIATED_WITH"
     properties:
       - "sources"
   EXPLOITED:
+    inverse: "EXPLOITED_BY"
     properties:
       - "sources"
   EXPLOITED_BY:
+    inverse: "EXPLOITED"
     properties:
       - "sources"
   USED:
+    inverse: "USED_BY"
     properties:
       - "sources"
   USED_BY:
+    inverse: "USED"
     properties:
       - "sources"
-  RELATED_TO:
-    properties:
-      - "view_id"
-      - "nature"
-      - "ordinal"
   HAS_CONSEQUENCE:
   HAS_WEAKNESS:
+    inverse: "WEAKNESS_OF"
   WEAKNESS_OF:
+    inverse: "HAS_WEAKNESS"
+  REQUIRES:
+    properties:
+      - "view_id"
+      - "ordinal"
+  CAN_ALSO_BE:
+    properties:
+      - "view_id"
+      - "ordinal"
+  STARTS_WITH:
+    properties:
+      - "view_id"
+      - "ordinal"
+  CAN_PRECEDE:
+    properties:
+      - "view_id"
+      - "ordinal"
+  CHILD_OF:
+    properties:
+      - "view_id"
+      - "ordinal"
+  PEER_OF:
+    properties:
+      - "view_id"
+      - "ordinal"

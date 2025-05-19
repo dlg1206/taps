@@ -49,8 +49,8 @@ Entity_Name:
 - `Entity_Name` (REQUIRED): Unique name of the Node or Relationship in the database
 - `properties` (optional): List of additional properties for this entity
 
-There are two types of entities: Nodes (objects) and Relationships (pointers between objects). While Relationships are
-identical to that above, Nodes have a few additional fields:
+There are two types of entities: Nodes (objects) and Relationships (pointers between objects).
+Nodes have a few additional fields:
 
 ```yaml
 ...
@@ -72,7 +72,14 @@ relationships:
   overall `relationships` object.
     - The list of nodes are the ending node of this relationship. Name MUST be defined as a key in the overall `nodes`
       object.
-    - As of v2.0.0, it is assumed a Node can only have ONE relation type to another
+
+Relationships can have one additional optional keyword: `inverse`
+
+```yaml
+inverse: "Relationship_Name"
+```
+
+- `inverses` (optional): The inverse relationship to this one. The inverse relationship MUST have been defined.
 
 Finally, the list of Nodes and Relationships are recorded under their respective keys words:
 

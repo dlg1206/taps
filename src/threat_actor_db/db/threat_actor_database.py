@@ -5,11 +5,12 @@ Description: Specialized interface for abstracting Neo4j commands to the databas
 
 @author Derek Garcia
 """
+import re
 from datetime import datetime
 from typing import List
 
 from db.database import Neo4jDatabase
-from db.entity import Node, NodeType, RelationshipFactory
+from db.entity import Node, NodeType, RelationshipType, Relationship
 
 
 class ThreatActorDatabase(Neo4jDatabase):
@@ -33,21 +34,24 @@ class ThreatActorDatabase(Neo4jDatabase):
         :param source: API source of the data
         :param cwes: CWEs associated with this CVE, if any
         """
-        node = Node.create(NodeType.CVE, {
+        cve_node = Node.create(NodeType.CVE, {
             'id': cve_id,
             'description': description,
             'last_queried': last_queried,
             'source': source})
-        self.insert_node(node, True)
+        self.insert_node(cve_node, True)
 
         # Add CWE relationships
-        rel_factory = RelationshipFactory(NodeType.CVE.value, NodeType.CWE.value)
         for cwe_id in cwes:
             # insert cwe and relationship
-            cve_node, rel, cwe_node = rel_factory.create_entities({'id': cve_id}, {}, {'id': cwe_id})
-            self.insert_relationship(cve_node, rel, cwe_node)
+            cwe_node = Node.create(NodeType.CWE, {'id': cwe_id})
+            self.insert_relationship(cve_node,
+                                     cve_node.create_relationship_to(cwe_node.type, RelationshipType.HAS_WEAKNESS),
+                                     cwe_node)
             # insert inverse
-            self.insert_relationship(*rel_factory.create_entities({'id': cve_id}, {}, {'id': cwe_id}, reverse=True))
+            self.insert_relationship(cwe_node,
+                                     cwe_node.create_relationship_to(cve_node.type, RelationshipType.WEAKNESS_OF),
+                                     cve_node)
 
     def insert_cwe(self,
                    cwe_id: str,
@@ -75,7 +79,7 @@ class ThreatActorDatabase(Neo4jDatabase):
         :param last_queried: Time last queried catalog to get this data
         """
 
-        node = Node.create(NodeType.CWE, {
+        cwe_node = Node.create(NodeType.CWE, {
             'id': cwe_id,
             'name': name,
             'description': description,
@@ -84,29 +88,27 @@ class ThreatActorDatabase(Neo4jDatabase):
             'modes_of_introduction': modes_of_introduction,
             'likelihood_of_exploit': likelihood_of_exploit,
             'last_queried': last_queried})
-        self.insert_node(node, True)
+        self.insert_node(cwe_node, True)
 
         # Add CC relationships
-        cc_rel_factory = RelationshipFactory(NodeType.CWE.value, NodeType.CONSEQUENCE.value)
         for cc in common_consequences:
+            cc_node = Node.create(NodeType.CONSEQUENCE,
+                                  {'id': hash(cc), 'scopes': cc.scopes, 'impacts': cc.impacts})
             # insert cwe and cc
-            cwe_node, rel, cc_node = cc_rel_factory.create_entities(
-                {'id': cwe_id},
-                {},
-                {'id': hash(cc), 'scopes': cc.scopes, 'impacts': cc.impacts}
-            )
-            self.insert_relationship(cwe_node, rel, cc_node)
+            self.insert_relationship(cwe_node,
+                                     cwe_node.create_relationship_to(cc_node.type, RelationshipType.HAS_CONSEQUENCE),
+                                     cc_node)
 
         # Add RW relationships
-        rw_rel_factory = RelationshipFactory(NodeType.CWE.value, NodeType.CWE.value)
         for rw in related_weaknesses:
+            # convert to caps snake case
+            rel_type_str = re.sub(r'(?<!^)(?=[A-Z])', '_', rw.nature).upper()
+            rel = Relationship.create(NodeType.CWE,
+                                      RelationshipType(rel_type_str),
+                                      NodeType.CWE,
+                                      {'view_id': rw.view_id, 'ordinal': rw.ordinal})
             # insert cwe and rw
-            cwe_node, rel, rw_node = rw_rel_factory.create_entities(
-                {'id': cwe_id},
-                {'view_id': rw.view_id, 'nature': rw.nature, 'ordinal': rw.ordinal},
-                {'id': rw.cwe_id}
-            )
-            self.insert_relationship(cwe_node, rel, rw_node)
+            self.insert_relationship(cwe_node, rel, Node.create(NodeType.CWE, {'id': rw.cwe_id}))
 
     def get_all_cves_ids(self, never_queried: bool = False) -> List[str]:
         """
