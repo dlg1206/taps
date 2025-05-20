@@ -12,7 +12,7 @@ from concurrent.futures.thread import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Tuple, Set
 
 from db.threat_actor_database import ThreatActorDatabase
 from logger import logger
@@ -72,19 +72,24 @@ def load_cisa_csaf_repo(database: ThreatActorDatabase,
 
     :param database: Database to save CSAF results to
     :param repo_root_path: Path to cloned CISA CSAF repo
-    :param update_repo: Check CISA CSAF repo for updates
-    :param force: Force
+    :param update_repo: Check CISA CSAF repo for updates - todo
+    :param force: Force update - todo
     """
     commit_hash = subprocess.check_output(
         ['git', f'--git-dir={repo_root_path}/.git', 'rev-parse', '--short', 'HEAD']).decode().strip()
     # index directory
     csaf_files = [str(p) for p in Path(repo_root_path).rglob("*") if p.is_file() and CSAF_FILE_RE.match(p.name)]
     logger.debug_msg(f"Found {len(csaf_files)} CSAFs to parse")
+    cves_of_interest = set(database.get_all_cves_ids())
     # parse all the CSAFs
     with ThreadPoolExecutor(max_workers=MAX_THREADS) as exe:
         futures = [exe.submit(_parse_csaf, path) for path in csaf_files]
         for future in logger.get_data_queue(futures, "Parsing CSAFs", "CSAF", is_threaded=True):
             file_path, csaf = future.result()
+            # no CVEs of interest, don't save
+            if not set(csaf.referenced_cves) & cves_of_interest:
+                continue
+            # else at least 1 cve of interest, save
             rel_path = file_path.replace(os.sep, '/').removeprefix(repo_root_path)
             database.insert_csaf(
                 csaf.csaf_id,
