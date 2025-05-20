@@ -110,6 +110,53 @@ class ThreatActorDatabase(Neo4jDatabase):
             # insert cwe and rw
             self.insert_relationship(cwe_node, rel, Node.create(NodeType.CWE, {'id': rw.cwe_id}))
 
+    def insert_csaf(self,
+                    csaf_id: str,
+                    title: str,
+                    initial_release_date: str,
+                    current_release_date: str,
+                    summary: str,
+                    git_commit: str,
+                    last_queried: datetime,
+                    source: str,
+                    referenced_cves: List[str]) -> None:
+        """
+        Insert a CISA CSAF into the database
+
+
+        :param csaf_id: ID of CSAF
+        :param title: Title of advisory
+        :param initial_release_date: Initial release of advisory
+        :param current_release_date: Latest release of the advisory
+        :param summary: Summary of the advisory
+        :param git_commit: Commit of CISA CSAF repo this CSAF was sourced from
+        :param last_queried: Last queried from the repo
+        :param source: GitHub URL of the CSAF
+        :param referenced_cves: List of CVEs referenced in this CSAF
+        """
+
+        csaf_node = Node.create(NodeType.CISA_CSAF, {
+            'id': csaf_id,
+            'title': title,
+            'initial_release_date': initial_release_date,
+            'current_release_date': current_release_date,
+            'summary': summary,
+            'git_commit': git_commit,
+            'last_queried': last_queried,
+            'source': source,
+        })
+        self.insert_node(csaf_node, True)
+
+        # add CVE relationships
+        for cve in referenced_cves:
+            cve_node = Node.create(NodeType.CVE, {'id': cve})
+            # insert csaf to cve
+            rel = csaf_node.create_relationship_to(cve_node.type, RelationshipType.REFERENCES)
+            self.insert_relationship(csaf_node, rel, cve_node)
+            # insert cve to csaf
+            inverse_rel = cve_node.create_relationship_to(csaf_node.type, RelationshipType.REFERENCED_BY)
+            self.insert_relationship(cve_node, inverse_rel, csaf_node)
+
     def get_all_cves_ids(self, never_queried: bool = False) -> List[str]:
         """
         Get all CVE ids from the database
@@ -151,3 +198,5 @@ class ThreatActorDatabase(Neo4jDatabase):
         with self._driver.session() as session:
             results = session.run(query)
             return [record["n.id"] for record in results]
+
+    # todo - get all csafs

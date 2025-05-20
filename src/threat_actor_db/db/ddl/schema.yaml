@@ -22,7 +22,6 @@ nodes:
     required_properties:
       - "id"
     properties:
-      - "id"
       - "description"
       - "sources"
     relationships:
@@ -56,6 +55,8 @@ nodes:
         - "Campaign"
       HAS_WEAKNESS:
         - "CWE"
+      REFERENCED_BY:
+        - "CISA_CSAF"
 
   CWE:
     required_properties:
@@ -107,6 +108,21 @@ nodes:
         - "Campaign"
         - "Country"
       EXPLOITED:
+        - "CVE"
+
+  CISA_CSAF:
+    required_properties:
+      - "id"
+    properties:
+      - "title"
+      - "initial_release_date"
+      - "current_release_date"
+      - "summary"
+      - "git_commit"
+      - "last_queried"
+      - "source" # github url
+    relationships:
+      REFERENCES:
         - "CVE"
 
 relationships:
@@ -166,3 +182,7 @@ relationships:
     properties:
       - "view_id"
       - "ordinal"
+  REFERENCES:
+    inverse: "REFERENCED_BY"
+  REFERENCED_BY:
+    inverse: "REFERENCES"

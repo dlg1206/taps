@@ -2,8 +2,13 @@
 File: Logger.py
 Description: Logger for actions
 
+Adapted from https://github.com/dlg1206/threat-actor-database/blob/main/src/threat_actor_db/log/logger.py
+
 @author Derek Garcia
 """
+
+import asyncio
+import concurrent.futures
 import inspect
 import sys
 from datetime import datetime
@@ -12,7 +17,7 @@ from typing import Literal, Any, Iterable
 
 from tqdm import tqdm
 
-CLEAR = "\033[00m"
+CLEAR = '\033[00m'
 CALLER_FRAME_DISTANCE = 3
 
 
@@ -20,12 +25,12 @@ class Level(Enum):
     """
     Util ascii color codes
     """
-    SILENT = (1, "")
-    INFO = (2, "\033[97m")
-    WARN = (3, "\033[93m")
-    ERROR = (4, "\033[91m")
-    DEBUG = (5, "\033[96m")
-    FATAL = (-1, "\033[91m")
+    SILENT = (1, '')
+    INFO = (2, '\033[97m')
+    WARN = (2, '\033[93m')
+    ERROR = (4, '\033[91m')
+    DEBUG = (5, '\033[96m')
+    FATAL = (-1, '\033[91m')
 
     def __init__(self, priority: int, color: str):
         """
@@ -46,7 +51,8 @@ class Level(Enum):
         return f"{self._color}{self.name}{CLEAR}"
 
 
-def _get_caller_module_name(caller_frame_distance: int = CALLER_FRAME_DISTANCE) -> str | None:
+def _get_caller_module_name(
+        caller_frame_distance: int = CALLER_FRAME_DISTANCE) -> str | None:
     """
     Search the stack from to get the caller module name
 
@@ -85,10 +91,10 @@ class Logger:
 
         :param logging_level: Logging level (default: INFO)
         """
-        if logging_level not in [Level.SILENT, Level.INFO, Level.ERROR, Level.DEBUG]:
-            raise ValueError(f"Invalid logging level: '{logging_level}'. "
-                             f"Must be one of "
-                             f"{[Level.SILENT.name, Level.INFO.name, Level.ERROR.name, Level.DEBUG.name]}")
+        if logging_level not in {member for member in Level}:
+            raise ValueError(
+                f"Invalid logging level: '{logging_level}'. "
+                f"Must be one of '{[Level.SILENT.name, Level.INFO.name, Level.ERROR.name, Level.DEBUG.name]}'")
         self._logging_level = logging_level
 
     def _log(self, level: Level, msg: str, exception: Exception | None = None) -> None:
@@ -122,20 +128,19 @@ class Logger:
          :param logging_level: Logging level
          """
         match logging_level.upper():
-            case "SILENT":
+            case 'SILENT':
                 self._initialize_logger(Level.SILENT)
-            case "INFO":
+            case 'INFO':
                 self._initialize_logger(Level.INFO)
-            case "WARN":
+            case 'WARN':
                 self._initialize_logger(Level.WARN)
-            case "ERROR":
+            case 'ERROR':
                 self._initialize_logger(Level.ERROR)
-            case "DEBUG":
+            case 'DEBUG':
                 self._initialize_logger(Level.DEBUG)
             case _:
                 raise ValueError(f"Invalid logging level: '{logging_level}'. "
-                                 f"Must be one of "
-                                 f"{[member.name for member in Level]}")
+                                 f"Must be one of {[member.name for member in Level]}")
 
     def get_logger(self):
         """
@@ -143,31 +148,51 @@ class Logger:
         """
         return self
 
-    def get_data_queue(self, data: Iterable[Any], description: str, unit: str) -> Iterable[Any]:
+    def get_logging_level(self) -> Level:
+        """
+        Get the current logging level
+        """
+        return self._logging_level
+
+    def get_data_queue(self,
+                       data: Iterable[Any],
+                       description: str,
+                       unit: str,
+                       is_async: bool = False,
+                       is_threaded: bool = False) -> Iterable[Any]:
         """
         Create a dynamic loading bar if in INFO mode
+
 
         :param data: Data to be looped over
         :param description: Description of the process
         :param unit: Unit of the process
+        :param is_async: if the data need to be awaited (default: false)
+        :param is_threaded: if the data needs to be completed (default: false)
+        :return: iterable data
         """
         # use pretty loading bar if INFO level
         if self._logging_level == Level.INFO:
-            return tqdm(data,
-                        desc=f"{datetime.now()} | {Level.INFO}   | {_get_caller_module_name(2)} | {description}",
-                        unit=f" {unit}",
-                        file=sys.stdout)
-        # else just return data
-        return data
+            desc = f"{datetime.now()} | {Level.INFO} | {_get_caller_module_name(2)} | {description}"
+            # todo handle either one or other
+            if is_async:
+                return tqdm(asyncio.as_completed(data),
+                            desc=desc, unit=f"{unit}", file=sys.stdout, total=len(list(data)))
+            if is_threaded:
+                return tqdm(concurrent.futures.as_completed(data),
+                            desc=desc, unit=f"{unit}", file=sys.stdout, total=len(list(data)))
+            # return non-async
+            return tqdm(data, desc=desc, unit=f"{unit}", file=sys.stdout)
+        # else just return data, awaited if needed
+        return asyncio.as_completed(data) if is_async else data
 
-    def debug_msg(self, msg: str, exception: Exception = None) -> None:
+    def debug_msg(self, msg: str) -> None:
         """
         Print debug message
 
         :param msg: Message to print
-        :param exception: Optional execution message
         """
-        self._log(Level.DEBUG, msg, exception)
+        self._log(Level.DEBUG, msg)
 
     def debug_exp(self, exception: Exception) -> None:
         """
@@ -175,7 +200,7 @@ class Logger:
 
         :param exception: exception
         """
-        self._log(Level.DEBUG, exception.__str__(), exception)
+        self._log(Level.DEBUG, str(exception), exception)
 
     def info(self, msg: str) -> None:
         """
@@ -209,7 +234,7 @@ class Logger:
 
         :param exception: Optional exception type to print
         """
-        self._log(Level.ERROR, exception.__str__(), exception)
+        self._log(Level.ERROR, str(exception), exception)
 
     def fatal(self, exception: Exception) -> None:
         """
@@ -217,8 +242,8 @@ class Logger:
 
         :param exception: Optional exception type to print
         """
-        self._log(Level.FATAL, exception.__str__(), exception)
-        exit(1)
+        self._log(Level.FATAL, str(exception), exception)
+        sys.exit(1)
 
 
 # Global logger

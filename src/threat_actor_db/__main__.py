@@ -2,6 +2,7 @@ from argparse import ArgumentParser, Namespace, RawDescriptionHelpFormatter
 
 from dotenv import load_dotenv
 
+from cisa.csaf import load_cisa_csaf_repo
 from db.load import CSVLoader
 from db.threat_actor_database import ThreatActorDatabase
 from logger import Level, logger
@@ -37,6 +38,9 @@ def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
         case 'update':
             nvd.update_database(database, args.force)
             mitre.update_database(database, args.force)
+        # load the cisa csaf directory
+        case 'load-csaf':
+            load_cisa_csaf_repo(database, args.cisa_csaf_directory, args.update, args.force)
 
 
 def _create_parser() -> ArgumentParser:
@@ -107,6 +111,21 @@ Relationship Data
                       help="Search NVD to update CVEs with data and add CWE data",
                       action='store_true',
                       default=False)
+
+    # load_csaf command
+    load_csaf = commands.add_parser('load-csaf',
+                                    help="Load the CISA CSAF database into the db",
+                                    description="Load the CISA CSAF database into the db")
+    load_csaf.add_argument('cisa_csaf_directory',
+                           metavar="<path>",
+                           type=str,
+                           help="Root directory of local clone of the CISA CSAF repo")
+    load_csaf.add_argument('-f', '--force',
+                           help="Overwrite existing data",
+                           action='store_true')
+    load_csaf.add_argument('-u', '--update',
+                           help="Check for CISA CSAF repo for updates",
+                           action='store_true')
 
     return parser
 
