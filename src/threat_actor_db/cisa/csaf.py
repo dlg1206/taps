@@ -19,7 +19,7 @@ from logger import logger
 
 RAW_CISA_CSAF_GITHUB = "https://raw.githubusercontent.com/cisagov/CSAF"
 
-CSAF_FILE_RE = re.compile('(?:va|icsa).*json$')
+CSAF_FILE_RE = re.compile('(?:va|icsa|icsma).*json$')
 
 MAX_THREADS = os.cpu_count()
 
@@ -82,14 +82,17 @@ def load_cisa_csaf_repo(database: ThreatActorDatabase,
     logger.debug_msg(f"Found {len(csaf_files)} CSAFs to parse")
     cves_of_interest = set(database.get_all_cves_ids())
     # parse all the CSAFs
+    valid_csaf_count = 0
     with ThreadPoolExecutor(max_workers=MAX_THREADS) as exe:
         futures = [exe.submit(_parse_csaf, path) for path in csaf_files]
         for future in logger.get_data_queue(futures, "Parsing CSAFs", "CSAF", is_threaded=True):
             file_path, csaf = future.result()
             # no CVEs of interest, don't save
             if not set(csaf.referenced_cves) & cves_of_interest:
+                logger.warn(f"'{csaf.csaf_id}' has no relevant CVEs, skipping. . .")
                 continue
             # else at least 1 cve of interest, save
+            valid_csaf_count += 1
             rel_path = file_path.replace(os.sep, '/').removeprefix(repo_root_path)
             database.insert_csaf(
                 csaf.csaf_id,
@@ -103,3 +106,4 @@ def load_cisa_csaf_repo(database: ThreatActorDatabase,
                 csaf.referenced_cves
             )
             logger.debug_msg(f"Saved '{csaf.csaf_id}'")
+    logger.info(f"Parsed {len(csaf_files)} CSAFs and found {valid_csaf_count} related CSAFs")
