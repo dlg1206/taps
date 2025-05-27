@@ -2,6 +2,7 @@ from argparse import ArgumentParser, Namespace, RawDescriptionHelpFormatter
 
 from dotenv import load_dotenv
 
+from cisa.advisory import load_cisa_advisories
 from cisa.csaf import load_cisa_csaf_repo
 from db.load import CSVLoader
 from db.threat_actor_database import ThreatActorDatabase
@@ -41,6 +42,9 @@ def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
         # load the cisa csaf directory
         case 'load-csaf':
             load_cisa_csaf_repo(database, args.cisa_csaf_directory, args.update, args.force)
+        # Check for CISA advisories and load them into the database
+        case 'load-advisory':
+            load_cisa_advisories(database, args.force)
 
 
 def _create_parser() -> ArgumentParser:
@@ -126,6 +130,14 @@ Relationship Data
     load_csaf.add_argument('-u', '--update',
                            help="Check for CISA CSAF repo for updates",
                            action='store_true')
+
+    # load advisory command
+    load_advisory = commands.add_parser('load-advisory',
+                                        help="Load the CISA advisory database into the db",
+                                        description="Load the CISA advisory database into the db")
+    load_advisory.add_argument('-f', '--force',
+                               help="Overwrite existing data",
+                               action='store_true')
 
     return parser
 

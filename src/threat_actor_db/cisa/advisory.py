@@ -9,12 +9,13 @@ import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List
 
 import requests
 from bs4 import BeautifulSoup
 
+from db.threat_actor_database import ThreatActorDatabase
 from logger import logger
 
 CISA_ROOT_URL = "https://www.cisa.gov"
@@ -31,7 +32,7 @@ MAX_THREADS = os.cpu_count()
 class CISAAdvisory:
     id: str
     last_updated: datetime
-    stix_url: str | None  # stix optional
+    stix_json_url: str | None  # stix optional
     content: str
 
 
@@ -107,6 +108,7 @@ def _fetch_advisory_details(advisory_id: str) -> CISAAdvisory:
     logger.debug_msg(f"Fetching '{advisory_id}' | {url}")
     response = requests.get(url)
     response.raise_for_status()
+    logger.debug_msg(f"Fetched'{advisory_id}' | {url}")
     html_parser = BeautifulSoup(response.text, 'lxml')
 
     page_title_fields = html_parser.find(class_='c-page-title__fields')
@@ -127,3 +129,26 @@ def _fetch_advisory_details(advisory_id: str) -> CISAAdvisory:
     return CISAAdvisory(advisory_id.upper(), datetime.fromisoformat(last_revised[:-1]), stix_url, content)
 
 
+def load_cisa_advisories(database: ThreatActorDatabase, force: bool = False) -> None:
+    """
+    Load the CISA Advisory Data into the database
+
+    :param database: Database to save Advisory results to
+    :param force: Force update - todo
+    """
+    advisory_ids = _fetch_all_advisory_ids()
+    # fetch all advisory details from the page
+    with ThreadPoolExecutor(max_workers=MAX_THREADS) as exe:
+        futures = [exe.submit(_fetch_advisory_details, aid) for aid in advisory_ids]
+        for future in logger.get_data_queue(futures, "Fetching CISA Advisory Details", "Advisory", is_threaded=True):
+            advisory_data: CISAAdvisory = future.result()
+            cve_ids = [match.upper() for match in CVE_RE.findall(advisory_data.content)]
+            # insert into db
+            database.insert_advisory(advisory_data.id,
+                                     advisory_data.last_updated,
+                                     advisory_data.stix_json_url,
+                                     advisory_data.content,
+                                     datetime.now(timezone.utc),
+                                     f"{CISA_ADVISORIES_URL}/{advisory_data.id}",
+                                     cve_ids)
+            logger.debug_msg(f"Saved '{advisory_data.id}'")

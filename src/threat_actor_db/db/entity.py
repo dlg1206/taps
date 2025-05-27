@@ -22,6 +22,7 @@ class NodeType(Enum):
     TOOL = "Tool"
     CONSEQUENCE = "Consequence"
     CISA_CSAF = "CISA_CSAF"
+    CISA_ADVISORY = "CISA_Advisory"
 
     def get_relations_to(self, other_node_type: "NodeType") -> List["RelationshipType"]:
         """

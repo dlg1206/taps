@@ -12,7 +12,7 @@ from concurrent.futures.thread import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Tuple, Set
+from typing import List, Tuple
 
 from db.threat_actor_database import ThreatActorDatabase
 from logger import logger

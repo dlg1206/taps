@@ -157,6 +157,47 @@ class ThreatActorDatabase(Neo4jDatabase):
             inverse_rel = cve_node.create_relationship_to(csaf_node.type, RelationshipType.REFERENCED_BY)
             self.insert_relationship(cve_node, inverse_rel, csaf_node)
 
+    def insert_advisory(self,
+                        advisory_id: str,
+                        last_updated: datetime,
+                        stix_json_url: str | None,
+                        content: str,
+                        last_queried: datetime,
+                        source: str,
+                        referenced_cves: List[str]) -> None:
+        """
+        Insert a CISA Advisory into the database
+
+
+        :param advisory_id: ID of the advisory
+        :param last_updated: Title of advisory
+        :param stix_json_url: Optional URL to the STIX JSON document iff exists
+        :param content: Content of the advisory
+        :param last_queried: Last queried from the repo
+        :param source: Link to CISA article
+        :param referenced_cves: List of CVEs referenced in this advisory
+        """
+
+        advisory_node = Node.create(NodeType.CISA_ADVISORY, {
+            'id': advisory_id,
+            'last_updated': last_updated,
+            'stix_json_url': stix_json_url,
+            'content': content,
+            'last_queried': last_queried,
+            'source': source,
+        })
+        self.insert_node(advisory_node, True)
+
+        # add CVE relationships
+        for cve in referenced_cves:
+            cve_node = Node.create(NodeType.CVE, {'id': cve})
+            # insert advisory to cve
+            rel = advisory_node.create_relationship_to(cve_node.type, RelationshipType.REFERENCES)
+            self.insert_relationship(advisory_node, rel, cve_node)
+            # insert cve to advisory
+            inverse_rel = cve_node.create_relationship_to(advisory_node.type, RelationshipType.REFERENCED_BY)
+            self.insert_relationship(cve_node, inverse_rel, advisory_node)
+
     def get_all_cves_ids(self, never_queried: bool = False) -> List[str]:
         """
         Get all CVE ids from the database

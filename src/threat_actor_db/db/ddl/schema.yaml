@@ -57,6 +57,7 @@ nodes:
         - "CWE"
       REFERENCED_BY:
         - "CISA_CSAF"
+        - "CISA_Advisory"
 
   CWE:
     required_properties:
@@ -121,6 +122,19 @@ nodes:
       - "git_commit"
       - "last_queried"
       - "source" # github url
+    relationships:
+      REFERENCES:
+        - "CVE"
+
+  CISA_Advisory:
+    required_properties:
+      - "id"
+    properties:
+      - "last_updated"
+      - "stix_json_url"
+      - "content"
+      - "last_queried"
+      - "source"
     relationships:
       REFERENCES:
         - "CVE"
