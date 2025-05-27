@@ -194,9 +194,6 @@ class ThreatActorDatabase(Neo4jDatabase):
             # insert advisory to cve
             rel = advisory_node.create_relationship_to(cve_node.type, RelationshipType.REFERENCES)
             self.insert_relationship(advisory_node, rel, cve_node)
-            # insert cve to advisory
-            inverse_rel = cve_node.create_relationship_to(advisory_node.type, RelationshipType.REFERENCED_BY)
-            self.insert_relationship(cve_node, inverse_rel, advisory_node)
 
     def get_all_cves_ids(self, never_queried: bool = False) -> List[str]:
         """

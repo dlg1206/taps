@@ -59,7 +59,6 @@ class RelationshipType(Enum):
     CHILD_OF = "CHILD_OF"
     PEER_OF = "PEER_OF"
     REFERENCES = "REFERENCES"
-    REFERENCED_BY = "REFERENCED_BY"
 
 
 class MissingEntityError(ValueError):

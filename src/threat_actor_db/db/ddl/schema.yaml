@@ -55,9 +55,6 @@ nodes:
         - "Campaign"
       HAS_WEAKNESS:
         - "CWE"
-      REFERENCED_BY:
-        - "CISA_CSAF"
-        - "CISA_Advisory"
 
   CWE:
     required_properties:
@@ -197,6 +194,3 @@ relationships:
       - "view_id"
       - "ordinal"
   REFERENCES:
-    inverse: "REFERENCED_BY"
-  REFERENCED_BY:
-    inverse: "REFERENCES"
