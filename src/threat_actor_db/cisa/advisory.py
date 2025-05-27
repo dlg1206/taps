@@ -10,6 +10,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from enum import Enum
 from typing import List
 
 import requests
@@ -21,6 +22,7 @@ from logger import logger
 CISA_ROOT_URL = "https://www.cisa.gov"
 CISA_ADVISORIES_URL = f"{CISA_ROOT_URL}/news-events/cybersecurity-advisories"
 CYBERSECURITY_ADVISORY_FILTER = {"f[0]": "advisory_type:94"}
+CYBERSECURITY_ANALYSIS_FILTER = {"f[0]": "advisory_type:65"}
 
 PAGE_COUNT_RE = re.compile('.*?page=(\\d*)')
 CVE_RE = re.compile('CVE-\\d{4}-\\d*')
@@ -36,14 +38,37 @@ class CISAAdvisory:
     content: str
 
 
-def _fetch_advisory_page_count() -> int:
-    """
-    Fetch the advisory page count
+class ReportType(Enum):
+    ADVISORY = CYBERSECURITY_ADVISORY_FILTER
+    ANALYSIS = CYBERSECURITY_ANALYSIS_FILTER
 
+    @classmethod
+    def create(cls, report_name: str) -> "ReportType":
+        """
+        Create a new report type from string
+
+        :param report_name: Name of report type to create
+        :raises ValueError: If name is unrecognized
+        :return: ReportType enum
+        """
+        match report_name.upper():
+            case 'ADVISORY':
+                return ReportType.ADVISORY
+            case 'ANALYSIS':
+                return ReportType.ANALYSIS
+            case _:
+                raise ValueError(f"'{report_name}' is unrecognized report type")
+
+
+def _fetch_page_count(report_type: ReportType) -> int:
+    """
+    Fetch the page count
+
+    :param report_type: Report type to filter for
     :return: the page count of advisories
     """
-    response = requests.get(CISA_ADVISORIES_URL, params=CYBERSECURITY_ADVISORY_FILTER)
-    logger.debug_msg(f"Fetching advisory count | {response.url}")
+    response = requests.get(CISA_ADVISORIES_URL, params=report_type.value)
+    logger.debug_msg(f"Fetching page count | {response.url}")
     response.raise_for_status()
 
     html_parser = BeautifulSoup(response.text, 'lxml')
@@ -53,17 +78,18 @@ def _fetch_advisory_page_count() -> int:
     # todo - some error checking
     last_page_href = last_page_element.get('href')
     page_count = int(PAGE_COUNT_RE.match(last_page_href)[1])
-    logger.debug_msg(f"Found {page_count} pages | {CISA_ADVISORIES_URL}")
+    logger.debug_msg(f"Found {page_count} pages | {response.url}")
     return page_count
 
 
-def _fetch_advisory_ids_from_page(page: int) -> List[str]:
+def _fetch_ids_from_page(report_type: ReportType, page: int) -> List[str]:
     """
     Fetch all the advisory ids from the given page
 
+    :param report_type: Report type to filter for
     :param page: The page number to get the advisories from
     """
-    response = requests.get(CISA_ADVISORIES_URL, params={**CYBERSECURITY_ADVISORY_FILTER, 'page': page})
+    response = requests.get(CISA_ADVISORIES_URL, params={**report_type.value, 'page': page})
     logger.debug_msg(f"Fetching {response.url}")
     response.raise_for_status()
 
@@ -79,17 +105,18 @@ def _fetch_advisory_ids_from_page(page: int) -> List[str]:
     return advisory_urls
 
 
-def _fetch_all_advisory_ids() -> List[str]:
+def _fetch_all_report_ids(report_type: ReportType) -> List[str]:
     """
     Fetch all the advisory IDs available from CISA
 
-    :return: list of advisory IDs
+    :param report_type: Report type to filter for
+    :return: list of report IDs
     """
-    page_count = _fetch_advisory_page_count()
+    page_count = _fetch_page_count(report_type)
     all_advisory_ids = set()
     # fetch all the ids from each page
     with ThreadPoolExecutor(max_workers=MAX_THREADS) as exe:
-        futures = [exe.submit(_fetch_advisory_ids_from_page, page) for page in range(page_count)]
+        futures = [exe.submit(_fetch_ids_from_page, report_type, page) for page in range(page_count)]
         for future in logger.get_data_queue(futures, "Fetching CISA Advisory IDs", "Page", is_threaded=True):
             advisory_ids = future.result()
             all_advisory_ids.update(advisory_ids)
@@ -108,7 +135,7 @@ def _fetch_advisory_details(advisory_id: str) -> CISAAdvisory:
     logger.debug_msg(f"Fetching '{advisory_id}' | {url}")
     response = requests.get(url)
     response.raise_for_status()
-    logger.debug_msg(f"Fetched'{advisory_id}' | {url}")
+    logger.debug_msg(f"Fetched '{advisory_id}' | {url}")
     html_parser = BeautifulSoup(response.text, 'lxml')
 
     page_title_fields = html_parser.find(class_='c-page-title__fields')
@@ -129,16 +156,15 @@ def _fetch_advisory_details(advisory_id: str) -> CISAAdvisory:
     return CISAAdvisory(advisory_id.upper(), datetime.fromisoformat(last_revised[:-1]), stix_url, content)
 
 
-def load_cisa_advisories(database: ThreatActorDatabase, force: bool = False) -> None:
+def _save_cisa_advisories(database: ThreatActorDatabase, advisory_ids: List[str]) -> None:
     """
-    Load the CISA Advisory Data into the database
+    Fetch and process CISA advisories and save to database
 
     :param database: Database to save Advisory results to
-    :param force: Force update - todo
+    :param advisory_ids: List of advisories to search for
     """
-    advisory_ids = _fetch_all_advisory_ids()
-    # fetch all advisory details from the page
     with ThreadPoolExecutor(max_workers=MAX_THREADS) as exe:
+        # fetch all advisory details from the page
         futures = [exe.submit(_fetch_advisory_details, aid) for aid in advisory_ids]
         for future in logger.get_data_queue(futures, "Fetching CISA Advisory Details", "Advisory", is_threaded=True):
             advisory_data: CISAAdvisory = future.result()
@@ -152,3 +178,21 @@ def load_cisa_advisories(database: ThreatActorDatabase, force: bool = False) -> 
                                      f"{CISA_ADVISORIES_URL}/{advisory_data.id}",
                                      cve_ids)
             logger.debug_msg(f"Saved '{advisory_data.id}'")
+
+    logger.info(f"Processed and saved {len(advisory_ids)} advisories")
+
+
+def load_cisa_reports(database: ThreatActorDatabase, report_type: ReportType, force: bool = False) -> None:
+    """
+    Load the CISA report data into the database
+
+    :param database: Database to save Advisory results to
+    :param report_type: Type of report to save to the database
+    :param force: Force update - todo
+    """
+    advisory_ids = _fetch_all_report_ids(report_type)
+    if report_type == ReportType.ADVISORY:
+        _save_cisa_advisories(database, advisory_ids)
+    else:
+        # todo - analysis reports
+        pass
