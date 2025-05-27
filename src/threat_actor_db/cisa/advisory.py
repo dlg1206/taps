@@ -1,0 +1,129 @@
+"""
+File: advisory.py
+
+Description: Fetch and parse CISA advisory data
+
+@author Derek Garcia
+"""
+import os
+import re
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import datetime
+from typing import List
+
+import requests
+from bs4 import BeautifulSoup
+
+from logger import logger
+
+CISA_ROOT_URL = "https://www.cisa.gov"
+CISA_ADVISORIES_URL = f"{CISA_ROOT_URL}/news-events/cybersecurity-advisories"
+CYBERSECURITY_ADVISORY_FILTER = {"f[0]": "advisory_type:94"}
+
+PAGE_COUNT_RE = re.compile('.*?page=(\\d*)')
+CVE_RE = re.compile('CVE-\\d{4}-\\d*')
+
+MAX_THREADS = os.cpu_count()
+
+
+@dataclass
+class CISAAdvisory:
+    id: str
+    last_updated: datetime
+    stix_url: str | None  # stix optional
+    content: str
+
+
+def _fetch_advisory_page_count() -> int:
+    """
+    Fetch the advisory page count
+
+    :return: the page count of advisories
+    """
+    response = requests.get(CISA_ADVISORIES_URL, params=CYBERSECURITY_ADVISORY_FILTER)
+    logger.debug_msg(f"Fetching advisory count | {response.url}")
+    response.raise_for_status()
+
+    html_parser = BeautifulSoup(response.text, 'lxml')
+
+    # get last page eliminate
+    last_page_element = html_parser.find(title="Go to last page")
+    # todo - some error checking
+    last_page_href = last_page_element.get('href')
+    page_count = int(PAGE_COUNT_RE.match(last_page_href)[1])
+    logger.debug_msg(f"Found {page_count} pages | {CISA_ADVISORIES_URL}")
+    return page_count
+
+
+def _fetch_advisory_ids_from_page(page: int) -> List[str]:
+    """
+    Fetch all the advisory ids from the given page
+
+    :param page: The page number to get the advisories from
+    """
+    response = requests.get(CISA_ADVISORIES_URL, params={**CYBERSECURITY_ADVISORY_FILTER, 'page': page})
+    logger.debug_msg(f"Fetching {response.url}")
+    response.raise_for_status()
+
+    html_parser = BeautifulSoup(response.text, 'lxml')
+    advisory_teasers = html_parser.find_all(class_='c-teaser__title')
+    advisory_urls = []
+    # get all links to advisories
+    for teaser in advisory_teasers:
+        a_tag = teaser.find('a')
+        if a_tag and 'href' in a_tag.attrs:
+            advisory_urls.append(a_tag.get('href').split('/')[-1])
+    logger.debug_msg(f"Found {len(advisory_urls)} advisories {response.url}")
+    return advisory_urls
+
+
+def _fetch_all_advisory_ids() -> List[str]:
+    """
+    Fetch all the advisory IDs available from CISA
+
+    :return: list of advisory IDs
+    """
+    page_count = _fetch_advisory_page_count()
+    all_advisory_ids = set()
+    # fetch all the ids from each page
+    with ThreadPoolExecutor(max_workers=MAX_THREADS) as exe:
+        futures = [exe.submit(_fetch_advisory_ids_from_page, page) for page in range(page_count)]
+        for future in logger.get_data_queue(futures, "Fetching CISA Advisory IDs", "Page", is_threaded=True):
+            advisory_ids = future.result()
+            all_advisory_ids.update(advisory_ids)
+    # return total
+    return list(all_advisory_ids)
+
+
+def _fetch_advisory_details(advisory_id: str) -> CISAAdvisory:
+    """
+    Fetch the details about the provided advisory ID
+
+    :param advisory_id: ID of advisory to get details for
+    :return: DTO with some key data about the advisory
+    """
+    url = f"{CISA_ADVISORIES_URL}/{advisory_id}"
+    logger.debug_msg(f"Fetching '{advisory_id}' | {url}")
+    response = requests.get(url)
+    response.raise_for_status()
+    html_parser = BeautifulSoup(response.text, 'lxml')
+
+    page_title_fields = html_parser.find(class_='c-page-title__fields')
+    # only care about the first one with timestamp
+    last_revised = page_title_fields.find(class_='c-field__content').find('time').attrs.get('datetime')
+    # only care about the bulk data in the first one
+    # TODO - parse this content better, currently just load raw text
+    content = html_parser.find(class_='l-page-section__content').get_text(separator="\n", strip=True)
+    # search for stix (assume no stix available)
+    stix_url = None
+    for download_div in html_parser.find_all('div', class_='c-file__download'):
+        a_tag = download_div.find('a')
+        if a_tag and 'href' in a_tag.attrs and a_tag['href'].endswith('.stix_.json'):
+            stix_url = f"{CISA_ROOT_URL}{a_tag['href']}"
+            break  # found one, break early
+
+    # return results
+    return CISAAdvisory(advisory_id.upper(), datetime.fromisoformat(last_revised[:-1]), stix_url, content)
+
+
