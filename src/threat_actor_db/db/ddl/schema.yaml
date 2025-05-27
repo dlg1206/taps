@@ -136,6 +136,20 @@ nodes:
       REFERENCES:
         - "CVE"
 
+  CISA_Analysis:
+    required_properties:
+      - "id"
+    properties:
+      - "last_updated"
+      - "stix_json_url"
+      - "content"
+      - "last_queried"
+      - "source"
+    relationships:
+      REFERENCES:
+        - "CVE"
+
+
 relationships:
   ALSO_KNOWN_AS:
     inverse: "ALSO_KNOWN_AS"

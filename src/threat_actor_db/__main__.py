@@ -2,8 +2,8 @@ from argparse import ArgumentParser, Namespace, RawDescriptionHelpFormatter
 
 from dotenv import load_dotenv
 
-from cisa.advisory import load_cisa_reports, ReportType
 from cisa.csaf import load_cisa_csaf_repo
+from cisa.report import load_cisa_reports, ReportType
 from db.load import CSVLoader
 from db.threat_actor_database import ThreatActorDatabase
 from logger import Level, logger
@@ -137,7 +137,7 @@ Relationship Data
                                         description="Load the CISA advisory database into the db")
     load_advisory.add_argument('-r', '--report-type',
                                help="Determine which report type to save",
-                               choices=[ReportType.ADVISORY.name.lower()])
+                               choices=[ReportType.ADVISORY.name.lower(), ReportType.ANALYSIS.name.lower()])
     load_advisory.add_argument('-f', '--force',
                                help="Overwrite existing data",
                                action='store_true')

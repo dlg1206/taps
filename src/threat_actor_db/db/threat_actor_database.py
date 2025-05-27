@@ -7,7 +7,7 @@ Description: Specialized interface for abstracting Neo4j commands to the databas
 """
 import re
 from datetime import datetime
-from typing import List
+from typing import List, Literal
 
 from db.database import Neo4jDatabase
 from db.entity import Node, NodeType, RelationshipType, Relationship
@@ -153,33 +153,31 @@ class ThreatActorDatabase(Neo4jDatabase):
             # insert csaf to cve
             rel = csaf_node.create_relationship_to(cve_node.type, RelationshipType.REFERENCES)
             self.insert_relationship(csaf_node, rel, cve_node)
-            # insert cve to csaf
-            inverse_rel = cve_node.create_relationship_to(csaf_node.type, RelationshipType.REFERENCED_BY)
-            self.insert_relationship(cve_node, inverse_rel, csaf_node)
 
-    def insert_advisory(self,
-                        advisory_id: str,
-                        last_updated: datetime,
-                        stix_json_url: str | None,
-                        content: str,
-                        last_queried: datetime,
-                        source: str,
-                        referenced_cves: List[str]) -> None:
+    def insert_report(self,
+                      report_type: Literal["ADVISORY", "ANALYSIS"],
+                      report_id: str,
+                      last_updated: datetime,
+                      stix_json_url: str | None,
+                      content: str,
+                      last_queried: datetime,
+                      source: str,
+                      referenced_cves: List[str]) -> None:
         """
-        Insert a CISA Advisory into the database
+        Insert a CISA Advisory or Analysis into the database
 
-
-        :param advisory_id: ID of the advisory
+        :param report_type: Type of the report (Advisory or Analysis)
+        :param report_id: ID of the advisory
         :param last_updated: Title of advisory
         :param stix_json_url: Optional URL to the STIX JSON document iff exists
-        :param content: Content of the advisory
-        :param last_queried: Last queried from the repo
+        :param content: Content of the report
+        :param last_queried: Last queried from the url
         :param source: Link to CISA article
         :param referenced_cves: List of CVEs referenced in this advisory
         """
-
-        advisory_node = Node.create(NodeType.CISA_ADVISORY, {
-            'id': advisory_id,
+        node_type = NodeType.CISA_ADVISORY if report_type == 'ADVISORY' else NodeType.CISA_ANALYSIS
+        advisory_node = Node.create(node_type, {
+            'id': report_id,
             'last_updated': last_updated,
             'stix_json_url': stix_json_url,
             'content': content,
