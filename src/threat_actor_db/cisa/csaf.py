@@ -14,6 +14,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Tuple
 
+from dateutil import parser
+
 from db.threat_actor_database import ThreatActorDatabase
 from logger import logger
 
@@ -28,8 +30,8 @@ MAX_THREADS = os.cpu_count()
 class CSAF:
     csaf_id: str
     title: str
-    initial_release_date: str
-    current_release_date: str
+    initial_release_date: datetime
+    current_release_date: datetime
     summary: str
     referenced_cves: List[str]
 
@@ -53,11 +55,12 @@ def _parse_csaf(csaf_file_path: str) -> Tuple[str, CSAF]:
     summary = '\n'.join([n['text'] for n in doc.get('notes', []) if n['category'] == 'summary']).strip()
     referenced_cves = [v['cve'] for v in data.get('vulnerabilities', [])]
     logger.debug_msg(f"Parsed {csaf_file_path.split(os.sep)[-1]}")
+    # todo - add link to csaf report cisa website
     return csaf_file_path, CSAF(
         tracking.get('id'),
         doc.get('title'),
-        tracking.get('initial_release_date'),
-        tracking.get('current_release_date'),
+        parser.isoparse(tracking.get('initial_release_date')),
+        parser.isoparse(tracking.get('current_release_date')),
         summary,
         referenced_cves
     )

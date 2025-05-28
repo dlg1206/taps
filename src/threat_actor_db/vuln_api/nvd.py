@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from typing import List
 
 import requests
+from dateutil import parser
 from requests import HTTPError
 
 from db.threat_actor_database import ThreatActorDatabase
@@ -31,7 +32,7 @@ class NVDResult:
     Data from NVD
     """
     cvss: float
-    publish_date: str
+    publish_date: datetime
     description: str
     source: str
     last_queried: datetime
@@ -111,7 +112,8 @@ class Client:
                    if cwe['description'][0]['value'].startswith('CWE')]
 
         # return results
-        return NVDResult(cvss_score, cve['published'], description, nvd_url, datetime.now(timezone.utc), cwe_ids)
+        return NVDResult(cvss_score, parser.isoparse(cve['published']), description, nvd_url,
+                         datetime.now(timezone.utc), cwe_ids)
 
 
 def update_database(database: ThreatActorDatabase, force_update: bool = False) -> None:
