@@ -36,6 +36,12 @@ class CSAF:
     referenced_cves: List[str]
 
 
+class CSAFRepoUpdateError(Exception):
+    def __init__(self, repo_path: str):
+        super().__init__(f"Failed to update the CISA CSAF repository at '{repo_path}'")
+        self.repo_path = repo_path
+
+
 def _parse_csaf(csaf_file_path: str) -> Tuple[str, CSAF]:
     """
     Parse a CSAF into key items
@@ -66,20 +72,68 @@ def _parse_csaf(csaf_file_path: str) -> Tuple[str, CSAF]:
     )
 
 
+def _check_for_csaf_repo_updates(repo_root_path: str, update: bool) -> str:
+    """
+    Check for CSAF repository updates and only updates if needed
+
+    :raises CSAFRepoUpdateError: If failed to get updates
+    :param repo_root_path: Path to cloned CISA CSAF repo
+    :param update: Whether to update the repo or not
+    :return: The commit hash of the local CSAF repo
+    """
+    logger.info(f"Checking for updates")
+    git_dir = f"{repo_root_path}/.git"
+    work_tree = repo_root_path
+
+    try:
+        # check for updates via fetch
+        subprocess.run(['git', f'--git-dir={git_dir}', f'--work-tree={work_tree}', 'fetch'],
+                       check=True,
+                       stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL)
+        # get local and remote commit hash
+        local = subprocess.run(['git', f'--git-dir={git_dir}', 'rev-parse', '--short', '@'],
+                               check=True,
+                               capture_output=True,
+                               text=True).stdout.strip()
+        remote = subprocess.run(['git', f'--git-dir={git_dir}', 'rev-parse', '--short', '@{u}'],
+                                check=True,
+                                capture_output=True,
+                                text=True).stdout.strip()
+        logger.debug_msg(f"local: {local} | remote: {remote}")
+        # if diff, update
+        if local != remote:
+            if update:
+                logger.info("Update available, pulling. . .")
+                subprocess.run(['git', f'--git-dir={git_dir}', f'--work-tree={work_tree}', 'pull'],
+                               check=True,
+                               stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL)
+            else:
+                logger.warn("Update available but skipping. Use the '-u' flag to update")
+                return local
+        logger.info("CISA CSAF repo up to date")
+        return local
+    except subprocess.CalledProcessError as e:
+        # wrap any subprocess call
+        raise CSAFRepoUpdateError(repo_root_path) from e
+
+
 def load_cisa_csaf_repo(database: ThreatActorDatabase,
                         repo_root_path: str,
-                        update_repo: bool = False,
+                        update: bool = False,
                         force: bool = False) -> None:
     """
     Load the CISA CSAF repo into the database
 
     :param database: Database to save CSAF results to
     :param repo_root_path: Path to cloned CISA CSAF repo
-    :param update_repo: Check CISA CSAF repo for updates - todo
+    :param update: Check CISA CSAF repo for updates
     :param force: Force update - todo, else update those that don't match the hash
     """
-    commit_hash = subprocess.check_output(
-        ['git', f'--git-dir={repo_root_path}/.git', 'rev-parse', '--short', 'HEAD']).decode().strip()
+    # get local commit, update if requested
+    commit_hash = _check_for_csaf_repo_updates(repo_root_path, update)
+
     # index directory
     csaf_files = [str(p) for p in Path(repo_root_path).rglob("*") if p.is_file() and CSAF_FILE_RE.match(p.name)]
     logger.debug_msg(f"Found {len(csaf_files)} CSAFs to parse")
