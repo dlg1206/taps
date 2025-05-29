@@ -76,7 +76,7 @@ def load_cisa_csaf_repo(database: ThreatActorDatabase,
     :param database: Database to save CSAF results to
     :param repo_root_path: Path to cloned CISA CSAF repo
     :param update_repo: Check CISA CSAF repo for updates - todo
-    :param force: Force update - todo
+    :param force: Force update - todo, else update those that don't match the hash
     """
     commit_hash = subprocess.check_output(
         ['git', f'--git-dir={repo_root_path}/.git', 'rev-parse', '--short', 'HEAD']).decode().strip()
