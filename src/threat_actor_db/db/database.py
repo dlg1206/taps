@@ -1,7 +1,8 @@
 import os
+import time
 
 from neo4j import GraphDatabase
-from neo4j.exceptions import ConstraintError
+from neo4j.exceptions import ConstraintError, TransientError
 
 from db import _NODE_SCHEMA
 from db.entity import Node, Relationship
@@ -17,6 +18,8 @@ DDL_PATH = f"{os.path.dirname(__file__)}/ddl/schema.yaml"
 DEFAULT_USER = "neo4j"
 DEFAULT_BOLT_URI = "bolt://localhost"
 DEFAULT_BOLT_PORT = "7687"
+
+MAX_ATTEMPTS = 3  # attempt to insert 3 times in case of deadlock
 
 
 class Neo4jDatabase:
@@ -126,13 +129,19 @@ class Neo4jDatabase:
                 query = f"{query} SET {set_clause}"
 
         # execute query
-        try:
-            with self._driver.session() as session:
-                session.run(query, parameters={**node.required_properties, **node.properties})
-            return True
-        except ConstraintError:
-            # already inserted
-            return False
+        for attempt in range(MAX_ATTEMPTS):
+            try:
+                with self._driver.session() as session:
+                    session.run(query, parameters={**node.required_properties, **node.properties})
+                return True
+            except ConstraintError:
+                # already inserted
+                return False
+            except TransientError as e:
+                if "DeadlockDetected" in str(e):
+                    time.sleep(0.1 * (attempt + 1))  # backoff
+                else:
+                    raise  # re-raise other transient errors
 
     def insert_relationship(self, start_node: Node, relationship: Relationship, end_node: Node) -> None:
         """
