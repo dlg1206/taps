@@ -35,8 +35,29 @@ class ReportType(Enum):
                 raise ValueError(f"'{report_name}' is unrecognized report type")
 
 
+class CSAFType(Enum):
+    VEX = 'vex'
+    ICSA = 'icsa'
+    ICSMA = 'icsma'
+
+    @classmethod
+    def create(cls, file_name: str) -> "CSAFType":
+        """
+        Create a new CSAF type from string
+
+        :param file_name: Name of report type to create
+        :raises ValueError: If name is unrecognized
+        :return: CSAFType enum
+        """
+        prefix = file_name.split('-')[0]
+        if prefix == 'va':
+            return CSAFType.VEX
+        return CSAFType(prefix.lower())
+
+
 @dataclass
 class CSAF:
+    type: CSAFType
     id: str
     title: str
     initial_release_date: datetime

@@ -116,6 +116,7 @@ class ThreatActorDatabase(Neo4jDatabase):
                     git_commit: str,
                     last_queried: datetime,
                     source: str,
+                    article: str,
                     referenced_cves: List[str]) -> None:
         """
         Insert a CISA CSAF into the database
@@ -125,18 +126,21 @@ class ThreatActorDatabase(Neo4jDatabase):
         :param git_commit: Commit of CISA CSAF repo this CSAF was sourced from
         :param last_queried: Last queried from the repo
         :param source: GitHub URL of the CSAF
+        :param article: URL of CISA article about the CSAF
         :param referenced_cves: List of CVEs referenced in this CSAF
         """
 
         csaf_node = Node.create(NodeType.CISA_CSAF, {
             'id': csaf.id,
+            'type': csaf.type.value,
             'title': csaf.title,
             'initial_release_date': csaf.initial_release_date,
             'current_release_date': csaf.current_release_date,
             'summary': csaf.summary,
             'git_commit': git_commit,
             'last_queried': last_queried,
-            'source': source
+            'source': source,
+            'article': article
         })
         self.insert_node(csaf_node, True)
 
@@ -155,7 +159,6 @@ class ThreatActorDatabase(Neo4jDatabase):
         """
         Insert a CISA Advisory or Analysis into the database
 
-        :param report_type: Type of the report (Advisory or Analysis)
         :param report: DTO with report details
         :param last_queried: Last queried from the url
         :param source: Link to CISA article

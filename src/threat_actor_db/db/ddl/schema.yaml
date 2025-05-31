@@ -114,11 +114,13 @@ nodes:
       - "git_commit"
     properties:
       - "title"
+      - "type"
       - "initial_release_date"
       - "current_release_date"
       - "summary"
       - "last_queried"
-      - "source" # github url
+      - "source"  # github url
+      - "article" # CISA article
     relationships:
       REFERENCES:
         - "CVE"
