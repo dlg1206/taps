@@ -12,7 +12,7 @@ from concurrent.futures.thread import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Tuple
+from typing import List
 
 from dateutil import parser
 
@@ -20,6 +20,10 @@ from db.threat_actor_database import ThreatActorDatabase
 from logger import logger
 
 RAW_CISA_CSAF_GITHUB = "https://raw.githubusercontent.com/cisagov/CSAF"
+
+CISA_ROOT_URL = "https://www.cisa.gov"
+CISA_ICS_REPORT_ROOT_URL = f"{CISA_ROOT_URL}/ics-advisories"
+CISA_ICSM_REPORT_ROOT_URL = f"{CISA_ROOT_URL}/ics-medical-advisories"
 
 CSAF_FILE_RE = re.compile('((?:va|icsa|icsma).*?)\\.json$')
 
@@ -36,40 +40,90 @@ class CSAF:
     referenced_cves: List[str]
 
 
+# todo - split into report types (ICS, ICSM, VEX (va))
+
+
 class CSAFRepoUpdateError(Exception):
     def __init__(self, repo_path: str):
         super().__init__(f"Failed to update the CISA CSAF repository at '{repo_path}'")
         self.repo_path = repo_path
 
 
-def _parse_csaf(csaf_file_path: str) -> Tuple[str, CSAF]:
-    """
-    Parse a CSAF into key items
+class CSAFLoader:
+    def __init__(self, database: ThreatActorDatabase, repo_root_path: str, commit_hash: str) -> None:
+        """
+        Create a new loader
 
-    :param csaf_file_path: Path to CSAF to parse
-    :return: file path to CSAF, DTO with CSAF entries of interest
-    """
-    logger.debug_msg(f"Parsing {csaf_file_path.split(os.sep)[-1]}")
-    # load json
-    with open(csaf_file_path, 'r', encoding='utf-8') as f:
-        data = json.load(f)
+        :param database: Database to save CSAF details to
+        :param repo_root_path: Path to the CSAF repo
+        :param commit_hash: Commit hash of the repo being used
+        """
+        self._database = database
+        self._repo_root_path = repo_root_path
+        self._commit_hash = commit_hash
 
-    doc = data.get('document', {})
-    tracking = doc.get('tracking', {})
-    # combine all summaries into single string
-    # todo - add more detailed note tracking?
-    summary = '\n'.join([n['text'] for n in doc.get('notes', []) if n['category'] == 'summary']).strip()
-    referenced_cves = [v['cve'] for v in data.get('vulnerabilities', [])]
-    logger.debug_msg(f"Parsed {csaf_file_path.split(os.sep)[-1]}")
-    # todo - add link to csaf report cisa website
-    return csaf_file_path, CSAF(
-        tracking.get('id'),
-        doc.get('title'),
-        parser.isoparse(tracking.get('initial_release_date')),
-        parser.isoparse(tracking.get('current_release_date')),
-        summary,
-        referenced_cves
-    )
+    def _save_csaf_task(self, rel_csaf_file_path: str) -> None:
+        """
+        Parse and save a CSAF into the database
+
+        :param rel_csaf_file_path: Relative path to CSAF to parse to the repo root
+        """
+        csaf_file_name = rel_csaf_file_path.split(os.sep)[-1]
+        logger.debug_msg(f"Parsing '{csaf_file_name}'")
+        # load json
+        with open(f"{self._repo_root_path}/{rel_csaf_file_path}", 'r', encoding='utf-8') as f:
+            data = json.load(f)
+
+        doc = data.get('document', {})
+        tracking = doc.get('tracking', {})
+        # combine all summaries into single string
+        # todo - add more detailed note tracking?
+        summary = '\n'.join([n['text'] for n in doc.get('notes', []) if n['category'] == 'summary']).strip()
+        referenced_cves = [v['cve'] for v in data.get('vulnerabilities', [])]
+        logger.debug_msg(f"Parsed '{csaf_file_name}'")
+        # todo - add link to csaf report cisa website
+        csaf = CSAF(
+            tracking.get('id'),
+            doc.get('title'),
+            parser.isoparse(tracking.get('initial_release_date')),
+            parser.isoparse(tracking.get('current_release_date')),
+            summary,
+            referenced_cves
+        )
+        # save
+        self._database.insert_csaf(
+            csaf.csaf_id,
+            csaf.title,
+            csaf.initial_release_date,
+            csaf.current_release_date,
+            csaf.summary,
+            self._commit_hash,
+            datetime.now(timezone.utc),
+            f"{RAW_CISA_CSAF_GITHUB}/{self._commit_hash}/{rel_csaf_file_path}",
+            csaf.referenced_cves
+        )
+        logger.debug_msg(f"Saved '{csaf_file_name}'")
+
+    def load(self, rel_csaf_file_paths: List[str]) -> None:
+        """
+        Parse and save CSAFs into the database
+
+        :param rel_csaf_file_paths: List of CSAF paths relative to the root to parse
+        """
+        # parse all the CSAFs
+        csafs_saved = 0
+        errors = 0
+        with ThreadPoolExecutor(max_workers=MAX_THREADS) as exe:
+            futures = [exe.submit(self._save_csaf_task, path) for path in rel_csaf_file_paths]
+            for future in logger.get_data_queue(futures, "Parsing CSAFs", "CSAF", is_threaded=True):
+                try:
+                    future.result()
+                    csafs_saved += 1
+                except Exception as e:
+                    logger.error_exp(e)
+                    errors += 1
+
+        logger.info(f"Parsed and saved {csafs_saved} CSAFs with {errors} errors")
 
 
 def _check_for_csaf_repo_updates(repo_root_path: str, local_commit: str) -> str:
@@ -153,29 +207,11 @@ def load_cisa_csaf_repo(database: ThreatActorDatabase,
             match = CSAF_FILE_RE.match(p.name)
             if match:
                 if match.group(1).upper() not in csaf_ids_for_skip:
-                    csaf_files.append(str(p))
+                    csaf_files.append(str(p.relative_to(repo_root_path)))
                     logger.debug_msg(f"Added '{p.name}' to queue")
                 else:
                     logger.debug_msg(f"Found '{p.name}', but already in the database, skipping. . .")
-
     logger.debug_msg(f"Found {len(csaf_files)} CSAFs to parse")
 
-    # parse all the CSAFs
-    with ThreadPoolExecutor(max_workers=MAX_THREADS) as exe:
-        futures = [exe.submit(_parse_csaf, path) for path in csaf_files]
-        for future in logger.get_data_queue(futures, "Parsing CSAFs", "CSAF", is_threaded=True):
-            file_path, csaf = future.result()
-            rel_path = file_path.replace(os.sep, '/').removeprefix(repo_root_path)
-            database.insert_csaf(
-                csaf.csaf_id,
-                csaf.title,
-                csaf.initial_release_date,
-                csaf.current_release_date,
-                csaf.summary,
-                commit_hash,
-                datetime.now(timezone.utc),
-                f"{RAW_CISA_CSAF_GITHUB}/{commit_hash}/{rel_path}",
-                csaf.referenced_cves
-            )
-            logger.debug_msg(f"Saved '{csaf.csaf_id}'")
-    logger.info(f"Parsed and saved {len(csaf_files)} CSAFs")
+    # load csafs in parallel
+    CSAFLoader(database, repo_root_path, commit_hash).load(csaf_files)
