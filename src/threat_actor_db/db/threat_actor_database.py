@@ -7,7 +7,7 @@ Description: Specialized interface for abstracting Neo4j commands to the databas
 """
 import re
 from datetime import datetime
-from typing import List
+from typing import List, Literal
 
 from db.database import Neo4jDatabase
 from db.entity import Node, NodeType, RelationshipType, Relationship
@@ -113,8 +113,8 @@ class ThreatActorDatabase(Neo4jDatabase):
     def insert_csaf(self,
                     csaf_id: str,
                     title: str,
-                    initial_release_date: str,
-                    current_release_date: str,
+                    initial_release_date: datetime,
+                    current_release_date: datetime,
                     summary: str,
                     git_commit: str,
                     last_queried: datetime,
@@ -153,9 +153,45 @@ class ThreatActorDatabase(Neo4jDatabase):
             # insert csaf to cve
             rel = csaf_node.create_relationship_to(cve_node.type, RelationshipType.REFERENCES)
             self.insert_relationship(csaf_node, rel, cve_node)
-            # insert cve to csaf
-            inverse_rel = cve_node.create_relationship_to(csaf_node.type, RelationshipType.REFERENCED_BY)
-            self.insert_relationship(cve_node, inverse_rel, csaf_node)
+
+    def insert_report(self,
+                      report_type: Literal["ADVISORY", "ANALYSIS"],
+                      report_id: str,
+                      last_updated: datetime,
+                      stix_json_url: str | None,
+                      content: str,
+                      last_queried: datetime,
+                      source: str,
+                      referenced_cves: List[str]) -> None:
+        """
+        Insert a CISA Advisory or Analysis into the database
+
+        :param report_type: Type of the report (Advisory or Analysis)
+        :param report_id: ID of the advisory
+        :param last_updated: Title of advisory
+        :param stix_json_url: Optional URL to the STIX JSON document iff exists
+        :param content: Content of the report
+        :param last_queried: Last queried from the url
+        :param source: Link to CISA article
+        :param referenced_cves: List of CVEs referenced in this advisory
+        """
+        node_type = NodeType.CISA_ADVISORY if report_type == 'ADVISORY' else NodeType.CISA_ANALYSIS
+        advisory_node = Node.create(node_type, {
+            'id': report_id,
+            'last_updated': last_updated,
+            'stix_json_url': stix_json_url,
+            'content': content,
+            'last_queried': last_queried,
+            'source': source,
+        })
+        self.insert_node(advisory_node, True)
+
+        # add CVE relationships
+        for cve in referenced_cves:
+            cve_node = Node.create(NodeType.CVE, {'id': cve})
+            # insert advisory to cve
+            rel = advisory_node.create_relationship_to(cve_node.type, RelationshipType.REFERENCES)
+            self.insert_relationship(advisory_node, rel, cve_node)
 
     def get_all_cves_ids(self, never_queried: bool = False) -> List[str]:
         """
@@ -199,4 +235,42 @@ class ThreatActorDatabase(Neo4jDatabase):
             results = session.run(query)
             return [record["n.id"] for record in results]
 
-    # todo - get all csafs
+    def get_all_csaf_ids(self, commit: str = None) -> List[str]:
+        """
+        Get all CSAF ids from the database
+
+        :param commit: Get all CSAF IDs that match this commit (Default: None)
+        :raises RuntimeError: If attempt to insert using a closed connection
+        :return: list of CSAF ids
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # build query
+        query = f"MATCH (n:{NodeType.CISA_CSAF.value})"
+        if commit:
+            query += f" WHERE n.git_commit = '{commit}'"
+        query += " RETURN n.id"
+        # exe and return results
+        with self._driver.session() as session:
+            results = session.run(query)
+            return [record["n.id"] for record in results]
+
+    def get_all_cisa_report_ids(self, report_type: Literal["ADVISORY", "ANALYSIS"]) -> List[str]:
+        """
+        Get all CISA report ids from the database
+
+        :param report_type: Type of report to get
+        :raises RuntimeError: If attempt to insert using a closed connection
+        :return: list of CSAF ids
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        node_type = NodeType.CISA_ADVISORY if report_type == 'ADVISORY' else NodeType.CISA_ANALYSIS
+        # build query
+        query = f"MATCH (n:{node_type.value}) RETURN n.id"
+        # exe and return results
+        with self._driver.session() as session:
+            results = session.run(query)
+            return [record["n.id"] for record in results]

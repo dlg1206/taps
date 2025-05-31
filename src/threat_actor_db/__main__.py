@@ -3,6 +3,7 @@ from argparse import ArgumentParser, Namespace, RawDescriptionHelpFormatter
 from dotenv import load_dotenv
 
 from cisa.csaf import load_cisa_csaf_repo
+from cisa.report import load_cisa_reports, ReportType
 from db.load import CSVLoader
 from db.threat_actor_database import ThreatActorDatabase
 from logger import Level, logger
@@ -40,7 +41,10 @@ def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
             mitre.update_database(database, args.force)
         # load the cisa csaf directory
         case 'load-csaf':
-            load_cisa_csaf_repo(database, args.cisa_csaf_directory, args.update, args.force)
+            load_cisa_csaf_repo(database, args.cisa_csaf_directory, args.update_repo, args.update, args.force)
+        # Check for CISA advisories and load them into the database
+        case 'load-advisory':
+            load_cisa_reports(database, ReportType.create(args.report_type), args.force)
 
 
 def _create_parser() -> ArgumentParser:
@@ -120,12 +124,29 @@ Relationship Data
                            metavar="<path>",
                            type=str,
                            help="Root directory of local clone of the CISA CSAF repo")
+
+    load_csaf.add_argument('-u', '--update',
+                           help="Update CSAFs in the database even if they match the CSAF repo commit",
+                           action='store_true')
+
+    load_csaf.add_argument('--update-repo',
+                           help="Update CISA CSAF repo if out of date",
+                           action='store_true')
+
     load_csaf.add_argument('-f', '--force',
                            help="Overwrite existing data",
                            action='store_true')
-    load_csaf.add_argument('-u', '--update',
-                           help="Check for CISA CSAF repo for updates",
-                           action='store_true')
+
+    # load advisory command
+    load_advisory = commands.add_parser('load-advisory',
+                                        help="Load the CISA advisory database into the db",
+                                        description="Load the CISA advisory database into the db")
+    load_advisory.add_argument('-r', '--report-type',
+                               help="Determine which report type to save",
+                               choices=[ReportType.ADVISORY.name.lower(), ReportType.ANALYSIS.name.lower()])
+    load_advisory.add_argument('-f', '--force',
+                               help="Overwrite existing data",
+                               action='store_true')
 
     return parser
 

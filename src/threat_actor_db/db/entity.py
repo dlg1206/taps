@@ -22,6 +22,8 @@ class NodeType(Enum):
     TOOL = "Tool"
     CONSEQUENCE = "Consequence"
     CISA_CSAF = "CISA_CSAF"
+    CISA_ADVISORY = "CISA_Advisory"
+    CISA_ANALYSIS = "CISA_Analysis"
 
     def get_relations_to(self, other_node_type: "NodeType") -> List["RelationshipType"]:
         """
@@ -58,7 +60,6 @@ class RelationshipType(Enum):
     CHILD_OF = "CHILD_OF"
     PEER_OF = "PEER_OF"
     REFERENCES = "REFERENCES"
-    REFERENCED_BY = "REFERENCED_BY"
 
 
 class MissingEntityError(ValueError):
