@@ -235,4 +235,23 @@ class ThreatActorDatabase(Neo4jDatabase):
             results = session.run(query)
             return [record["n.id"] for record in results]
 
-    # todo - get all csafs
+    def get_all_csaf_ids(self, commit: str = None) -> List[str]:
+        """
+        Get all CSAF ids from the database
+
+        :param commit: Get all CSAF IDs that match this commit (Default: None)
+        :raises RuntimeError: If attempt to insert using a closed connection
+        :return: list of CSAF ids
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # build query
+        query = f"MATCH (n:{NodeType.CISA_CSAF.value})"
+        if commit:
+            query += f" WHERE n.git_commit = '{commit}'"
+        query += " RETURN n.id"
+        # exe and return results
+        with self._driver.session() as session:
+            results = session.run(query)
+            return [record["n.id"] for record in results]

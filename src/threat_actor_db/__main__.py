@@ -41,7 +41,7 @@ def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
             mitre.update_database(database, args.force)
         # load the cisa csaf directory
         case 'load-csaf':
-            load_cisa_csaf_repo(database, args.cisa_csaf_directory, args.update, args.force)
+            load_cisa_csaf_repo(database, args.cisa_csaf_directory, args.update_repo, args.update, args.force)
         # Check for CISA advisories and load them into the database
         case 'load-advisory':
             load_cisa_reports(database, ReportType.create(args.report_type), args.force)
@@ -124,11 +124,17 @@ Relationship Data
                            metavar="<path>",
                            type=str,
                            help="Root directory of local clone of the CISA CSAF repo")
+
+    load_csaf.add_argument('-u', '--update',
+                           help="Update CSAFs in the database even if they match the CSAF repo commit",
+                           action='store_true')
+
+    load_csaf.add_argument('--update-repo',
+                           help="Update CISA CSAF repo if out of date",
+                           action='store_true')
+
     load_csaf.add_argument('-f', '--force',
                            help="Overwrite existing data",
-                           action='store_true')
-    load_csaf.add_argument('-u', '--update',
-                           help="Check for CISA CSAF repo for updates",
                            action='store_true')
 
     # load advisory command

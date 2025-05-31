@@ -111,12 +111,12 @@ nodes:
   CISA_CSAF:
     required_properties:
       - "id"
+      - "git_commit"
     properties:
       - "title"
       - "initial_release_date"
       - "current_release_date"
       - "summary"
-      - "git_commit"
       - "last_queried"
       - "source" # github url
     relationships:
