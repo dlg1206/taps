@@ -255,3 +255,22 @@ class ThreatActorDatabase(Neo4jDatabase):
         with self._driver.session() as session:
             results = session.run(query)
             return [record["n.id"] for record in results]
+
+    def get_all_cisa_report_ids(self, report_type: Literal["ADVISORY", "ANALYSIS"]) -> List[str]:
+        """
+        Get all CISA report ids from the database
+
+        :param report_type: Type of report to get
+        :raises RuntimeError: If attempt to insert using a closed connection
+        :return: list of CSAF ids
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        node_type = NodeType.CISA_ADVISORY if report_type == 'ADVISORY' else NodeType.CISA_ANALYSIS
+        # build query
+        query = f"MATCH (n:{node_type.value}) RETURN n.id"
+        # exe and return results
+        with self._driver.session() as session:
+            results = session.run(query)
+            return [record["n.id"] for record in results]

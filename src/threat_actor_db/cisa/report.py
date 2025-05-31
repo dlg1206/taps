@@ -210,8 +210,16 @@ def load_cisa_reports(database: ThreatActorDatabase, report_type: ReportType, fo
 
     :param database: Database to save Advisory results to
     :param report_type: Type of report to save to the database
-    :param force: Force update - todo
+    :param force: Force update
     """
     report_ids = _fetch_all_report_ids(report_type)
+    if not force:
+        incoming_ids = {rid.upper() for rid in report_ids}
+        seen_ids = set(database.get_all_cisa_report_ids(report_type.name))
+        filtered_ids = incoming_ids - seen_ids
+        logger.debug_msg(f"Found {len(incoming_ids) - len(filtered_ids)} reports to skip")
+        # update ids
+        report_ids = list(filtered_ids)
+
     # parse and save
     ReportLoader(database, report_type).load(report_ids)
