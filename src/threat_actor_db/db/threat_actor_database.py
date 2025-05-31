@@ -7,8 +7,9 @@ Description: Specialized interface for abstracting Neo4j commands to the databas
 """
 import re
 from datetime import datetime
-from typing import List, Literal
+from typing import List
 
+from cisa.dto import CSAF, CISAReport, ReportType
 from db.database import Neo4jDatabase
 from db.entity import Node, NodeType, RelationshipType, Relationship
 
@@ -111,11 +112,7 @@ class ThreatActorDatabase(Neo4jDatabase):
             self.insert_relationship(cwe_node, rel, Node.create(NodeType.CWE, {'id': rw.cwe_id}))
 
     def insert_csaf(self,
-                    csaf_id: str,
-                    title: str,
-                    initial_release_date: datetime,
-                    current_release_date: datetime,
-                    summary: str,
+                    csaf: CSAF,
                     git_commit: str,
                     last_queried: datetime,
                     source: str,
@@ -124,11 +121,7 @@ class ThreatActorDatabase(Neo4jDatabase):
         Insert a CISA CSAF into the database
 
 
-        :param csaf_id: ID of CSAF
-        :param title: Title of advisory
-        :param initial_release_date: Initial release of advisory
-        :param current_release_date: Latest release of the advisory
-        :param summary: Summary of the advisory
+        :param csaf: DTO with CSAF details
         :param git_commit: Commit of CISA CSAF repo this CSAF was sourced from
         :param last_queried: Last queried from the repo
         :param source: GitHub URL of the CSAF
@@ -136,14 +129,14 @@ class ThreatActorDatabase(Neo4jDatabase):
         """
 
         csaf_node = Node.create(NodeType.CISA_CSAF, {
-            'id': csaf_id,
-            'title': title,
-            'initial_release_date': initial_release_date,
-            'current_release_date': current_release_date,
-            'summary': summary,
+            'id': csaf.id,
+            'title': csaf.title,
+            'initial_release_date': csaf.initial_release_date,
+            'current_release_date': csaf.current_release_date,
+            'summary': csaf.summary,
             'git_commit': git_commit,
             'last_queried': last_queried,
-            'source': source,
+            'source': source
         })
         self.insert_node(csaf_node, True)
 
@@ -155,11 +148,7 @@ class ThreatActorDatabase(Neo4jDatabase):
             self.insert_relationship(csaf_node, rel, cve_node)
 
     def insert_report(self,
-                      report_type: Literal["ADVISORY", "ANALYSIS"],
-                      report_id: str,
-                      last_updated: datetime,
-                      stix_json_url: str | None,
-                      content: str,
+                      report: CISAReport,
                       last_queried: datetime,
                       source: str,
                       referenced_cves: List[str]) -> None:
@@ -167,22 +156,19 @@ class ThreatActorDatabase(Neo4jDatabase):
         Insert a CISA Advisory or Analysis into the database
 
         :param report_type: Type of the report (Advisory or Analysis)
-        :param report_id: ID of the advisory
-        :param last_updated: Title of advisory
-        :param stix_json_url: Optional URL to the STIX JSON document iff exists
-        :param content: Content of the report
+        :param report: DTO with report details
         :param last_queried: Last queried from the url
         :param source: Link to CISA article
         :param referenced_cves: List of CVEs referenced in this advisory
         """
-        node_type = NodeType.CISA_ADVISORY if report_type == 'ADVISORY' else NodeType.CISA_ANALYSIS
+        node_type = NodeType.CISA_ADVISORY if report.type == ReportType.ADVISORY else NodeType.CISA_ANALYSIS
         advisory_node = Node.create(node_type, {
-            'id': report_id,
-            'last_updated': last_updated,
-            'stix_json_url': stix_json_url,
-            'content': content,
+            'id': report.id,
+            'last_updated': report.last_updated,
+            'stix_json_url': report.stix_json_url,
+            'content': report.content,
             'last_queried': last_queried,
-            'source': source,
+            'source': source
         })
         self.insert_node(advisory_node, True)
 
@@ -205,7 +191,7 @@ class ThreatActorDatabase(Neo4jDatabase):
         if not self._driver:
             raise RuntimeError("Database driver is not initialized")
         # build query
-        query = "MATCH (n:CVE)"
+        query = f"MATCH (n:{NodeType.CVE.value})"
         if never_queried:
             query += " WHERE n.last_queried IS NULL"
         query += " RETURN n.id"
@@ -226,7 +212,7 @@ class ThreatActorDatabase(Neo4jDatabase):
         if not self._driver:
             raise RuntimeError("Database driver is not initialized")
         # build query
-        query = "MATCH (n:CWE)"
+        query = f"MATCH (n:{NodeType.CWE.value})"
         if never_queried:
             query += " WHERE n.last_queried IS NULL"
         query += " RETURN n.id"
@@ -256,7 +242,7 @@ class ThreatActorDatabase(Neo4jDatabase):
             results = session.run(query)
             return [record["n.id"] for record in results]
 
-    def get_all_cisa_report_ids(self, report_type: Literal["ADVISORY", "ANALYSIS"]) -> List[str]:
+    def get_all_cisa_report_ids(self, report_type: ReportType) -> List[str]:
         """
         Get all CISA report ids from the database
 
@@ -267,7 +253,7 @@ class ThreatActorDatabase(Neo4jDatabase):
         # ensure open connection
         if not self._driver:
             raise RuntimeError("Database driver is not initialized")
-        node_type = NodeType.CISA_ADVISORY if report_type == 'ADVISORY' else NodeType.CISA_ANALYSIS
+        node_type = NodeType.CISA_ADVISORY if report_type == ReportType.ADVISORY else NodeType.CISA_ANALYSIS
         # build query
         query = f"MATCH (n:{node_type.value}) RETURN n.id"
         # exe and return results

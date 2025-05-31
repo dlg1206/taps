@@ -9,13 +9,13 @@ import os
 import re
 import subprocess
 from concurrent.futures.thread import ThreadPoolExecutor
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import List
 
 from dateutil import parser
 
+from cisa.dto import CSAF
 from db.threat_actor_database import ThreatActorDatabase
 from logger import logger
 
@@ -28,16 +28,6 @@ CISA_ICSM_REPORT_ROOT_URL = f"{CISA_ROOT_URL}/ics-medical-advisories"
 CSAF_FILE_RE = re.compile('((?:va|icsa|icsma).*?)\\.json$')
 
 MAX_THREADS = os.cpu_count()
-
-
-@dataclass
-class CSAF:
-    csaf_id: str
-    title: str
-    initial_release_date: datetime
-    current_release_date: datetime
-    summary: str
-    referenced_cves: List[str]
 
 
 # todo - split into report types (ICS, ICSM, VEX (va))
@@ -87,21 +77,15 @@ class CSAFLoader:
             doc.get('title'),
             parser.isoparse(tracking.get('initial_release_date')),
             parser.isoparse(tracking.get('current_release_date')),
-            summary,
-            referenced_cves
+            summary
         )
         # save
-        self._database.insert_csaf(
-            csaf.csaf_id,
-            csaf.title,
-            csaf.initial_release_date,
-            csaf.current_release_date,
-            csaf.summary,
-            self._commit_hash,
-            datetime.now(timezone.utc),
-            f"{RAW_CISA_CSAF_GITHUB}/{self._commit_hash}/{rel_csaf_file_path}",
-            csaf.referenced_cves
-        )
+        self._database.insert_csaf(csaf,
+                                   self._commit_hash,
+                                   datetime.now(timezone.utc),
+                                   f"{RAW_CISA_CSAF_GITHUB}/{self._commit_hash}/{rel_csaf_file_path}",
+                                   referenced_cves
+                                   )
         logger.debug_msg(f"Saved '{csaf_file_name}'")
 
     def load(self, rel_csaf_file_paths: List[str]) -> None:
