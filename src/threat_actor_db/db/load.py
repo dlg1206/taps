@@ -16,7 +16,6 @@ Requirements for Importing Node CSV
 
 Requirements for Importing Relationship CSV
 - Filename: <node-label-a>__<node-label-b>.csv (Case Sensitive!)
-    - append '__b' if relationships are bi-directional
 - First row must indicate ids of nodes, then properties of relationship
     - id_a, id_b, rel_prop_1, ..., rel_prop_n
 
@@ -53,15 +52,13 @@ class CSVLoader:
                 self._database.insert_node(node, True)
         logger.debug_msg(f"Loaded {node_type.value} node from '{node_source_path}'")
 
-    def _import_relationship(self, start_node_label: str, end_node_label: str,
-                             relationship_source_path: str, is_bidirectional: bool = False) -> None:
+    def _import_relationship(self, start_node_label: str, end_node_label: str, relationship_source_path: str) -> None:
         """
         Import relationship data
 
         :param start_node_label: Start Node Label
         :param end_node_label: End Node Label
         :param relationship_source_path: Path to CSV to load data from
-        :param is_bidirectional: Insert reverse relationship (Default: False)
         """
         start_node_type = NodeType(start_node_label)
         end_node_type = NodeType(end_node_label)
@@ -81,10 +78,6 @@ class CSVLoader:
                 rel = Relationship.create(start_node_type, rel_type, end_node_type,
                                           dict(zip(rel_property_keys, row[2:])))
                 self._database.insert_relationship(start_node, rel, end_node)
-                # insert reverse if bidirectional
-                if is_bidirectional:
-                    rev_rel = Relationship.create(end_node_type, rel.inverse_rel_type, start_node_type)
-                    self._database.insert_relationship(end_node, rev_rel, start_node)
 
         logger.debug_msg(
             f"Loaded {start_node_label}-{rel_type.value}->{end_node_label} relationship from '{relationship_source_path}'")
@@ -110,8 +103,7 @@ class CSVLoader:
                         self._import_node_data(labels[0], os.path.join(root_dir, file))
                     # else relationship
                     else:
-                        self._import_relationship(labels[0], labels[1], os.path.join(root_dir, file),
-                                                  len(labels) == 3 and labels[2] == "b")
+                        self._import_relationship(labels[0], labels[1], os.path.join(root_dir, file))
                     n_csvs += 1
                 except ValueError:
                     logger.error_msg(f"'{file}' is an unrecognized, skipping", exception=ValueError())

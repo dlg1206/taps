@@ -47,10 +47,6 @@ class ThreatActorDatabase(Neo4jDatabase):
             self.insert_relationship(cve_node,
                                      cve_node.create_relationship_to(cwe_node.type, RelationshipType.HAS_WEAKNESS),
                                      cwe_node)
-            # insert inverse
-            self.insert_relationship(cwe_node,
-                                     cwe_node.create_relationship_to(cve_node.type, RelationshipType.WEAKNESS_OF),
-                                     cve_node)
 
     def insert_cwe(self, cwe: CWE, last_queried: datetime) -> None:
         """

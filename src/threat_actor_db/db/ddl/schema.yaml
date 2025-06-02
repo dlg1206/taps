@@ -24,21 +24,10 @@ nodes:
     properties:
       - "description"
       - "sources"
-    relationships:
-      ASSOCIATED_WITH:
-        - "Actor"
-        - "Country"
-        - "CVE"
-        - "Tool"
 
   Country:
     required_properties:
       - "id"
-    relationships:
-      ASSOCIATED_WITH:
-        - "Actor"
-        - "Country"
-        - "Tool"
 
   CVE:
     required_properties:
@@ -50,9 +39,6 @@ nodes:
       - "last_queried"
       - "source"
     relationships:
-      EXPLOITED_BY:
-        - "Actor"
-        - "Tool"
       ASSOCIATED_WITH:
         - "Campaign"
       HAS_WEAKNESS:
@@ -70,8 +56,6 @@ nodes:
       - "likelihood_of_exploit"
       - "last_queried"
     relationships:
-      WEAKNESS_OF:
-        - "CVE"
       REQUIRES:
         - "CWE"
       CAN_ALSO_BE:
@@ -102,8 +86,6 @@ nodes:
       - "description"
       - "sources"
     relationships:
-      USED_BY:
-        - "Actor"
       ASSOCIATED_WITH:
         - "Campaign"
         - "Country"
