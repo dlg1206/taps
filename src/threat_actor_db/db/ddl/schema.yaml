@@ -44,6 +44,8 @@ nodes:
     required_properties:
       - "id"
     properties:
+      - "cvss"
+      - "publish_date"
       - "description"
       - "last_queried"
       - "source"

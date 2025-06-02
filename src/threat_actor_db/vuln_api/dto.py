@@ -6,8 +6,35 @@ Description: DTO objects for working with CVE / CWE data
 @author Derek Garcia
 """
 from dataclasses import dataclass
+from datetime import datetime
 from typing import List
 
+
+#
+# NVD
+#
+@dataclass
+class CVE:
+    """
+    Data from NVD
+    """
+    id: str
+    cvss: float
+    publish_date: datetime
+    description: str
+    source: str
+    cwes: List[str]
+
+    def __post_init__(self):
+        """
+        Ensure description has no newlines or leading or trailing whitespace
+        """
+        self.description = self.description.strip()
+
+
+#
+# CWEs
+#
 
 @dataclass(frozen=True)
 class Consequence:

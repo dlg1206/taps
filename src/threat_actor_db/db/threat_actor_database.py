@@ -12,7 +12,7 @@ from typing import List
 from cisa.dto import CSAF, CISAReport, ReportType
 from db.database import Neo4jDatabase
 from db.entity import Node, NodeType, RelationshipType, Relationship
-from vuln_api.dto import CWE
+from vuln_api.dto import CWE, CVE
 
 
 class ThreatActorDatabase(Neo4jDatabase):
@@ -23,28 +23,25 @@ class ThreatActorDatabase(Neo4jDatabase):
         super().__init__()
 
     def insert_cve(self,
-                   cve_id: str,
-                   description: str,
-                   last_queried: datetime,
-                   source: str, cwes: List[str] = None) -> None:
+                   cve: CVE,
+                   last_queried: datetime) -> None:
         """
         Insert a CVE into the database and any associated CWEs
 
-        :param cve_id: The CVE ID to update
-        :param description: Description of CVE
+        :param cve: CVE DTO with data from NVD
         :param last_queried: Time last queried NVD to get this data
-        :param source: API source of the data
-        :param cwes: CWEs associated with this CVE, if any
         """
         cve_node = Node.create(NodeType.CVE, {
-            'id': cve_id,
-            'description': description,
-            'last_queried': last_queried,
-            'source': source})
+            'id': cve.id,
+            'cvss': cve.cvss,
+            'publish_date': cve.publish_date,
+            'description': cve.description,
+            'source': cve.source,
+            'last_queried': last_queried})
         self.insert_node(cve_node, True)
 
         # Add CWE relationships
-        for cwe_id in cwes:
+        for cwe_id in cve.cwes:
             # insert cwe and relationship
             cwe_node = Node.create(NodeType.CWE, {'id': cwe_id})
             self.insert_relationship(cve_node,
