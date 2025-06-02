@@ -12,6 +12,7 @@ from typing import List
 from cisa.dto import CSAF, CISAReport, ReportType
 from db.database import Neo4jDatabase
 from db.entity import Node, NodeType, RelationshipType, Relationship
+from vuln_api.dto import CWE
 
 
 class ThreatActorDatabase(Neo4jDatabase):
@@ -54,44 +55,27 @@ class ThreatActorDatabase(Neo4jDatabase):
                                      cwe_node.create_relationship_to(cve_node.type, RelationshipType.WEAKNESS_OF),
                                      cve_node)
 
-    def insert_cwe(self,
-                   cwe_id: str,
-                   name: str,
-                   description: str,
-                   abstraction: str,
-                   structure: str,
-                   modes_of_introduction: List[str],
-                   likelihood_of_exploit: str,
-                   common_consequences,
-                   related_weaknesses,
-                   last_queried: datetime) -> None:
+    def insert_cwe(self, cwe: CWE, last_queried: datetime) -> None:
         """
         Insert a CWE into the database
 
-        :param cwe_id: The CWE ID to update
-        :param name: The name of the CWE
-        :param description: The description of the CWE
-        :param abstraction: The abstraction of the CWE
-        :param structure: The structure of the CWE
-        :param modes_of_introduction: The modes of introduction for the CWE
-        :param likelihood_of_exploit: The likelihood of exploit of the CWE
-        :param common_consequences: Common consequences of the CWE
-        :param related_weaknesses: Related weaknesses to the CWE
+        :param cwe: CWE DTO with data to insert
         :param last_queried: Time last queried catalog to get this data
         """
 
         cwe_node = Node.create(NodeType.CWE, {
-            'id': cwe_id,
-            'name': name,
-            'description': description,
-            'abstraction': abstraction,
-            'structure': structure,
-            'modes_of_introduction': modes_of_introduction,
-            'likelihood_of_exploit': likelihood_of_exploit,
+            'id': cwe.id,
+            'name': cwe.name,
+            'description': cwe.description,
+            'abstraction': cwe.abstraction,
+            'structure': cwe.structure,
+            'modes_of_introduction': sorted(cwe.modes_of_introduction),
+            'likelihood_of_exploit': cwe.likelihood_of_exploit,
             'last_queried': last_queried})
         self.insert_node(cwe_node, True)
 
         # Add CC relationships
+        common_consequences = sorted(cwe.common_consequences, key=lambda x: (x.scopes, x.impacts))
         for cc in common_consequences:
             cc_node = Node.create(NodeType.CONSEQUENCE,
                                   {'id': hash(cc), 'scopes': cc.scopes, 'impacts': cc.impacts})
@@ -101,6 +85,7 @@ class ThreatActorDatabase(Neo4jDatabase):
                                      cc_node)
 
         # Add RW relationships
+        related_weaknesses = sorted(cwe.related_weaknesses, key=lambda x: (x.cwe_id, x.nature, x.view_id, x.ordinal))
         for rw in related_weaknesses:
             # convert to caps snake case
             rel_type_str = re.sub(r'(?<!^)(?=[A-Z])', '_', rw.nature).upper()
