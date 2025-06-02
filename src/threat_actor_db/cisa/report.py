@@ -9,57 +9,24 @@ import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from datetime import datetime, timezone
-from enum import Enum
 from typing import List
 
 import requests
 from bs4 import BeautifulSoup
 
+from cisa.dto import CISAReport, ReportType
 from db.threat_actor_database import ThreatActorDatabase
 from logger import logger
 
 CISA_ROOT_URL = "https://www.cisa.gov"
 CISA_ADVISORIES_ROOT_URL = f"{CISA_ROOT_URL}/news-events/cybersecurity-advisories"
 CISA_ANALYSIS_ROOT_URL = f"{CISA_ROOT_URL}/news-events/analysis-reports"
-CYBERSECURITY_ADVISORY_FILTER = {"f[0]": "advisory_type:94"}
-CYBERSECURITY_ANALYSIS_FILTER = {"f[0]": "advisory_type:65"}
 
 PAGE_COUNT_RE = re.compile('.*?page=(\\d*)')
 CVE_RE = re.compile('CVE-\\d{4}-\\d*')
 
 MAX_THREADS = os.cpu_count()
-
-
-@dataclass
-class CISAReport:
-    id: str
-    last_updated: datetime
-    stix_json_url: str | None  # stix optional
-    content: str
-
-
-class ReportType(Enum):
-    ADVISORY = CYBERSECURITY_ADVISORY_FILTER
-    ANALYSIS = CYBERSECURITY_ANALYSIS_FILTER
-
-    @classmethod
-    def create(cls, report_name: str) -> "ReportType":
-        """
-        Create a new report type from string
-
-        :param report_name: Name of report type to create
-        :raises ValueError: If name is unrecognized
-        :return: ReportType enum
-        """
-        match report_name.upper():
-            case 'ADVISORY':
-                return ReportType.ADVISORY
-            case 'ANALYSIS':
-                return ReportType.ANALYSIS
-            case _:
-                raise ValueError(f"'{report_name}' is unrecognized report type")
 
 
 class ReportLoader:
@@ -102,20 +69,20 @@ class ReportLoader:
             if a_tag and 'href' in a_tag.attrs and a_tag['href'].endswith('.stix_.json'):
                 stix_url = f"{CISA_ROOT_URL}{a_tag['href']}"
                 break  # found one, break early
+        # create dto
+        report = CISAReport(self._report_type,
+                            report_id.upper(),
+                            datetime.fromisoformat(last_revised[:-1]),
+                            stix_url,
+                            content)
 
-        report_data = CISAReport(report_id.upper(), datetime.fromisoformat(last_revised[:-1]), stix_url, content)
-
-        cve_ids = list({match.upper() for match in CVE_RE.findall(report_data.content)})  # todo - add separate step?
+        cve_ids = list({match.upper() for match in CVE_RE.findall(report.content)})  # todo - add separate step?
         # insert into db
-        self._database.insert_report(self._report_type.name,
-                                     report_data.id,
-                                     report_data.last_updated,
-                                     report_data.stix_json_url,
-                                     report_data.content,
+        self._database.insert_report(report,
                                      datetime.now(timezone.utc),
-                                     f"{self._report_root_url}/{report_data.id}",
+                                     f"{self._report_root_url}/{report.id.lower()}",
                                      cve_ids)
-        logger.debug_msg(f"Saved '{report_data.id}'")
+        logger.debug_msg(f"Saved '{report.id}'")
 
     def load(self, report_ids: List[str]) -> None:
         """
@@ -215,7 +182,7 @@ def load_cisa_reports(database: ThreatActorDatabase, report_type: ReportType, fo
     report_ids = _fetch_all_report_ids(report_type)
     if not force:
         incoming_ids = {rid.upper() for rid in report_ids}
-        seen_ids = set(database.get_all_cisa_report_ids(report_type.name))
+        seen_ids = set(database.get_all_cisa_report_ids(report_type))
         filtered_ids = incoming_ids - seen_ids
         logger.debug_msg(f"Found {len(incoming_ids) - len(filtered_ids)} reports to skip")
         # update ids

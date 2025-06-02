@@ -1,8 +1,6 @@
 import os
 import time
-from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import List
 
 import requests
 from dateutil import parser
@@ -10,6 +8,7 @@ from requests import HTTPError
 
 from db.threat_actor_database import ThreatActorDatabase
 from logger import logger
+from vuln_api.dto import CVE
 
 """
 file: nvd.py
@@ -24,25 +23,6 @@ Adapted from https://github.com/dlg1206/graven/blob/main/graven/graven/worker/vu
 PUBLIC_RATE_LIMIT_SLEEP_SECONDS = 6
 API_RATE_LIMIT_SLEEP_SECONDS = 0.6
 NVD_CVE_ENDPOINT = "https://services.nvd.nist.gov/rest/json/cves/2.0"
-
-
-@dataclass
-class NVDResult:
-    """
-    Data from NVD
-    """
-    cvss: float
-    publish_date: datetime
-    description: str
-    source: str
-    last_queried: datetime
-    cwes: List[str]
-
-    def __post_init__(self):
-        """
-        Ensure description has no newlines or leading or trailing whitespace
-        """
-        self.description = self.description.strip()
 
 
 class CVENotFoundError(IOError):
@@ -77,7 +57,7 @@ class Client:
         else:
             logger.warn("Not using NVD API Key, this will affect query time")
 
-    def fetch_cve(self, cve_id: str) -> NVDResult:
+    def fetch_cve(self, cve_id: str) -> CVE:
         """
         Get CVE data from NVD
 
@@ -112,8 +92,13 @@ class Client:
                    if cwe['description'][0]['value'].startswith('CWE')]
 
         # return results
-        return NVDResult(cvss_score, parser.isoparse(cve['published']), description, nvd_url,
-                         datetime.now(timezone.utc), cwe_ids)
+        return CVE(
+            id=cve_id,
+            cvss=cvss_score,
+            publish_date=parser.isoparse(cve['published']),
+            description=description,
+            source=nvd_url,
+            cwes=cwe_ids)
 
 
 def update_database(database: ThreatActorDatabase, force_update: bool = False) -> None:
@@ -130,8 +115,8 @@ def update_database(database: ThreatActorDatabase, force_update: bool = False) -
     # get and save data
     for cve_id in logger.get_data_queue(cve_ids_to_update, "Querying NVD", "CVE"):
         try:
-            cve_data = nvd_client.fetch_cve(cve_id)
-            database.insert_cve(cve_id, cve_data.description, cve_data.last_queried, cve_data.source, cve_data.cwes)
+            cve = nvd_client.fetch_cve(cve_id)
+            database.insert_cve(cve, datetime.now(timezone.utc))
         except HTTPError as e:
             logger.error_msg(f"{e.response.status_code} | {e.response.url}", e)
         except CVENotFoundError as e:

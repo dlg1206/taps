@@ -8,83 +8,15 @@ Catalogs can be found here: https://cwe.mitre.org/data/downloads.html
 """
 import os
 import xml.etree.ElementTree as et
-from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import List
 
 from db.threat_actor_database import ThreatActorDatabase
 from logger import logger
+from vuln_api.dto import CWE, Consequence, RelatedWeakness
 
 CWE_NAMESPACE = {"cwe": "http://cwe.mitre.org/cwe-7"}
 
 CWE_CATALOG_PATH = f"{os.path.dirname(__file__)}/cwec_v4.17.xml"
-
-
-@dataclass(frozen=True)
-class Consequence:
-    scopes: List[str]
-    impacts: List[str]
-
-    def __hash__(self):
-        """
-        Hash contents to ensure identical
-        """
-        return hash((
-            tuple(sorted(self.scopes)),
-            tuple(sorted(self.impacts)),
-        ))
-
-
-@dataclass(frozen=True)
-class RelatedWeakness:
-    cwe_id: str
-    nature: str
-    view_id: int
-    ordinal: str
-
-
-@dataclass(frozen=True)
-class CWE:
-    """
-    Data from MITRE
-    """
-    name: str
-    description: str
-    """
-    Abstraction
-    https://cwe.mitre.org/documents/cwe_usage/common_terms_cheatsheet.html
-    Pillar Weakness:    These are the highest-level weaknesses that cannot be made any more abstract.
-    
-    Class Weakness:     These are weaknesses that can be described abstractly, 
-                        typically independent of any specific language or technology.
-    
-    Base Weakness:      These weaknesses build on a Class weakness by providing lower-abstraction concepts for two to 
-                        three dimensions, although these concepts are still typically associated with groups of specific 
-                        languages, technologies, or resources.
-    
-    Variant Weakness:   These weaknesses build on a Base weakness by linking to an individual type of language, 
-                        technology, or resource. They typically cover three or more dimensions.
-    
-    Compound:           A weakness that results from two or more individual weaknesses being present together.
-    """
-    abstraction: str
-    """
-    Structure
-    https://cwe.mitre.org/data/reports/chains_and_composites.html
-    
-    composite:  Combination of two or more separate weaknesses that can create a vulnerability, 
-                but only if they all occur all the same time
-                
-    chain:      A sequence of two or more separate weaknesses that can be closely linked together within software,
-                CWE refers to X as "primary" to Y, and Y is "resultant" from X
-   
-    simple:     Self contained, not dependent on anything else
-    """
-    structure: str
-    modes_of_introduction: List[str]
-    likelihood_of_exploit: str
-    common_consequences: List[Consequence]
-    related_weaknesses: List[RelatedWeakness]
 
 
 class Client:
@@ -156,14 +88,15 @@ class Client:
                 ))
         # build CWE DTO
         return CWE(
+            id=cwe_id,
             name=cwe_data.get('Name'),
             description=description,
             abstraction=cwe_data.get('Abstraction'),
             structure=cwe_data.get('Structure'),
-            modes_of_introduction=sorted(modes_of_introduction),
+            modes_of_introduction=modes_of_introduction,
             likelihood_of_exploit=loe,
-            common_consequences=sorted(common_consequences, key=lambda x: (x.scopes, x.impacts)),
-            related_weaknesses=sorted(related_weaknesses, key=lambda x: (x.cwe_id, x.nature, x.view_id, x.ordinal))
+            common_consequences=common_consequences,
+            related_weaknesses=related_weaknesses
         )
 
 
@@ -180,10 +113,8 @@ def update_database(database: ThreatActorDatabase, force_update: bool = False) -
 
     # get and save data
     for cwe_id in logger.get_data_queue(cwe_ids_to_update, "Querying CWE Catalog", "CWE"):
-        w = mitre_client.fetch_weakness(cwe_id)
-        if w:
-            database.insert_cwe(cwe_id, w.name, w.description, w.abstraction, w.structure,
-                                w.modes_of_introduction, w.likelihood_of_exploit,
-                                w.common_consequences, w.related_weaknesses, datetime.now(timezone.utc))
+        cwe = mitre_client.fetch_weakness(cwe_id)
+        if cwe:
+            database.insert_cwe(cwe, datetime.now(timezone.utc))
         logger.debug_msg(f"Updated '{cwe_id}'")
     logger.info(f"Updated {len(cwe_ids_to_update)} CWEs")

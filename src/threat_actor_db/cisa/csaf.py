@@ -9,38 +9,25 @@ import os
 import re
 import subprocess
 from concurrent.futures.thread import ThreadPoolExecutor
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import List
 
 from dateutil import parser
 
+from cisa.dto import CSAF, CSAFType
 from db.threat_actor_database import ThreatActorDatabase
 from logger import logger
 
 RAW_CISA_CSAF_GITHUB = "https://raw.githubusercontent.com/cisagov/CSAF"
 
 CISA_ROOT_URL = "https://www.cisa.gov"
-CISA_ICS_REPORT_ROOT_URL = f"{CISA_ROOT_URL}/ics-advisories"
-CISA_ICSM_REPORT_ROOT_URL = f"{CISA_ROOT_URL}/ics-medical-advisories"
+CISA_ICSA_REPORT_ROOT_URL = f"{CISA_ROOT_URL}/news-events/ics-advisories"
+CISA_ICSM_REPORT_ROOT_URL = f"{CISA_ROOT_URL}/news-events/ics-medical-advisories"
 
 CSAF_FILE_RE = re.compile('((?:va|icsa|icsma).*?)\\.json$')
 
 MAX_THREADS = os.cpu_count()
-
-
-@dataclass
-class CSAF:
-    csaf_id: str
-    title: str
-    initial_release_date: datetime
-    current_release_date: datetime
-    summary: str
-    referenced_cves: List[str]
-
-
-# todo - split into report types (ICS, ICSM, VEX (va))
 
 
 class CSAFRepoUpdateError(Exception):
@@ -83,25 +70,25 @@ class CSAFLoader:
         logger.debug_msg(f"Parsed '{csaf_file_name}'")
         # todo - add link to csaf report cisa website
         csaf = CSAF(
+            CSAFType.create(csaf_file_name),
             tracking.get('id'),
             doc.get('title'),
             parser.isoparse(tracking.get('initial_release_date')),
             parser.isoparse(tracking.get('current_release_date')),
-            summary,
-            referenced_cves
+            summary
         )
+        article_url = None
+        # vex don't have articles
+        if csaf.type != CSAFType.VEX:
+            article_url = f"{CISA_ICSA_REPORT_ROOT_URL if csaf.type == CSAFType.ICSA else CISA_ICSM_REPORT_ROOT_URL}/{csaf.id.lower()}"
         # save
-        self._database.insert_csaf(
-            csaf.csaf_id,
-            csaf.title,
-            csaf.initial_release_date,
-            csaf.current_release_date,
-            csaf.summary,
-            self._commit_hash,
-            datetime.now(timezone.utc),
-            f"{RAW_CISA_CSAF_GITHUB}/{self._commit_hash}/{rel_csaf_file_path}",
-            csaf.referenced_cves
-        )
+        self._database.insert_csaf(csaf,
+                                   self._commit_hash,
+                                   datetime.now(timezone.utc),
+                                   f"{RAW_CISA_CSAF_GITHUB}/{self._commit_hash}/{rel_csaf_file_path}",
+                                   article_url,
+                                   referenced_cves
+                                   )
         logger.debug_msg(f"Saved '{csaf_file_name}'")
 
     def load(self, rel_csaf_file_paths: List[str]) -> None:
