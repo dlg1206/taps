@@ -150,6 +150,7 @@ def _check_for_csaf_repo_updates(repo_root_path: str, local_commit: str) -> str:
         return remote_commit  # remote now == local
     except subprocess.CalledProcessError as e:
         # wrap any subprocess call
+        logger.debug_exp(e)
         raise CSAFRepoUpdateError(repo_root_path) from e
 
 
@@ -167,14 +168,19 @@ def load_cisa_csaf_repo(database: ThreatActorDatabase,
     :param update_csaf: Update if stored CSAF doesn't match local hash (Default: False)
     :param force: Force update, even if it already exists (Default: False)
     """
-    # get local commit,
-    commit_hash = subprocess.run(['git', f'--git-dir={repo_root_path}/.git', 'rev-parse', '--short', '@'],
-                                 check=True,
-                                 capture_output=True,
-                                 text=True).stdout.strip()
-    # update if requested
-    if update_repo:
-        commit_hash = _check_for_csaf_repo_updates(repo_root_path, commit_hash)
+    try:
+        # get local commit,
+        commit_hash = subprocess.run(['git', f'--git-dir={repo_root_path}/.git', 'rev-parse', '--short', '@'],
+                                     check=True,
+                                     capture_output=True,
+                                     text=True).stdout.strip()
+        # update if requested
+        if update_repo:
+            commit_hash = _check_for_csaf_repo_updates(repo_root_path, commit_hash)
+    except subprocess.CalledProcessError as e:
+        logger.fatal(e)
+    except CSAFRepoUpdateError as e:
+        logger.fatal(e)
 
     # if not updating everything
     if not force:

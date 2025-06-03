@@ -53,7 +53,7 @@ class Client:
         self._api_key_available = bool(os.getenv('NVD_API_KEY'))
         self._sleep = API_RATE_LIMIT_SLEEP_SECONDS if self._api_key_available else PUBLIC_RATE_LIMIT_SLEEP_SECONDS
         if self._api_key_available:
-            logger.debug_msg("Using NVD API Key")
+            logger.info("Using NVD API Key")
         else:
             logger.warn("Not using NVD API Key, this will affect query time")
 
