@@ -89,7 +89,10 @@ nodes:
       - "id"
     properties:
       - "class"
-      - "description"
+      - "attack_id"
+      - "attack_description"
+      - "attack_source"
+      - "attack_last_queried"
       - "sources"
     relationships:
       ALSO_KNOWN_AS:

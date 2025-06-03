@@ -18,6 +18,7 @@ class ThreatSource(Enum):
 class Tool:
     id: str
     name: str
+    aliases: List[str] | None
     description: str
 
 

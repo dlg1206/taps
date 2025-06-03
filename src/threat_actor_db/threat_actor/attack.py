@@ -13,7 +13,7 @@ from aiohttp import ClientSession
 from bs4 import BeautifulSoup
 
 from db.threat_actor_database import ThreatActorDatabase
-from threat_actor.dto import ThreatActor, ThreatSource
+from threat_actor.dto import ThreatActor, ThreatSource, Tool
 from util.keyword_search import CountryFilter
 from util.logger import logger
 
@@ -116,15 +116,23 @@ class AttackThreatActorLoader:
             associated_groups = cells[2].get_text(strip=True).split(',')
             description = " ".join(p.get_text(strip=True) for p in cells[3].find_all("p"))
 
+            logger.info(f"Parsed '{name}'")
             if self._threat_type == ThreatType.ACTOR:
                 dtos.append(ThreatActor(group_id,
                                         name,
                                         associated_groups if associated_groups else None,
                                         description))
-                logger.info(f"Parsed '{name}'")
             else:
-                # todo - just save report
-                data = None  # todo
+                data = Tool(group_id,
+                            name,
+                            associated_groups if associated_groups else None,
+                            description)
+                self._database.insert_threat_group(ThreatSource.ATTACK,
+                                                   data,
+                                                   datetime.now(timezone.utc),
+                                                   f"{self._threat_root_url}/{data.id}",
+                                                   self._country_filter.find_countries(description))
+
         # if fetching tools, done
         if self._threat_type == ThreatType.TOOL:
             return
@@ -133,12 +141,12 @@ class AttackThreatActorLoader:
         reports_saved = 0
         errors = 0
         for future in logger.get_data_queue(futures, "Fetching Threat Actor tooling details", "Actor", is_async=True):
-            # try:
-            await future
-            reports_saved += 1
-            # except Exception as e:
-            #     logger.error_exp(e)
-            #     errors += 1
+            try:
+                await future
+                reports_saved += 1
+            except Exception as e:
+                logger.error_exp(e)
+                errors += 1
 
         logger.info(f"Parsed and saved {reports_saved} {self._threat_type.name} Reports with {errors} errors")
 

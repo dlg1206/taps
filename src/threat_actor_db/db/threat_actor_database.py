@@ -12,7 +12,7 @@ from typing import List
 from cisa.dto import CSAF, CISAReport, ReportType
 from db.database import Neo4jDatabase
 from db.entity import Node, NodeType, RelationshipType, Relationship
-from threat_actor.dto import ThreatSource, ThreatActor
+from threat_actor.dto import ThreatSource, ThreatActor, Tool
 from vuln_api.dto import CWE, CVE
 
 
@@ -163,7 +163,7 @@ class ThreatActorDatabase(Neo4jDatabase):
 
     def insert_threat_group(self,
                             threat_source: ThreatSource,
-                            data: ThreatActor,
+                            data: ThreatActor | Tool,
                             last_queried: datetime,
                             source: str,
                             referenced_countries: List[str] = None,
@@ -178,16 +178,16 @@ class ThreatActorDatabase(Neo4jDatabase):
         :param referenced_countries: List of countries referenced in the description
         :param referenced_tools: List of tools referenced in the description
         """
-        if isinstance(data, ThreatActor):
-            node = Node.create(NodeType.ACTOR, {
-                'id': data.name,
-                f'{threat_source.value}_id': data.id,
-                f'{threat_source.value}_description': data.description,
-                f'{threat_source.value}_source': source,
-                f'{threat_source.value}_last_queried': last_queried,
-            })
-        else:
-            return  # todo
+        node_type = NodeType.ACTOR if isinstance(data, ThreatActor) else NodeType.TOOL
+
+        node = Node.create(node_type, {
+            'id': data.name,
+            f'{threat_source.value}_id': data.id,
+            f'{threat_source.value}_description': data.description,
+            f'{threat_source.value}_source': source,
+            f'{threat_source.value}_last_queried': last_queried,
+        })
+
         self.insert_node(node, True)
 
         # add Country relationships
