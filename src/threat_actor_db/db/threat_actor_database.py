@@ -12,6 +12,7 @@ from typing import List
 from cisa.dto import CSAF, CISAReport, ReportType
 from db.database import Neo4jDatabase
 from db.entity import Node, NodeType, RelationshipType, Relationship
+from threat_actor.dto import ThreatSource, ThreatActor, Tool
 from vuln_api.dto import CWE, CVE
 
 
@@ -22,14 +23,36 @@ class ThreatActorDatabase(Neo4jDatabase):
         """
         super().__init__()
 
+    def _insert_references(self, root_node: Node, ref_node_type: NodeType, reference_ids: List[str], rel_type: RelationshipType = RelationshipType.REFERENCES) -> None:
+        """
+        Insert a collection of reference relationships between a node and another
+        
+        :param root_node: Node that made the reference
+        :param ref_node_type: Type of node the root references
+        :param reference_ids: List of IDs from the reference node
+        :param rel_type: Optional relationship type (Default: REFERENCES)
+        """
+        for ref_id in reference_ids:
+            # insert node and reference to id
+            ref_node = Node.create(ref_node_type, {'id': ref_id})
+            self.insert_relationship(root_node,
+                                     root_node.create_relationship_to(ref_node_type, rel_type),
+                                     ref_node)
+
     def insert_cve(self,
                    cve: CVE,
-                   last_queried: datetime) -> None:
+                   last_queried: datetime,
+                   referenced_countries: List[str] = None,
+                   referenced_threat_actors: List[str] = None,
+                   referenced_tools: List[str] = None) -> None:
         """
         Insert a CVE into the database and any associated CWEs
 
         :param cve: CVE DTO with data from NVD
         :param last_queried: Time last queried NVD to get this data
+        :param referenced_countries: Optional list of countries referenced in the description
+        :param referenced_threat_actors: Optional list of Actors referenced in the description
+        :param referenced_tools: Optional list of Tools referenced in the description
         """
         cve_node = Node.create(NodeType.CVE, {
             'id': cve.id,
@@ -47,6 +70,13 @@ class ThreatActorDatabase(Neo4jDatabase):
             self.insert_relationship(cve_node,
                                      cve_node.create_relationship_to(cwe_node.type, RelationshipType.HAS_WEAKNESS),
                                      cwe_node)
+        # add references if any
+        if referenced_countries:
+            self._insert_references(cve_node, NodeType.COUNTRY, referenced_countries)
+        if referenced_threat_actors:
+            self._insert_references(cve_node, NodeType.ACTOR, referenced_threat_actors)
+        if referenced_tools:
+            self._insert_references(cve_node, NodeType.TOOL, referenced_tools)
 
     def insert_cwe(self, cwe: CWE, last_queried: datetime) -> None:
         """
@@ -95,7 +125,10 @@ class ThreatActorDatabase(Neo4jDatabase):
                     last_queried: datetime,
                     source: str,
                     article: str,
-                    referenced_cves: List[str]) -> None:
+                    referenced_cves: List[str] = None,
+                    referenced_countries: List[str] = None,
+                    referenced_threat_actors: List[str] = None,
+                    referenced_tools: List[str] = None) -> None:
         """
         Insert a CISA CSAF into the database
 
@@ -106,6 +139,9 @@ class ThreatActorDatabase(Neo4jDatabase):
         :param source: GitHub URL of the CSAF
         :param article: URL of CISA article about the CSAF
         :param referenced_cves: List of CVEs referenced in this CSAF
+        :param referenced_countries: Optional list of countries referenced in the description
+        :param referenced_threat_actors: Optional list of Actors referenced in the description
+        :param referenced_tools: Optional list of Tools referenced in the description
         """
 
         csaf_node = Node.create(NodeType.CISA_CSAF, {
@@ -122,18 +158,24 @@ class ThreatActorDatabase(Neo4jDatabase):
         })
         self.insert_node(csaf_node, True)
 
-        # add CVE relationships
-        for cve in referenced_cves:
-            cve_node = Node.create(NodeType.CVE, {'id': cve})
-            # insert csaf to cve
-            rel = csaf_node.create_relationship_to(cve_node.type, RelationshipType.REFERENCES)
-            self.insert_relationship(csaf_node, rel, cve_node)
+        # add references if any
+        if referenced_cves:
+            self._insert_references(csaf_node, NodeType.CVE, referenced_cves)
+        if referenced_countries:
+            self._insert_references(csaf_node, NodeType.COUNTRY, referenced_countries)
+        if referenced_threat_actors:
+            self._insert_references(csaf_node, NodeType.ACTOR, referenced_threat_actors)
+        if referenced_tools:
+            self._insert_references(csaf_node, NodeType.TOOL, referenced_tools)
 
     def insert_report(self,
                       report: CISAReport,
                       last_queried: datetime,
                       source: str,
-                      referenced_cves: List[str]) -> None:
+                      referenced_cves: List[str],
+                      referenced_countries: List[str] = None,
+                      referenced_threat_actors: List[str] = None,
+                      referenced_tools: List[str] = None) -> None:
         """
         Insert a CISA Advisory or Analysis into the database
 
@@ -141,6 +183,9 @@ class ThreatActorDatabase(Neo4jDatabase):
         :param last_queried: Last queried from the url
         :param source: Link to CISA article
         :param referenced_cves: List of CVEs referenced in this advisory
+        :param referenced_countries: Optional list of countries referenced in the description
+        :param referenced_threat_actors: Optional list of Actors referenced in the description
+        :param referenced_tools: Optional list of Tools referenced in the description
         """
         node_type = NodeType.CISA_ADVISORY if report.type == ReportType.ADVISORY else NodeType.CISA_ANALYSIS
         advisory_node = Node.create(node_type, {
@@ -153,18 +198,67 @@ class ThreatActorDatabase(Neo4jDatabase):
         })
         self.insert_node(advisory_node, True)
 
-        # add CVE relationships
-        for cve in referenced_cves:
-            cve_node = Node.create(NodeType.CVE, {'id': cve})
-            # insert advisory to cve
-            rel = advisory_node.create_relationship_to(cve_node.type, RelationshipType.REFERENCES)
-            self.insert_relationship(advisory_node, rel, cve_node)
+        # add references if any
+        if referenced_cves:
+            self._insert_references(advisory_node, NodeType.CVE, referenced_cves)
+        if referenced_countries:
+            self._insert_references(advisory_node, NodeType.COUNTRY, referenced_countries)
+        if referenced_threat_actors:
+            self._insert_references(advisory_node, NodeType.ACTOR, referenced_threat_actors)
+        if referenced_tools:
+            self._insert_references(advisory_node, NodeType.TOOL, referenced_tools)
 
-    def get_all_cves_ids(self, never_queried: bool = False) -> List[str]:
+    def insert_threat_group(self,
+                            threat_source: ThreatSource,
+                            data: ThreatActor | Tool,
+                            last_queried: datetime,
+                            source: str,
+                            referenced_countries: List[str] = None,
+                            referenced_tools: List[str] = None) -> None:
+        """
+        Insert a threat Actor or tool into the database
+
+        :param threat_source: Enum that maps to the corresponding source of the data (MITRE ATT&CK, Unit42, etc)
+        :param data: DTO with details
+        :param last_queried: Last queried from the url
+        :param source: Link to source report
+        :param referenced_countries: List of countries referenced in the description
+        :param referenced_tools: List of tools referenced in the description
+        """
+        node_type = NodeType.ACTOR if isinstance(data, ThreatActor) else NodeType.TOOL
+
+        node = Node.create(node_type, {
+            'id': data.name,
+            f'{threat_source.value}_id': data.id,
+            f'{threat_source.value}_description': data.description,
+            f'{threat_source.value}_source': source,
+            f'{threat_source.value}_last_queried': last_queried,
+        })
+
+        self.insert_node(node, True)
+
+        # add aliases
+        for alias in data.aliases if data.aliases else []:
+            alias_node = Node.create(node_type, {'id': alias})
+            # insert cwe and cc
+            self.insert_relationship(node,
+                                     node.create_relationship_to(node_type, RelationshipType.ALSO_KNOWN_AS, {'sources': source}),
+                                     alias_node)
+
+        # add Country relationships
+        if referenced_countries:
+            self._insert_references(node, NodeType.COUNTRY, referenced_countries)
+
+        # add Tool relationships
+        if isinstance(data, ThreatActor) and referenced_tools:
+            self._insert_references(node, NodeType.TOOL, referenced_tools, RelationshipType.USED)
+
+    def get_all_cves_ids(self, never_queried: bool = False, of_interest: bool = False) -> List[str]:
         """
         Get all CVE ids from the database
 
         :param never_queried: Only get the CVEs that have never been queried from the NVD API
+        :param of_interest: Only get the CVEs that have been exploited or referenced
         :raises RuntimeError: If attempt to insert using a closed connection
         :return: list of CVE ids
         """
@@ -172,7 +266,12 @@ class ThreatActorDatabase(Neo4jDatabase):
         if not self._driver:
             raise RuntimeError("Database driver is not initialized")
         # build query
-        query = f"MATCH (n:{NodeType.CVE.value})"
+        if of_interest:
+            query = (f"MATCH (a:{NodeType.ACTOR.value}|{NodeType.TOOL.value})"
+                     f"-[r:{RelationshipType.EXPLOITED.value}|{RelationshipType.REFERENCES.value}]->"
+                     f"(n:{NodeType.CVE.value})")
+        else:
+            query = f"MATCH (n:{NodeType.CVE.value})"
         if never_queried:
             query += " WHERE n.last_queried IS NULL"
         query += " RETURN n.id"
@@ -237,6 +336,40 @@ class ThreatActorDatabase(Neo4jDatabase):
         node_type = NodeType.CISA_ADVISORY if report_type == ReportType.ADVISORY else NodeType.CISA_ANALYSIS
         # build query
         query = f"MATCH (n:{node_type.value}) RETURN n.id"
+        # exe and return results
+        with self._driver.session() as session:
+            results = session.run(query)
+            return [record["n.id"] for record in results]
+
+    def get_all_threat_actor_names(self) -> List[str]:
+        """
+        Get all Threat actor names from the database
+
+        :raises RuntimeError: If attempt to insert using a closed connection
+        :return: list of threat actor ids
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # build query
+        query = f"MATCH (n:{NodeType.ACTOR.value}) RETURN n.id"
+        # exe and return results
+        with self._driver.session() as session:
+            results = session.run(query)
+            return [record["n.id"] for record in results]
+
+    def get_all_tool_names(self) -> List[str]:
+        """
+        Get all tool names from the database
+
+        :raises RuntimeError: If attempt to insert using a closed connection
+        :return: list of tool  ids
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # build query
+        query = f"MATCH (n:{NodeType.TOOL.value}) RETURN n.id"
         # exe and return results
         with self._driver.session() as session:
             results = session.run(query)

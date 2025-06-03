@@ -6,7 +6,8 @@ from cisa.csaf import load_cisa_csaf_repo
 from cisa.report import load_cisa_reports, ReportType
 from db.load import CSVLoader
 from db.threat_actor_database import ThreatActorDatabase
-from logger import Level, logger
+from threat_actor.attack import load_attack_details, ThreatType
+from util.logger import Level, logger
 from vuln_api import nvd, mitre
 
 PROG_NAME = 'threat_actor_db'
@@ -37,7 +38,7 @@ def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
                 mitre.update_database(database)
         # Update CVE details with data from NVD
         case 'update':
-            nvd.update_database(database, args.force)
+            nvd.update_database(database, args.of_interest, args.force)
             mitre.update_database(database, args.force)
         # load the cisa csaf directory
         case 'load-csaf':
@@ -45,6 +46,9 @@ def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
         # Check for CISA advisories and load them into the database
         case 'load-advisory':
             load_cisa_reports(database, ReportType.create(args.report_type), args.force)
+        # Check for threat actor sources
+        case 'load-attack':
+            load_attack_details(database, ThreatType.create(args.threat_type))
 
 
 def _create_parser() -> ArgumentParser:
@@ -76,6 +80,10 @@ def _create_parser() -> ArgumentParser:
     update = commands.add_parser('update',
                                  help="Search NVD to update CVEs with data",
                                  description="Search NVD to update CVEs with data and add CWE data")
+    update.add_argument('--of-interest',
+                        help="Only query for CVEs that have direct connection to a tool or threat actor",
+                        action='store_true',
+                        default=False)
     update.add_argument('-f', '--force',
                         help="Overwrite existing data from NVD if it exists",
                         action='store_true',
@@ -147,6 +155,14 @@ Relationship Data
     load_advisory.add_argument('-f', '--force',
                                help="Overwrite existing data",
                                action='store_true')
+
+    # load attack command
+    load_advisory = commands.add_parser('load-attack',
+                                        help="Load the MITRE ATT&CK threat actors and tools into the db",
+                                        description="Load the MITRE ATT&CK threat actors and tools into the db")
+    load_advisory.add_argument('-t', '--threat-type',
+                               help="Determine which threat type to save",
+                               choices=[ThreatType.ACTOR.name.lower(), ThreatType.TOOL.name.lower()])
 
     return parser
 

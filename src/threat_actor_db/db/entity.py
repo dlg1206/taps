@@ -1,4 +1,4 @@
-import uuid
+import hashlib
 from abc import ABC
 from enum import Enum
 from typing import List, Set, Dict, Any
@@ -174,12 +174,17 @@ class Entity(ABC):
         if not entity_schema:
             entity_schema = {}
         # params are valid
-        self._id = uuid.uuid4()
         self._type: NodeType | RelationshipType = entity_type
         # split between required and properties
         required_property_keys = set(entity_schema.get('required_properties', []))
         self._required_properties: Dict[str, str | int] = {k: properties.get(k) for k in required_property_keys}
         self._properties: Dict[str, Any] = {k: v for k, v in properties.items() if k not in required_property_keys}
+        # build a semi unique id for matching
+        match_id = ""
+        for key in sorted(self._required_properties):
+            value = self._required_properties[key]
+            match_id += str(value)
+        self._match_id = hashlib.md5(match_id.lower().encode('utf-8')).hexdigest()
 
     @classmethod
     def _create(cls, entity_type: NodeType | RelationshipType, properties: Dict[str, Any] = None) -> "Entity":
@@ -193,8 +198,8 @@ class Entity(ABC):
         return cls(entity_type, properties)
 
     @property
-    def id(self):
-        return self._id
+    def match_id(self):
+        return self._match_id
 
     @property
     def type(self):

@@ -3,7 +3,7 @@ import os
 
 from db.database import Neo4jDatabase
 from db.entity import Node, NodeType, Relationship
-from logger import logger
+from util.logger import logger
 
 """
 File: load.py
