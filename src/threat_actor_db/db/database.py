@@ -90,12 +90,9 @@ class Neo4jDatabase:
         logger.info("Initializing database")
         with self._driver.session() as session:
             # enforce for unique keys
-            for node_label, details in _NODE_SCHEMA.items():
-                # todo - for now all required properties must be unique
-                for unique_key in details.get('required_properties', []):
-                    # Create the constraint query dynamically
-                    session.run(
-                        f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:{node_label}) REQUIRE n.{unique_key} IS UNIQUE;")
+            for node_label in _NODE_SCHEMA.keys():
+                # Create the constraint query dynamically
+                session.run(f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:{node_label}) REQUIRE n.match_id IS UNIQUE;")
         logger.info("Database initialized")
 
     def insert_node(self, node: Node, upsert: bool = False) -> bool:
@@ -111,22 +108,28 @@ class Neo4jDatabase:
         if not self._driver:
             raise RuntimeError("Database driver is not initialized")
 
-        query = f"{'MERGE' if upsert else 'CREATE'} (n:{node.type.value}"
+        # query = f"{'MERGE' if upsert else 'CREATE'} (n:{node.type.value}"
+        # always use match id
+        query = f"{'MERGE' if upsert else 'CREATE'} (n:{node.type.value} {{match_id: '{node.match_id}'}})"
         # add constraints
-        if node.required_properties:
-            # append keys
-            composite_key = "{" + ", ".join([f"{k}: ${k}" for k in node.required_properties]) + "}"
-            query += f" {composite_key})"
-        else:
-            query += ")"
-
+        # if node.required_properties:
+        #     # append keys
+        #     composite_key = "{" + ", ".join([f"{k}: ${k}" for k in node.required_properties]) + "}"
+        #     query += f" {composite_key})"
+        # else:
+        #     query += ")"
         # add properties
+        set_expressions = set()
+        if node.required_properties:
+            set_expressions.update([f"n.{k} = ${k}" for k in node.required_properties])
         if node.properties:
-            set_clause = ", ".join([f"n.{k} = ${k}" for k in node.properties])
-            if upsert:
-                query = f"{query} ON CREATE SET {set_clause} ON MATCH SET {set_clause}"
-            else:
-                query = f"{query} SET {set_clause}"
+            set_expressions.update([f"n.{k} = ${k}" for k in node.properties])
+
+        set_clause = ", ".join(set_expressions)
+        if upsert:
+            query = f"{query} ON CREATE SET {set_clause} ON MATCH SET {set_clause}"
+        else:
+            query = f"{query} SET {set_clause}"
 
         # execute query
         for attempt in range(MAX_ATTEMPTS):

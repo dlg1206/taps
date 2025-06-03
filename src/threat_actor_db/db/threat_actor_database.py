@@ -12,6 +12,7 @@ from typing import List
 from cisa.dto import CSAF, CISAReport, ReportType
 from db.database import Neo4jDatabase
 from db.entity import Node, NodeType, RelationshipType, Relationship
+from threat_actor.dto import ThreatSource, ThreatActor
 from vuln_api.dto import CWE, CVE
 
 
@@ -159,6 +160,50 @@ class ThreatActorDatabase(Neo4jDatabase):
             # insert advisory to cve
             rel = advisory_node.create_relationship_to(cve_node.type, RelationshipType.REFERENCES)
             self.insert_relationship(advisory_node, rel, cve_node)
+
+    def insert_threat_group(self,
+                            threat_source: ThreatSource,
+                            data: ThreatActor,
+                            last_queried: datetime,
+                            source: str,
+                            referenced_countries: List[str] = None,
+                            referenced_tools: List[str] = None) -> None:
+        """
+        Insert a threat Actor or tool into the database
+
+        :param threat_source: Enum that maps to the corresponding source of the data (MITRE ATT&CK, Unit42, etc)
+        :param data: DTO with details
+        :param last_queried: Last queried from the url
+        :param source: Link to source report
+        :param referenced_countries: List of countries referenced in the description
+        :param referenced_tools: List of tools referenced in the description
+        """
+        if isinstance(data, ThreatActor):
+            node = Node.create(NodeType.ACTOR, {
+                'id': data.name,
+                f'{threat_source.value}_id': data.id,
+                f'{threat_source.value}_description': data.description,
+                f'{threat_source.value}_source': source,
+                f'{threat_source.value}_last_queried': last_queried,
+            })
+        else:
+            return  # todo
+        self.insert_node(node, True)
+
+        # add Country relationships
+        for country in referenced_countries if referenced_countries else []:
+            c = Node.create(NodeType.COUNTRY, {'id': country})
+            # insert node to country
+            rel = node.create_relationship_to(c.type, RelationshipType.ASSOCIATED_WITH)
+            self.insert_relationship(node, rel, c)
+
+        # add Tool relationships
+        if isinstance(data, ThreatActor):
+            for t in referenced_tools if referenced_tools else []:
+                tool = Node.create(NodeType.TOOL, {'id': t})
+                # insert node to tool
+                rel = node.create_relationship_to(tool.type, RelationshipType.USED)
+                self.insert_relationship(node, rel, tool)
 
     def get_all_cves_ids(self, never_queried: bool = False) -> List[str]:
         """

@@ -5,6 +5,10 @@ nodes:
       - "id"
     properties:
       - "description"
+      - "attack_id"
+      - "attack_description"
+      - "attack_source"
+      - "attack_last_queried"
       - "sources"
     relationships:
       ALSO_KNOWN_AS:
@@ -28,6 +32,8 @@ nodes:
   Country:
     required_properties:
       - "id"
+    properties:
+      - "hash_id"
 
   CVE:
     required_properties:
@@ -86,6 +92,8 @@ nodes:
       - "description"
       - "sources"
     relationships:
+      ALSO_KNOWN_AS:
+        - "Tool"
       ASSOCIATED_WITH:
         - "Campaign"
         - "Country"

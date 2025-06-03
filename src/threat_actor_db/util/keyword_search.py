@@ -38,6 +38,7 @@ class CountryFilter:
                 hits.add(name)
         return sorted(hits)
 
+
 def find_cves(text: str) -> List[str]:
     """
     Find all CVEs in a given text
