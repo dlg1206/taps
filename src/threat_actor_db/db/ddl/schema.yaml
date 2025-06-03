@@ -49,7 +49,10 @@ nodes:
         - "Campaign"
       HAS_WEAKNESS:
         - "CWE"
-
+      REFERENCES:
+        - "Actor"
+        - "Tool"
+        - "Country"
   CWE:
     required_properties:
       - "id"
@@ -119,6 +122,9 @@ nodes:
     relationships:
       REFERENCES:
         - "CVE"
+        - "Actor"
+        - "Tool"
+        - "Country"
 
   CISA_Advisory:
     required_properties:
@@ -132,6 +138,9 @@ nodes:
     relationships:
       REFERENCES:
         - "CVE"
+        - "Actor"
+        - "Tool"
+        - "Country"
 
   CISA_Analysis:
     required_properties:
@@ -145,6 +154,9 @@ nodes:
     relationships:
       REFERENCES:
         - "CVE"
+        - "Actor"
+        - "Tool"
+        - "Country"
 
 
 relationships:

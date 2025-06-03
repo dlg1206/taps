@@ -17,7 +17,7 @@ from bs4 import BeautifulSoup
 
 from cisa.dto import CISAReport, ReportType
 from db.threat_actor_database import ThreatActorDatabase
-from util.keyword_search import find_cves
+from util.filter import find_cves, CountryFilter, Filter
 from util.logger import logger
 
 CISA_ROOT_URL = "https://www.cisa.gov"
@@ -41,6 +41,9 @@ class ReportLoader:
         self._report_type = report_type
         self._report_root_url = CISA_ADVISORIES_ROOT_URL if report_type == ReportType.ADVISORY \
             else CISA_ANALYSIS_ROOT_URL
+        self._country_filter = CountryFilter()
+        self._tool_filter = Filter(set(database.get_all_tool_names()))
+        self._actor_filter = Filter(set(database.get_all_threat_actor_names()))
 
     def _save_report_task(self, report_id: str) -> None:
         """
@@ -75,13 +78,18 @@ class ReportLoader:
                             datetime.fromisoformat(last_revised[:-1]),
                             stix_url,
                             content)
-
-        cve_ids = find_cves(report.content)  # todo - add separate step?
         # insert into db
+        ref_cve = find_cves(report.content)
+        ref_country = self._country_filter.find_keywords(report.content)
+        ref_tool = self._tool_filter.find_keywords(report.content)
+        ref_actor = self._actor_filter.find_keywords(report.content)
         self._database.insert_report(report,
                                      datetime.now(timezone.utc),
                                      f"{self._report_root_url}/{report.id.lower()}",
-                                     cve_ids)
+                                     ref_cve,
+                                     ref_country,
+                                     ref_actor,
+                                     ref_tool)
         logger.debug_msg(f"Saved '{report.id}'")
 
     def load(self, report_ids: List[str]) -> None:

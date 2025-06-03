@@ -17,6 +17,7 @@ from dateutil import parser
 
 from cisa.dto import CSAF, CSAFType
 from db.threat_actor_database import ThreatActorDatabase
+from util.filter import CountryFilter, Filter
 from util.logger import logger
 
 RAW_CISA_CSAF_GITHUB = "https://raw.githubusercontent.com/cisagov/CSAF"
@@ -48,6 +49,9 @@ class CSAFLoader:
         self._database = database
         self._repo_root_path = repo_root_path
         self._commit_hash = commit_hash
+        self._country_filter = CountryFilter()
+        self._tool_filter = Filter(set(database.get_all_tool_names()))
+        self._actor_filter = Filter(set(database.get_all_threat_actor_names()))
 
     def _save_csaf_task(self, rel_csaf_file_path: str) -> None:
         """
@@ -82,13 +86,18 @@ class CSAFLoader:
         if csaf.type != CSAFType.VEX:
             article_url = f"{CISA_ICSA_REPORT_ROOT_URL if csaf.type == CSAFType.ICSA else CISA_ICSM_REPORT_ROOT_URL}/{csaf.id.lower()}"
         # save
+        ref_country = self._country_filter.find_keywords(csaf.summary)
+        ref_tool = self._tool_filter.find_keywords(csaf.summary)
+        ref_actor = self._actor_filter.find_keywords(csaf.summary)
         self._database.insert_csaf(csaf,
                                    self._commit_hash,
                                    datetime.now(timezone.utc),
                                    f"{RAW_CISA_CSAF_GITHUB}/{self._commit_hash}/{rel_csaf_file_path}",
                                    article_url,
-                                   referenced_cves
-                                   )
+                                   referenced_cves,
+                                   ref_country,
+                                   ref_actor,
+                                   ref_tool)
         logger.debug_msg(f"Saved '{csaf_file_name}'")
 
     def load(self, rel_csaf_file_paths: List[str]) -> None:

@@ -14,7 +14,7 @@ from bs4 import BeautifulSoup
 
 from db.threat_actor_database import ThreatActorDatabase
 from threat_actor.dto import ThreatActor, ThreatSource, Tool
-from util.keyword_search import CountryFilter
+from util.filter import CountryFilter
 from util.logger import logger
 
 MITRE_ATTACK_GROUP_ROOT_URL = "https://attack.mitre.org/groups"

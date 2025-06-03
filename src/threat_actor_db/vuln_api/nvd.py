@@ -7,6 +7,7 @@ from dateutil import parser
 from requests import HTTPError
 
 from db.threat_actor_database import ThreatActorDatabase
+from util.filter import CountryFilter, Filter
 from util.logger import logger
 from vuln_api.dto import CVE
 
@@ -109,6 +110,9 @@ def update_database(database: ThreatActorDatabase, force_update: bool = False) -
     :param force_update: Overwrite existing data (Default: False)
     """
     nvd_client = Client()
+    country_filter = CountryFilter()
+    tool_filter = Filter(set(database.get_all_tool_names()))
+    actor_filter = Filter(set(database.get_all_threat_actor_names()))
     # get cves
     cve_ids_to_update = database.get_all_cves_ids(not force_update)  # if !forced, only get ids that need update
 
@@ -116,7 +120,10 @@ def update_database(database: ThreatActorDatabase, force_update: bool = False) -
     for cve_id in logger.get_data_queue(cve_ids_to_update, "Querying NVD", "CVE"):
         try:
             cve = nvd_client.fetch_cve(cve_id)
-            database.insert_cve(cve, datetime.now(timezone.utc))
+            ref_country = country_filter.find_keywords(cve.description)
+            ref_tool = tool_filter.find_keywords(cve.description)
+            ref_actor = actor_filter.find_keywords(cve.description)
+            database.insert_cve(cve, datetime.now(timezone.utc), ref_country, ref_actor, ref_tool)
         except HTTPError as e:
             logger.error_msg(f"{e.response.status_code} | {e.response.url}", e)
         except CVENotFoundError as e:
