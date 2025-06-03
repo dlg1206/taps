@@ -11,7 +11,7 @@ import xml.etree.ElementTree as et
 from datetime import datetime, timezone
 
 from db.threat_actor_database import ThreatActorDatabase
-from logger import logger
+from util.logger import logger
 from vuln_api.dto import CWE, Consequence, RelatedWeakness
 
 CWE_NAMESPACE = {"cwe": "http://cwe.mitre.org/cwe-7"}

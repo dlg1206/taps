@@ -17,7 +17,7 @@ from dateutil import parser
 
 from cisa.dto import CSAF, CSAFType
 from db.threat_actor_database import ThreatActorDatabase
-from logger import logger
+from util.logger import logger
 
 RAW_CISA_CSAF_GITHUB = "https://raw.githubusercontent.com/cisagov/CSAF"
 

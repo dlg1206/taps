@@ -6,7 +6,7 @@ from neo4j.exceptions import ConstraintError, TransientError
 
 from db import _NODE_SCHEMA
 from db.entity import Node, Relationship
-from logger import logger
+from util.logger import logger
 
 """
 File: database.py

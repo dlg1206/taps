@@ -7,7 +7,7 @@ from dateutil import parser
 from requests import HTTPError
 
 from db.threat_actor_database import ThreatActorDatabase
-from logger import logger
+from util.logger import logger
 from vuln_api.dto import CVE
 
 """

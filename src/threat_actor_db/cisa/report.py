@@ -17,14 +17,14 @@ from bs4 import BeautifulSoup
 
 from cisa.dto import CISAReport, ReportType
 from db.threat_actor_database import ThreatActorDatabase
-from logger import logger
+from util.keyword_search import find_cves
+from util.logger import logger
 
 CISA_ROOT_URL = "https://www.cisa.gov"
 CISA_ADVISORIES_ROOT_URL = f"{CISA_ROOT_URL}/news-events/cybersecurity-advisories"
 CISA_ANALYSIS_ROOT_URL = f"{CISA_ROOT_URL}/news-events/analysis-reports"
 
 PAGE_COUNT_RE = re.compile('.*?page=(\\d*)')
-CVE_RE = re.compile('CVE-\\d{4}-\\d*')
 
 MAX_THREADS = os.cpu_count()
 
@@ -76,7 +76,7 @@ class ReportLoader:
                             stix_url,
                             content)
 
-        cve_ids = list({match.upper() for match in CVE_RE.findall(report.content)})  # todo - add separate step?
+        cve_ids = find_cves(report.content)  # todo - add separate step?
         # insert into db
         self._database.insert_report(report,
                                      datetime.now(timezone.utc),
