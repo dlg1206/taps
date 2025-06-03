@@ -21,6 +21,11 @@ nodes:
         - "CVE"
       USED:
         - "Tool"
+      REFERENCES:
+        - "CVE"
+        - "Actor"
+        - "Tool"
+        - "Country"
 
   Campaign:
     required_properties:
@@ -100,6 +105,11 @@ nodes:
     relationships:
       ALSO_KNOWN_AS:
         - "Tool"
+      REFERENCES:
+        - "CVE"
+        - "Actor"
+        - "Tool"
+        - "Country"
       ASSOCIATED_WITH:
         - "Campaign"
         - "Country"

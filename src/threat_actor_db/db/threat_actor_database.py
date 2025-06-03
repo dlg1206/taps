@@ -23,19 +23,20 @@ class ThreatActorDatabase(Neo4jDatabase):
         """
         super().__init__()
 
-    def _insert_references(self, root_node: Node, ref_node_type: NodeType, reference_ids: List[str]) -> None:
+    def _insert_references(self, root_node: Node, ref_node_type: NodeType, reference_ids: List[str], rel_type: RelationshipType = RelationshipType.REFERENCES) -> None:
         """
         Insert a collection of reference relationships between a node and another
         
         :param root_node: Node that made the reference
         :param ref_node_type: Type of node the root references
         :param reference_ids: List of IDs from the reference node
+        :param rel_type: Optional relationship type (Default: REFERENCES)
         """
         for ref_id in reference_ids:
             # insert node and reference to id
             ref_node = Node.create(ref_node_type, {'id': ref_id})
             self.insert_relationship(root_node,
-                                     root_node.create_relationship_to(ref_node_type, RelationshipType.REFERENCES),
+                                     root_node.create_relationship_to(ref_node_type, rel_type),
                                      ref_node)
 
     def insert_cve(self,
@@ -236,13 +237,21 @@ class ThreatActorDatabase(Neo4jDatabase):
 
         self.insert_node(node, True)
 
+        # add aliases
+        for alias in data.aliases if data.aliases else []:
+            alias_node = Node.create(node_type, {'id': alias})
+            # insert cwe and cc
+            self.insert_relationship(node,
+                                     node.create_relationship_to(node_type, RelationshipType.ALSO_KNOWN_AS, {'sources': source}),
+                                     alias_node)
+
         # add Country relationships
         if referenced_countries:
             self._insert_references(node, NodeType.COUNTRY, referenced_countries)
 
         # add Tool relationships
         if isinstance(data, ThreatActor) and referenced_tools:
-            self._insert_references(node, NodeType.TOOL, referenced_tools)
+            self._insert_references(node, NodeType.TOOL, referenced_tools, RelationshipType.USED)
 
     def get_all_cves_ids(self, never_queried: bool = False, of_interest: bool = False) -> List[str]:
         """

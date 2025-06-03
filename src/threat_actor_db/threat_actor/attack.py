@@ -83,7 +83,7 @@ class AttackThreatActorLoader:
         for row in software_table.find('tbody').find_all('tr'):
             tool_names.append(row.find_all(["td"])[1].get_text(strip=True))
 
-        country_names = self._country_filter.find_countries(threat_actor.description)
+        country_names = self._country_filter.find_keywords(threat_actor.description)
         # insert into db
         self._database.insert_threat_group(ThreatSource.ATTACK,
                                            threat_actor,
@@ -113,8 +113,8 @@ class AttackThreatActorLoader:
             cells = row.find_all(["td"])
             group_id = cells[0].get_text(strip=True)
             name = cells[1].get_text(strip=True)
-            associated_groups = cells[2].get_text(strip=True).split(',')
-            description = " ".join(p.get_text(strip=True) for p in cells[3].find_all("p"))
+            associated_groups = [g.strip() for g in cells[2].get_text(strip=True).split(',') if g.strip()]
+            description = " ".join(p.get_text() for p in cells[3].find_all("p"))
 
             logger.info(f"Parsed '{name}'")
             if self._threat_type == ThreatType.ACTOR:
@@ -131,7 +131,7 @@ class AttackThreatActorLoader:
                                                    data,
                                                    datetime.now(timezone.utc),
                                                    f"{self._threat_root_url}/{data.id}",
-                                                   self._country_filter.find_countries(description))
+                                                   self._country_filter.find_keywords(description))
 
         # if fetching tools, done
         if self._threat_type == ThreatType.TOOL:
