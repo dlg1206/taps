@@ -38,7 +38,7 @@ def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
                 mitre.update_database(database)
         # Update CVE details with data from NVD
         case 'update':
-            nvd.update_database(database, args.force)
+            nvd.update_database(database, args.of_interest, args.force)
             mitre.update_database(database, args.force)
         # load the cisa csaf directory
         case 'load-csaf':
@@ -80,6 +80,10 @@ def _create_parser() -> ArgumentParser:
     update = commands.add_parser('update',
                                  help="Search NVD to update CVEs with data",
                                  description="Search NVD to update CVEs with data and add CWE data")
+    update.add_argument('--of-interest',
+                        help="Only query for CVEs that have direct connection to a tool or threat actor",
+                        action='store_true',
+                        default=False)
     update.add_argument('-f', '--force',
                         help="Overwrite existing data from NVD if it exists",
                         action='store_true',

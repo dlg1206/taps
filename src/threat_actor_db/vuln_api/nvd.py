@@ -102,11 +102,12 @@ class Client:
             cwes=cwe_ids)
 
 
-def update_database(database: ThreatActorDatabase, force_update: bool = False) -> None:
+def update_database(database: ThreatActorDatabase, of_interest: bool = False, force_update: bool = False) -> None:
     """
     Update the database with CVE data
 
     :param database: The database to update
+    :param of_interest: Only query for CVEs that have direct connection to a tool or threat actor (Default: False)
     :param force_update: Overwrite existing data (Default: False)
     """
     nvd_client = Client()
@@ -114,7 +115,8 @@ def update_database(database: ThreatActorDatabase, force_update: bool = False) -
     tool_filter = Filter(set(database.get_all_tool_names()))
     actor_filter = Filter(set(database.get_all_threat_actor_names()))
     # get cves
-    cve_ids_to_update = database.get_all_cves_ids(not force_update)  # if !forced, only get ids that need update
+    # if !forced, only get ids that need update
+    cve_ids_to_update = database.get_all_cves_ids(not force_update, of_interest)
 
     # get and save data
     for cve_id in logger.get_data_queue(cve_ids_to_update, "Querying NVD", "CVE"):
