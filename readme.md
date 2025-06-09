@@ -33,5 +33,7 @@ NVD_API_KEY=
 docker compose up -d
 ```
 
-This will launch a Neo4j Database that can be accessed at http://localhost:7474/ by default, using the credentails set in the `.env` file
+This will launch a Neo4j Database that can be accessed at http://localhost:7474/ by default, using the credentials set in the `.env` file
+
+For populating with data, see the [Getting Started](docs/commands-readme.md#getting-started) section in the [commands readme](docs/commands-readme.md).
 

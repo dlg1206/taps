@@ -105,6 +105,8 @@ nodes:
     relationships:
       ALSO_KNOWN_AS:
         - "Tool"
+      EXPLOITED:
+        - "CVE"
       REFERENCES:
         - "CVE"
         - "Actor"
@@ -113,14 +115,12 @@ nodes:
       ASSOCIATED_WITH:
         - "Campaign"
         - "Country"
-      EXPLOITED:
-        - "CVE"
 
   CISA_CSAF:
     required_properties:
       - "id"
-      - "git_commit"
     properties:
+      - "git_commit"
       - "title"
       - "type"
       - "initial_release_date"

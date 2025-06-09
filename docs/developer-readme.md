@@ -18,7 +18,9 @@ However, if you have, the rough layout and structure is still the same.
 This is the main part of the code - simple stuff first:
 
 - [\_\_main\_\_.py](../src/threat_actor_db/__main__.py): CLI entrance
-- [logger.py](../src/threat_actor_db/logger.py): custom logging module
+- [cisa](../src/threat_actor_db/cisa): module for collection CISA vuln data
+- [threat_actor](../src/threat_actor_db/threat_actor): module for web scrapping for threat details
+- [util](../src/threat_actor_db/util): module with misc. util scripts
 - [vuln_api](../src/threat_actor_db/vuln_api): module with scripts to scrape for CVE and CWE data
 
 ## [db](../src/threat_actor_db/db)
@@ -49,7 +51,7 @@ Entity_Name:
 - `Entity_Name` (REQUIRED): Unique name of the Node or Relationship in the database
 - `properties` (optional): List of additional properties for this entity
 
-There are two types of entities: Nodes (objects) and Relationships (pointers between objects).
+There are two types of entities: **Nodes** (objects) and **Relationships** (pointers between objects).
 Nodes have a few additional fields:
 
 ```yaml
@@ -66,12 +68,15 @@ relationships:
 ```
 
 - `required_properties` (REQUIRED): List of required properties for this node. Each must be unique to that node, ie uid.
-  This is used for matching later.
+  This is used for matching later. As of now best practice is just to use 1 key
 - `relationships` (optional): List of relationships that this node has with other nodes.
 - `Relationship_Name`: Name of the relationship this Node has. Name MUST be defined as a key in the
   overall `relationships` object.
     - The list of nodes are the ending node of this relationship. Name MUST be defined as a key in the overall `nodes`
       object.
+
+> [!WARNING]  
+> The following is still supported, but discouraged to prevent redundant relationships
 
 Relationships can have one additional optional keyword: `inverse`
 

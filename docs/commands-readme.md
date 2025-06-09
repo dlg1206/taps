@@ -1,24 +1,9 @@
 # Threat Database Commands
 
-> Development commands for creating datasets
+> [!WARNING]  
+> Docker is still experimental and may not be functioning
 
 ## Quickstart Guide
-
-### Docker (Recommended)
-
-1. Build Image
-
-```bash
-docker build -t threat_db:1.2.0 .
-```
-
-2. Run the container
-
-```bash
-docker run --rm -it threat_db:1.2.0  <commands>
-```
-
-### Locally
 
 > This will install the python module locally
 
@@ -55,32 +40,36 @@ python3 threat_actor_db <commands>
 ## Commands
 
 ```
-usage: threat_actor_db [-h] [-l <log level>] [-s] {load} ...
+usage: threat_actor_db [-h] [-l <log level>] [-s]
+                       {update,load,load-csaf,load-advisory,load-attack} ...
 
 Neo4j Threat Actor Database
 
 positional arguments:
-  {update,load}
+  {update,load,load-csaf,load-advisory,load-attack}
     update              Search NVD to update CVEs with data
     load                Load CSV data to database
+    load-csaf           Load the CISA CSAF database into the db
+    load-advisory       Load the CISA advisory database into the db
+    load-attack         Load the MITRE ATT&CK threat actors and tools into the
+                        db
 
 options:
   -h, --help            show this help message and exit
   -l <log level>, --log-level <log level>
-                        Set log level (Default: INFO) (['INFO', 'DEBUG', 'ERROR'])
+                        Set log level (Default: INFO) (['INFO', 'DEBUG',
+                        'ERROR'])
   -s, --silent          Run in silent mode
 ```
 
-### Load
-
-> Load data from data sources into database
+### load
 
 ```
 usage: threat_actor_db load [-h] [-i] [-u] <path>
 
-Load CSV data into the database based on configuration schema configuration.
+Load CSV data into the database based on configuration schema configuration. 
 
-This can be done automatically, but must follow a strict naming convention.
+This can be done automatically, but must follow a strict naming convention. 
 File names are case sensitive!
 ---
 Node Data
@@ -93,40 +82,91 @@ Relationship Data
     - append '__b' if relationships are bi-directional
 - First row must indicate ids of nodes, then properties of relationship
     - id_a, id_b, rel_prop_1, ..., rel_prop_n
-
+                                
 
 positional arguments:
   <path>        Root directory of the csvs to load
 
 options:
   -h, --help    show this help message and exit
-  -i, --init    First time init of database - Load constraints into database before data
-  -u, --update  Search NVD to update CVEs with data
+  -i, --init    First time init of database - Load constraints into database
+                before data
+  -u, --update  Search NVD to update CVEs with data and add CWE data
 ```
 
-```bash
-docker run --rm -it --env-file .env -v <path/to/db_root>:/data threat_db <options> load /data <options>
-```
-
-- ` --env-file .env`: Path to `.env` file used when creating the database
-- `<path/to/db_root>`: Path to mounted directory with csvs to load
-
-### Update
-
-> Search NVD to update CVEs with data
+### load-attack
 
 ```
-usage: threat_actor_db update [-h] [-f]
+usage: threat_actor_db load-attack [-h] [-t {actor,tool}]
 
-Search NVD to update CVEs with data
+Load the MITRE ATT&CK threat actors and tools into the db
 
 options:
-  -h, --help   show this help message and exit
-  -f, --force  Overwrite existing data from NVD if it exists
+  -h, --help            show this help message and exit
+  -t {actor,tool}, --threat-type {actor,tool}
+                        Determine which threat type to save
 ```
+
+### load-csaf
+
+```
+usage: threat_actor_db load-csaf [-h] [-u] [--update-repo] [-f] <path>
+
+Load the CISA CSAF database into the db
+
+positional arguments:
+  <path>         Root directory of local clone of the CISA CSAF repo
+
+options:
+  -h, --help     show this help message and exit
+  -u, --update   Update CSAFs in the database even if they match the CSAF repo
+                 commit
+  --update-repo  Update CISA CSAF repo if out of date
+  -f, --force    Overwrite existing data
+```
+
+### load-csaf
+
+```
+usage: threat_actor_db load-csaf [-h] [-u] [--update-repo] [-f] <path>
+
+Load the CISA CSAF database into the db
+
+positional arguments:
+  <path>         Root directory of local clone of the CISA CSAF repo
+
+options:
+  -h, --help     show this help message and exit
+  -u, --update   Update CSAFs in the database even if they match the CSAF repo
+                 commit
+  --update-repo  Update CISA CSAF repo if out of date
+  -f, --force    Overwrite existing data
+```
+
+### update
+
+```
+usage: threat_actor_db update [-h] [--of-interest] [-f]
+
+Search NVD to update CVEs with data and add CWE data
+
+options:
+  -h, --help     show this help message and exit
+  --of-interest  Only query for CVEs that have direct connection to a tool or
+                 threat actor
+  -f, --force    Overwrite existing data from NVD if it exists
+```
+
+## Getting Started
+
+To rebuild all the data locally, the following is a simple one-liner to add all the data:
 
 ```bash
-docker run --rm -it --env-file .env threat_db <options> update <options>
+python3 src/threat_actor_db load data/sources --init \
+&& python3 src/threat_actor_db load-attack -t tool \
+&& python3 src/threat_actor_db load-attack -t actor \
+&& python3 src/threat_actor_db load-csaf data/cisa_csaf \
+&& python3 src/threat_actor_db load-advisory -r advisory \
+&& python3 src/threat_actor_db load-advisory -r analysis \
+&& python3 src/threat_actor_db update --of-interest
 ```
-
-- ` --env-file .env`: Path to `.env` file used when creating the database

@@ -6,25 +6,15 @@
 ## Table of Contents
 
 - [Actor](#actor)
-    - [properties](#properties)
-    - [relationships](#relationships)
 - [Campaign](#campaign)
-    - [properties](#properties-1)
-    - [relationships](#relationships-1)
 - [Country](#country)
-    - [properties](#properties-2)
-    - [relationships](#relationships-2)
 - [CVE](#cve)
-    - [properties](#properties-3)
-    - [relationships](#relationships-3)
 - [CWE](#cwe)
-    - [properties](#properties-4)
-    - [relationships](#relationships-4)
 - [Tool](#tool)
-    - [properties](#properties-5)
-    - [relationships](#relationships-5)
 - [Consequence](#consequence)
-    - [properties](#properties-6)
+- [CISA CSAF](#cisa-csaf)
+- [CISA Advisory](#cisa-advisory)
+- [CISA Analysis](#cisa-analysis)
 
 # Nodes
 
@@ -34,24 +24,32 @@
 
 ### Properties
 
-|   **Name**    | **Type** |            **Description**            |
-|:-------------:|:--------:|:-------------------------------------:|
-|     `id`      |   str    |           Name of the actor           |
-| `description` |   str    |       Description of the actor        |
-|   `sources`   | Set[str] | Collection of sources for adding data |
+|        **Name**        | **Type** |            **Description**            |
+|:----------------------:|:--------:|:-------------------------------------:|
+|          `id`          |   str    |           Name of the actor           |
+|     `description`      |   str    |       Description of the actor        |
+|      `attack_id`       |   str    |            MITRE ATT&CK ID            |
+|  `attack_description`  |   str    | MITRE ATT&CK description of the actor |
+|    `attack_source`     |   str    |       MITRE ATT&CK url of data        |
+| ` attack_last_queried` | datetime |  Last time queried MITRE ATT&CK url   |
+|       `sources`        | Set[str] | Collection of sources for adding data |
 
 ### Relationships
 
 - **End Node:** [`Actor`](#actor)
     - `ALSO_KNOWN_AS`
+    - `REFERENCES`
 - **End Node:** [`Campaign`](#campaign)
     - `PART_OF`
 - **End Node:** [`Country`](#country)
     - `ASSOCIATED_WITH`
+    - `REFERENCES`
 - **End Node:** [`CVE`](#CVE)
     - `EXPLOITED`
+    - `REFERENCES`
 - **End Node:** [`Tool`](#tool)
     - `USED`
+    - `REFERENCES`
 
 ## Campaign
 
@@ -101,27 +99,31 @@
 
 ### Properties
 
-|    **Name**    | **Type**  |               **Description**               |
-|:--------------:|:---------:|:-------------------------------------------:|
-|      `id`      |    str    |                   CVE ID                    |
-| `description`  |    str    |          CVE description from NVD           |
-| `last_queried` | timestamp | Timestamp when description was last updated |
-|    `source`    |    str    |      NVD API endpoint used to get data      |
+|    **Name**    | **Type** |                            **Description**                            |
+|:--------------:|:--------:|:---------------------------------------------------------------------:|
+|      `id`      |   str    |                                CVE ID                                 |
+|     `cvss`     |  float   | Common Vulnerability Scoring System (CVSS) score of the vulnerability |
+| `publish_date` | datetime |                         Date published in NVD                         |
+| `description`  |   str    |                       CVE description from NVD                        |
+| `last_queried` | datetime |              Timestamp when description was last updated              |
+|    `source`    |   str    |                   NVD API endpoint used to get data                   |
 
 ### Relationships
 
 - **End Node:** [`Actor`](#actor)
-    - `EXPLOITED_BY`
+    - `REFERENCES`
 - **End Node:** [`Campaign`](#campaign)
     - `ASSOCIATED_WITH`
+- **End Node:** [`Country`](#country)
+    - `REFERENCES`
 - **End Node:** [`CWE`](#CWE)
     - `HAS_WEAKNESS`
 - **End Node:** [`Tool`](#tool)
-    - `EXPLOITED_BY`
+    - `REFERENCES`
 
 ## CWE
 
-> A Common Weakness Enumneration (CWE) associated with an attack
+> A Common Weakness Enumeration (CWE) associated with an attack
 
 ### Properties
 
@@ -138,8 +140,6 @@
 
 ### Relationships
 
-- **End Node:** [`CVE`](#CVE)
-    - `WEAKNESS_OF`
 - **End Node:** [`CWE`](#CWE)
     - `REQUIRES`
     - `CAN_ALSO_BE`
@@ -156,23 +156,32 @@
 
 ### Properties
 
-|   **Name**    | **Type** |                    **Description**                    |
-|:-------------:|:--------:|:-----------------------------------------------------:|
-|     `id`      |   str    |                   Name of the tool                    |
-|    `class`    |   str    | Class of tooling (ie. util, malware, ransomware, etc) |
-| `description` |   str    |                Description of the tool                |
-|   `sources`   | Set[str] |         Collection of sources for adding data         |
+|        **Name**        | **Type** |                    **Description**                    |
+|:----------------------:|:--------:|:-----------------------------------------------------:|
+|          `id`          |   str    |                   Name of the tool                    |
+|        `class`         |   str    | Class of tooling (ie. util, malware, ransomware, etc) |
+|      `attack_id`       |   str    |                    MITRE ATT&CK ID                    |
+|  `attack_description`  |   str    |         MITRE ATT&CK description of the tool          |
+|    `attack_source`     |   str    |               MITRE ATT&CK url of data                |
+| ` attack_last_queried` | datetime |          Last time queried MITRE ATT&CK url           |
+|       `sources`        | Set[str] |         Collection of sources for adding data         |
 
 ### Relationships
 
 - **End Node:** [`Actor`](#actor)
     - `USED_BY`
+    - `REFERENCES`
 - **End Node:** [`Campaign`](#campaign)
     - `ASSOCIATED_WITH`
 - **End Node:** [`Country`](#country)
     - `ASSOCIATED_WITH`
+    - `REFERENCES`
 - **End Node:** [`CVE`](#CVE)
     - `EXPLOITED`
+    - `REFERENCES`
+- **End Node:** [`Tool`](#tool)
+    - `ALSO_KNOWN_AS`
+    - `REFERENCES`
 
 ## Consequence
 
@@ -186,4 +195,84 @@
 | `scopes`  | List[str] |  Scopes of consequences   |
 | `impacts` | List[str] | Result of the consequence |
 
+## CISA CSAF
 
+> A Common Security Advisory Framework (CSAF) alert issued by CISA in their [CSAF repo](https://github.com/cisagov/CSAF)
+
+### Properties
+
+|        **Name**        |       **Type**       |                            **Description**                             |
+|:----------------------:|:--------------------:|:----------------------------------------------------------------------:|
+|          `id`          |         str          |                               ID of CSAF                               |
+|      `git_commit`      |         str          | Short SHA Hash of the the commit of the repo the data was sourced from |
+|        `title`         |         str          |                          Title of the report                           |
+|         `type`         | 'vex', 'icsa' icsma' |                  Type of report this CSAF represents                   |
+| `initial_release_date` |       datetime       |               Timestamp when the CSAF was first released               |
+| `current_release_date` |       datetime       |               Timestamp when the CSAF was last released                |
+|       `summary`        |         str          |                     Short summary of the advisory                      |
+|     `last_queried`     |       datetime       |              Timestamp when description was last updated               |
+|        `source`        |         str          |                   URL of raw GitHub JSON of the CSAF                   |
+|       `article`        |         str          |           URL to the related CISA article about the advisory           |
+
+### Relationships
+
+- **End Node:** [`Actor`](#actor)
+    - `REFERENCES`
+- **End Node:** [`Country`](#country)
+    - `REFERENCES`
+- **End Node:** [`CVE`](#CVE)
+    - `REFERENCES`
+- **End Node:** [`Tool`](#tool)
+    - `REFERENCES`
+
+## CISA Advisory
+
+> A general security advisory released by CISA
+
+### Properties
+
+|    **Name**     | **Type** |                          **Description**                          |
+|:---------------:|:--------:|:-----------------------------------------------------------------:|
+|      `id`       |   str    |                          ID of Advisory                           |
+| `last_updated`  | datetime |              Timestamp when report was last updated               |
+| `stix_json_url` |   str    | URL to the Structured Threat Information eXpression (STIX) report |
+|    `content`    |   str    |               Webscrapped content from the article                |
+| `last_queried`  | datetime |            Timestamp when description was last updated            |
+|    `source`     |   str    |                  URL to the related CISA article                  |
+
+### Relationships
+
+- **End Node:** [`Actor`](#actor)
+    - `REFERENCES`
+- **End Node:** [`Country`](#country)
+    - `REFERENCES`
+- **End Node:** [`CVE`](#CVE)
+    - `REFERENCES`
+- **End Node:** [`Tool`](#tool)
+    - `REFERENCES`
+
+## CISA Analysis
+
+> Analysis and retrospective report of cyber incidents released by CISA
+
+### Properties
+
+|    **Name**     | **Type** |                          **Description**                          |
+|:---------------:|:--------:|:-----------------------------------------------------------------:|
+|      `id`       |   str    |                          ID of Analysis                           |
+| `last_updated`  | datetime |              Timestamp when report was last updated               |
+| `stix_json_url` |   str    | URL to the Structured Threat Information eXpression (STIX) report |
+|    `content`    |   str    |               Webscrapped content from the article                |
+| `last_queried`  | datetime |            Timestamp when description was last updated            |
+|    `source`     |   str    |                  URL to the related CISA article                  |
+
+### Relationships
+
+- **End Node:** [`Actor`](#actor)
+    - `REFERENCES`
+- **End Node:** [`Country`](#country)
+    - `REFERENCES`
+- **End Node:** [`CVE`](#CVE)
+    - `REFERENCES`
+- **End Node:** [`Tool`](#tool)
+    - `REFERENCES`
