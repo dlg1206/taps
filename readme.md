@@ -13,7 +13,17 @@
 
 ## Quickstart
 
-1. Create an `.env` file
+1. Clone repo
+```bash
+git clone git@github.com:dlg1206/threat-actor-database.git
+```
+
+If you want to load CISA CSAFs, update clone the submodules as well:
+```bash
+cd threat-actor-database && git submodule update --init --recursive
+```
+
+2. Create an `.env` file
 
 Create an `.env` file in this directory and copy the values below. Set any `<...-here>` with your credentials. The Optional can be changed if desired, otherwise can be safely excluded
 

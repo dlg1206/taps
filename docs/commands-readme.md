@@ -168,5 +168,5 @@ python3 src/threat_actor_db load data/sources --init \
 && python3 src/threat_actor_db load-csaf data/cisa_csaf \
 && python3 src/threat_actor_db load-advisory -r advisory \
 && python3 src/threat_actor_db load-advisory -r analysis \
-&& python3 src/threat_actor_db update --of-interest
+&& python3 src/threat_actor_db update -c data/cwec_v4.17.xml --of-interest
 ```

@@ -23,7 +23,8 @@ class ThreatActorDatabase(Neo4jDatabase):
         """
         super().__init__()
 
-    def _insert_references(self, root_node: Node, ref_node_type: NodeType, reference_ids: List[str], rel_type: RelationshipType = RelationshipType.REFERENCES) -> None:
+    def _insert_references(self, root_node: Node, ref_node_type: NodeType, reference_ids: List[str],
+                           rel_type: RelationshipType = RelationshipType.REFERENCES) -> None:
         """
         Insert a collection of reference relationships between a node and another
         
@@ -242,7 +243,8 @@ class ThreatActorDatabase(Neo4jDatabase):
             alias_node = Node.create(node_type, {'id': alias})
             # insert cwe and cc
             self.insert_relationship(node,
-                                     node.create_relationship_to(node_type, RelationshipType.ALSO_KNOWN_AS, {'sources': source}),
+                                     node.create_relationship_to(node_type, RelationshipType.ALSO_KNOWN_AS,
+                                                                 {'sources': source}),
                                      alias_node)
 
         # add Country relationships

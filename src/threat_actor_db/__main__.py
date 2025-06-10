@@ -8,7 +8,7 @@ from db.load import CSVLoader
 from db.threat_actor_database import ThreatActorDatabase
 from recon.attack import load_attack_details, ThreatType
 from util.logger import Level, logger
-from vuln import nvd, mitre
+from vuln import mitre
 
 PROG_NAME = 'threat_actor_db'
 
@@ -33,13 +33,10 @@ def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
             if args.init:
                 database.load_constraints()
             CSVLoader(database).import_csv_data(args.csv_directory)
-            if args.update:
-                nvd.update_database(database)
-                mitre.update_database(database)
         # Update CVE details with data from NVD
         case 'update':
-            nvd.update_database(database, args.of_interest, args.force)
-            mitre.update_database(database, args.force)
+            # nvd.update_database(database, args.of_interest, args.force)
+            mitre.update_database(database, args.cwe_catalog_path, args.force)
         # load the cisa csaf directory
         case 'load-csaf':
             load_cisa_csaf_repo(database, args.cisa_csaf_directory, args.update_repo, args.update, args.force)
@@ -80,6 +77,10 @@ def _create_parser() -> ArgumentParser:
     update = commands.add_parser('update',
                                  help="Search NVD to update CVEs with data",
                                  description="Search NVD to update CVEs with data and add CWE data")
+    update.add_argument('-c', '--cwe-catalog-path',
+                        help="Path to CWE catalog to access data from",
+                        required=True
+                        )
     update.add_argument('--of-interest',
                         help="Only query for CVEs that have direct connection to a tool or threat actor",
                         action='store_true',
@@ -118,11 +119,6 @@ Relationship Data
     load.add_argument('-i', '--init',
                       action='store_true',
                       help="First time init of database - Load constraints into database before data")
-
-    load.add_argument('-u', '--update',
-                      help="Search NVD to update CVEs with data and add CWE data",
-                      action='store_true',
-                      default=False)
 
     # load_csaf command
     load_csaf = commands.add_parser('load-csaf',
