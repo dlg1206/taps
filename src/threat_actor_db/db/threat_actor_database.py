@@ -12,8 +12,8 @@ from typing import List
 from cisa.dto import CSAF, CISAReport, ReportType
 from db.database import Neo4jDatabase
 from db.entity import Node, NodeType, RelationshipType, Relationship
-from threat_actor.dto import ThreatSource, ThreatActor, Tool
-from vuln_api.dto import CWE, CVE
+from recon.dto import ThreatSource, ThreatActor, Tool
+from vuln.dto import CWE, CVE
 
 
 class ThreatActorDatabase(Neo4jDatabase):

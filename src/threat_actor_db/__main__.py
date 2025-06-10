@@ -6,9 +6,9 @@ from cisa.csaf import load_cisa_csaf_repo
 from cisa.report import load_cisa_reports, ReportType
 from db.load import CSVLoader
 from db.threat_actor_database import ThreatActorDatabase
-from threat_actor.attack import load_attack_details, ThreatType
+from recon.attack import load_attack_details, ThreatType
 from util.logger import Level, logger
-from vuln_api import nvd, mitre
+from vuln import nvd, mitre
 
 PROG_NAME = 'threat_actor_db'
 

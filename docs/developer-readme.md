@@ -19,9 +19,9 @@ This is the main part of the code - simple stuff first:
 
 - [\_\_main\_\_.py](../src/threat_actor_db/__main__.py): CLI entrance
 - [cisa](../src/threat_actor_db/cisa): module for collection CISA vuln data
-- [threat_actor](../src/threat_actor_db/threat_actor): module for web scrapping for threat details
+- [recon](../src/threat_actor_db/recon): module for web scrapping for threat details
 - [util](../src/threat_actor_db/util): module with misc. util scripts
-- [vuln_api](../src/threat_actor_db/vuln_api): module with scripts to scrape for CVE and CWE data
+- [vuln](../src/threat_actor_db/vuln): module with scripts to scrape for CVE and CWE data
 
 ## [db](../src/threat_actor_db/db)
 

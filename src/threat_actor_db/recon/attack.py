@@ -13,7 +13,7 @@ from aiohttp import ClientSession
 from bs4 import BeautifulSoup
 
 from db.threat_actor_database import ThreatActorDatabase
-from threat_actor.dto import ThreatActor, ThreatSource, Tool
+from recon.dto import ThreatActor, ThreatSource, Tool
 from util.filter import CountryFilter
 from util.logger import logger
 

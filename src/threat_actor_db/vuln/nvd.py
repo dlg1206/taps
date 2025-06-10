@@ -9,7 +9,7 @@ from requests import HTTPError
 from db.threat_actor_database import ThreatActorDatabase
 from util.filter import CountryFilter, Filter
 from util.logger import logger
-from vuln_api.dto import CVE
+from vuln.dto import CVE
 
 """
 file: nvd.py

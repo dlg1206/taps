@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 
 from db.threat_actor_database import ThreatActorDatabase
 from util.logger import logger
-from vuln_api.dto import CWE, Consequence, RelatedWeakness
+from vuln.dto import CWE, Consequence, RelatedWeakness
 
 CWE_NAMESPACE = {"cwe": "http://cwe.mitre.org/cwe-7"}
 
