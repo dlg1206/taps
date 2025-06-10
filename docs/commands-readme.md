@@ -34,13 +34,13 @@ pip install .
 4. Run module
 
 ```bash
-python3 threat_actor_db <commands>
+python3 taps <commands>
 ```
 
 ## Commands
 
 ```
-usage: threat_actor_db [-h] [-l <log level>] [-s]
+usage: taps [-h] [-l <log level>] [-s]
                        {update,load,load-csaf,load-advisory,load-attack} ...
 
 Neo4j Threat Actor Database
@@ -65,7 +65,7 @@ options:
 ### load
 
 ```
-usage: threat_actor_db load [-h] [-i] [-u] <path>
+usage: taps load [-h] [-i] [-u] <path>
 
 Load CSV data into the database based on configuration schema configuration. 
 
@@ -97,7 +97,7 @@ options:
 ### load-attack
 
 ```
-usage: threat_actor_db load-attack [-h] [-t {actor,tool}]
+usage: taps load-attack [-h] [-t {actor,tool}]
 
 Load the MITRE ATT&CK threat actors and tools into the db
 
@@ -110,7 +110,7 @@ options:
 ### load-csaf
 
 ```
-usage: threat_actor_db load-csaf [-h] [-u] [--update-repo] [-f] <path>
+usage: taps load-csaf [-h] [-u] [--update-repo] [-f] <path>
 
 Load the CISA CSAF database into the db
 
@@ -128,7 +128,7 @@ options:
 ### load-csaf
 
 ```
-usage: threat_actor_db load-csaf [-h] [-u] [--update-repo] [-f] <path>
+usage: taps load-csaf [-h] [-u] [--update-repo] [-f] <path>
 
 Load the CISA CSAF database into the db
 
@@ -146,7 +146,7 @@ options:
 ### update
 
 ```
-usage: threat_actor_db update [-h] [--of-interest] [-f]
+usage: taps update [-h] [--of-interest] [-f]
 
 Search NVD to update CVEs with data and add CWE data
 
@@ -162,11 +162,11 @@ options:
 To rebuild all the data locally, the following is a simple one-liner to add all the data:
 
 ```bash
-python3 src/threat_actor_db load data/sources --init \
-&& python3 src/threat_actor_db load-attack -t tool \
-&& python3 src/threat_actor_db load-attack -t actor \
-&& python3 src/threat_actor_db load-csaf data/cisa_csaf \
-&& python3 src/threat_actor_db load-advisory -r advisory \
-&& python3 src/threat_actor_db load-advisory -r analysis \
-&& python3 src/threat_actor_db update -c data/cwec_v4.17.xml --of-interest
+python3 src/taps load data/sources --init \
+&& python3 src/taps load-attack -t tool \
+&& python3 src/taps load-attack -t actor \
+&& python3 src/taps load-csaf data/cisa_csaf \
+&& python3 src/taps load-advisory -r advisory \
+&& python3 src/taps load-advisory -r analysis \
+&& python3 src/taps update -c data/cwec_v4.17.xml --of-interest
 ```

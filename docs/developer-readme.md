@@ -2,7 +2,7 @@
 
 > [!NOTE]  
 > This project has changed _DRASTICALLY_ since the last release. If you are interested in the SQLite implementation
-> and / or Grounded Theory support, see [v1 release](https://github.com/dlg1206/threat-actor-database/tree/1.0.0).
+> and / or Grounded Theory support, see [v1 release](https://github.com/dlg1206/taps/tree/1.0.0).
 
 
 If you're the poor soul tasked with reusing this or moderating this for another project - I apologize in advance.
@@ -13,17 +13,17 @@ As previously mentioned, a LOT has changed since v1 (rewrote 80% at least), but 
 lucky you!
 However, if you have, the rough layout and structure is still the same.
 
-# [src/threat_actor_db](../src/threat_actor_db)
+# [src/threat_actor_db](../src/taps)
 
 This is the main part of the code - simple stuff first:
 
-- [\_\_main\_\_.py](../src/threat_actor_db/__main__.py): CLI entrance
-- [cisa](../src/threat_actor_db/cisa): module for collection CISA vuln data
-- [recon](../src/threat_actor_db/recon): module for web scrapping for threat details
-- [util](../src/threat_actor_db/util): module with misc. util scripts
-- [vuln](../src/threat_actor_db/vuln): module with scripts to scrape for CVE and CWE data
+- [\_\_main\_\_.py](../src/taps/__main__.py): CLI entrance
+- [cisa](../src/taps/cisa): module for collection CISA vuln data
+- [recon](../src/taps/recon): module for web scrapping for threat details
+- [util](../src/taps/util): module with misc. util scripts
+- [vuln](../src/taps/vuln): module with scripts to scrape for CVE and CWE data
 
-## [db](../src/threat_actor_db/db)
+## [db](../src/taps/db)
 
 This ~~is~~ was the true monster. I've gutted nearly all of it, replacing a million join tables with a graph database,
 which makes things MUCH easier - hindsight is 20/20 _sigh_
@@ -37,7 +37,7 @@ expand on the schema.
 
 #### The Schema
 
-I've created a "[schema.yaml](../src/threat_actor_db/db/ddl/schema.yaml)" file that is the main framework. The main
+I've created a "[schema.yaml](../src/taps/db/ddl/schema.yaml)" file that is the main framework. The main
 entity structure is like so:
 
 ```yaml
@@ -97,9 +97,9 @@ relationships:
 
 #### Updating the Schema Workflow
 
-1. Update the "ddl" - make the desired changes to the [schema.yaml](../src/threat_actor_db/db/ddl/schema.yaml)
+1. Update the "ddl" - make the desired changes to the [schema.yaml](../src/taps/db/ddl/schema.yaml)
 2. If adding any new Nodes or relationships (as opposed to additional properties), update the respective enum
-   in [entity.py](../src/threat_actor_db/db/entity.py) with the value matching the keyword name in the yaml file
+   in [entity.py](../src/taps/db/entity.py) with the value matching the keyword name in the yaml file
 
 And that's it!
 

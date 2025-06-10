@@ -22,5 +22,5 @@ jobs:
           pip install -r src/requirements.txt
       - name: Analyzing the code with pylint
         env:
-          PYTHONPATH: "src/threat_actor_db"
+          PYTHONPATH: "src/taps"
         run: pylint --fail-under=6.0 $(git ls-files '*.py')

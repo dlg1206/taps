@@ -10,7 +10,7 @@ from recon.attack import load_attack_details, ThreatType
 from util.logger import Level, logger
 from vuln import mitre
 
-PROG_NAME = 'threat_actor_db'
+PROG_NAME = 'taps'
 
 """
 File: __main.py__
@@ -55,7 +55,7 @@ def _create_parser() -> ArgumentParser:
     :return: Arg parser
     """
     parser = ArgumentParser(
-        description="Neo4j Threat Actor Database",
+        description="TAPS: Threat Actor Profiler System",
         prog=PROG_NAME
     )
 

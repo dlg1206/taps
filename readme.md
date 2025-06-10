@@ -9,18 +9,18 @@
 > [Developer's README](docs/developer-readme.md)
 
 > [!NOTE]  
-> This project has changed _DRASTICALLY_ since the last release. If you are interested in the SQLite implementation and / or Grounded Theory support, see [v1 release](https://github.com/dlg1206/threat-actor-database/tree/1.0.0).
+> This project has changed _DRASTICALLY_ since the last release. If you are interested in the SQLite implementation and / or Grounded Theory support, see [v1 release](https://github.com/dlg1206/taps/tree/1.0.0).
 
 ## Quickstart
 
 1. Clone repo
 ```bash
-git clone git@github.com:dlg1206/threat-actor-database.git
+git clone git@github.com:dlg1206/taps.git
 ```
 
 If you want to load CISA CSAFs, update clone the submodules as well:
 ```bash
-cd threat-actor-database && git submodule update --init --recursive
+cd taps && git submodule update --init --recursive
 ```
 
 2. Create an `.env` file

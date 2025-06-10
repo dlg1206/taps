@@ -4,9 +4,9 @@
 # @author Derek Garcia
 
 services:
-  neo4j-db:
+  db:
     image: neo4j:5.26.5
-    container_name: neo4j-db
+    container_name: taps_db
     env_file:
       - path: .env
         required: true
@@ -18,10 +18,10 @@ services:
       NEO4J_AUTH: "${NEO4J_USER:-neo4j}/${NEO4J_AUTH}"
       # todo disable telemetry
     volumes:
-      - ta_database:/data
+      - taps_db:/data
       # temp volume for logs
       - type: tmpfs
         target: /logs
 
 volumes:
-  ta_database:
+  taps_db:
