@@ -23,5 +23,20 @@ services:
       - type: tmpfs
         target: /logs
 
+  ollama:
+    image: ollama/ollama:0.9.1-rc0
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    # allow access to GPU if available
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: [ gpu ]
+    volumes:
+      - ollama_data:/root/.ollama   # tmp
+
 volumes:
   taps_db:
+  ollama_data:
