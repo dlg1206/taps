@@ -34,7 +34,7 @@ pip install .
 4. Run module
 
 ```bash
-python3 taps <commands>
+python3 taps_db <commands>
 ```
 
 ## Commands

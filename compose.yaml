@@ -16,7 +16,6 @@ services:
       - "7687:7687"  # Bolt protocol
     environment:
       NEO4J_AUTH: "${NEO4J_USER:-neo4j}/${NEO4J_AUTH}"
-      # todo disable telemetry
     volumes:
       - taps_db:/data
       # temp volume for logs
