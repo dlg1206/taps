@@ -4,7 +4,7 @@
 # @author Derek Garcia
 
 services:
-  db:
+  taps_db:
     image: neo4j:5.26.5
     container_name: taps_db
     env_file:
