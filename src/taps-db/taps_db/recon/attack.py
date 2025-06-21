@@ -11,11 +11,11 @@ from enum import Enum
 
 from aiohttp import ClientSession
 from bs4 import BeautifulSoup
+from taps_shared.logger import logger
 
 from db.threat_actor_database import ThreatActorDatabase
 from recon.dto import ThreatActor, ThreatSource, Tool
 from util.filter import CountryFilter
-from util.logger import logger
 
 MITRE_ATTACK_GROUP_ROOT_URL = "https://attack.mitre.org/groups"
 MITRE_ATTACK_TOOL_ROOT_URL = "https://attack.mitre.org/software"

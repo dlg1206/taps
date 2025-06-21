@@ -11,9 +11,9 @@ import threading
 import requests
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from taps_shared.logger import logger
 
 from dto import ModelDownloadStatus, ModelDownloadError
-# from util.logger import logger    # todo -move to shared
 
 API_VERSION = "/api/v1"
 DEFAULT_FLASK_HOST = "localhost"
@@ -57,7 +57,7 @@ class DownloadModelTask:
         try:
             # download model
             with requests.post(f"{self._ollama_root}/{OLLAMA_MODEL_ENDPOINT}", json=payload, stream=True) as r:
-                # logger.debug_msg(f"Downloading '{model_name}{f':{version}' if version else ''}' | {r.url}")
+                logger.debug_msg(f"Downloading '{model_name}{f':{version}' if version else ''}' | {r.url}")
                 r.raise_for_status()
                 # track status
                 for line in r.iter_lines():
@@ -73,7 +73,7 @@ class DownloadModelTask:
                             self._progress = round(100 * self._completed / self._total, 2)
         except Exception as e:
             # catch just to ensure always reset
-            # logger.error_exp(e)
+            logger.error_exp(e)
             self._exception = e
         finally:
             self._is_done = True

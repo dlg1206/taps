@@ -14,11 +14,11 @@ from typing import List
 
 import requests
 from bs4 import BeautifulSoup
+from taps_shared.logger import logger
 
 from cisa.dto import CISAReport, ReportType
 from db.threat_actor_database import ThreatActorDatabase
 from util.filter import find_cves, CountryFilter, Filter
-from util.logger import logger
 
 CISA_ROOT_URL = "https://www.cisa.gov"
 CISA_ADVISORIES_ROOT_URL = f"{CISA_ROOT_URL}/news-events/cybersecurity-advisories"

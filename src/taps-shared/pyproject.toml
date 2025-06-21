@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taps-shared"
+version = "0.0.1"
+description = "Collection of shared modules used within TAPS"
+authors = [{ name = "Derek Garcia", email = "dgarcia2@hawaii.edu" }]
+dependencies = [
+    "tqdm==4.67.1"
+]

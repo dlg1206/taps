@@ -1,5 +1,4 @@
 requests==2.32.4
-tqdm==4.67.1
 neo4j==5.28.1
 python-dotenv==1.1.0
 PyYAML==6.0.2
@@ -8,3 +7,4 @@ lxml==5.4.0
 python-dateutil==2.9.0.post0
 pycountry==24.6.1
 aiohttp==3.12.11
+taps_shared==0.0.1

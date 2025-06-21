@@ -14,11 +14,11 @@ from pathlib import Path
 from typing import List
 
 from dateutil import parser
+from taps_shared.logger import logger
 
 from cisa.dto import CSAF, CSAFType
 from db.threat_actor_database import ThreatActorDatabase
 from util.filter import CountryFilter, Filter
-from util.logger import logger
 
 RAW_CISA_CSAF_GITHUB = "https://raw.githubusercontent.com/cisagov/CSAF"
 

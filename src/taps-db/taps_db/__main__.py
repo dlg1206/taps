@@ -1,13 +1,13 @@
 from argparse import ArgumentParser, Namespace, RawDescriptionHelpFormatter
 
 from dotenv import load_dotenv
+from taps_shared.logger import logger, Level
 
 from cisa.csaf import load_cisa_csaf_repo
 from cisa.report import load_cisa_reports, ReportType
 from db.load import CSVLoader
 from db.threat_actor_database import ThreatActorDatabase
 from recon.attack import load_attack_details, ThreatType
-from util.logger import Level, logger
 from vuln import mitre
 
 PROG_NAME = 'taps'
