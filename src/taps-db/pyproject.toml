@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taps-db"
+version = "0.0.1"
+description = "Interface to load data into and update TAPS database"
+authors = [
+    { name = "Derek Garcia", email = "dgarcia2@hawaii.edu" }
+]
+license = { text = "MIT" }
+readme = "readme.md"
+dependencies = [
+    "requests==2.32.4",
+    "neo4j==5.28.1",
+    "python-dotenv==1.1.0",
+    "PyYAML==6.0.2",
+    "beautifulsoup4==4.13.4",
+    "lxml==5.4.0",
+    "python-dateutil==2.9.0.post0",
+    "pycountry==24.6.1",
+    "aiohttp==3.12.11",
+    "taps-shared @ file:../taps-shared"
+]
+
+[project.urls]
+Homepage = "https://github.com/dlg1206/taps/src/taps-db"
+Source = "https://github.com/dlg1206/taps"
+Issues = "https://github.com/dlg1206/taps/issues"
