@@ -11,11 +11,18 @@ this your "guide" to this mess. If it's too much, feel free to reach out :)
 
 As previously mentioned, a LOT has changed since v1 (rewrote 80% at least), but if this is the only version you've seen
 lucky you!
-However, if you have, the rough layout and structure is still the same.
+However, if you have, the rough layout and structure ~~is~~ was still the same.
 
-# [src/threat_actor_db](../src/taps)
+# Project layout
 
-This is the main part of the code - simple stuff first:
+There are 3 main modules:
+
+- [api](../src/taps-api): Flask API server for interacting with Ollama models and Neo4j Database
+- [db](../src/taps-db/taps_db)
+  This ~~is~~ was the true monster. I've gutted nearly all of it, replacing a million join tables with a graph database,
+  which makes things MUCH easier - hindsight is 20/20 _sigh_
+
+This is the main part of the code:
 
 - [\_\_main\_\_.py](../src/taps-db/taps_db/__main__.py): CLI entrance
 - [cisa](../src/taps-db/taps_db/cisa): module for collection CISA vuln data
@@ -23,12 +30,14 @@ This is the main part of the code - simple stuff first:
 - [util](../src/taps-db/taps_db/util): module with misc. util scripts
 - [vuln](../src/taps-db/taps_db/vuln): module with scripts to scrape for CVE and CWE data
 
-## [db](../src/taps-db/taps_db/db)
+See the next [section](#working-with-neo4j-schema) for details on how to work with the custom schema
 
-This ~~is~~ was the true monster. I've gutted nearly all of it, replacing a million join tables with a graph database,
-which makes things MUCH easier - hindsight is 20/20 _sigh_
+- [shared](../src/taps-shared/taps_shared): Collection of util scripts shared between the api and db modules
 
-### Structure
+When developing the modules, I highly recommend creating separate virtual environments within the `taps-*` directory
+and installing only the dependencies for the given module.
+
+# Working with Neo4j Schema
 
 If you're looking to expand on this dataset, this is the section to focus on. Since graph databases are unstructured, I
 wrote a framework to ensure some consistency.
