@@ -1,8 +1,5 @@
 # Threat Database Commands
 
-> [!WARNING]  
-> Docker is still experimental and may not be functioning
-
 ## Quickstart Guide
 
 > This will install the python module locally
@@ -25,19 +22,19 @@ python3 -m venv venv
 . venv/bin/activate
 ```
 
-3. Install the required dependencies
+3. Install the modules
 
 ```bash
-pip install . 
-```
-
-4. Run module
-
-```bash
-python3 taps_db <commands>
+pip install .
 ```
 
 ## Commands
+
+The `taps-db` is the only module with a semi-stable cli. To run, use
+
+```bash
+python3 taps-db/taps_db -h
+```
 
 ```
 usage: taps [-h] [-l <log level>] [-s]
@@ -159,14 +156,14 @@ options:
 
 ## Getting Started
 
-To rebuild all the data locally, the following is a simple one-liner to add all the data:
+To rebuild all the data locally, the following is a simple one-liner to add all the data from the root directory:
 
 ```bash
-python3 src/taps load data/sources --init \
-&& python3 src/taps load-attack -t tool \
-&& python3 src/taps load-attack -t actor \
-&& python3 src/taps load-csaf data/cisa_csaf \
-&& python3 src/taps load-advisory -r advisory \
-&& python3 src/taps load-advisory -r analysis \
-&& python3 src/taps update -c data/cwec_v4.17.xml --of-interest
+python3 src/taps-db/taps_db load data/sources --init \
+&& python3 src/taps-db/taps_db load-attack -t tool \
+&& python3 src/taps-db/taps_db load-attack -t actor \
+&& python3 src/taps-db/taps_db load-csaf data/cisa_csaf \
+&& python3 src/taps-db/taps_db load-advisory -r advisory \
+&& python3 src/taps-db/taps_db load-advisory -r analysis \
+&& python3 src/taps-db/taps_db update -c data/cwec_v4.17.xml --of-interest
 ```
