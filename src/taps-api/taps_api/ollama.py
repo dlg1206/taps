@@ -10,7 +10,7 @@ import json
 import os
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from typing import Tuple
+from typing import Tuple, Callable
 
 import requests
 from taps_shared.logger import logger
@@ -25,20 +25,39 @@ OLLAMA_LIBRARY = "https://ollama.com/library"
 OLLAMA_MODEL_ENDPOINT = "api/pull"
 
 MAX_WORKERS = os.cpu_count()
+MAX_CONCURRENT_DOWNLOADS = 3
+
+
+class OllamaServerBusyException(Exception):
+    def __init__(self):
+        super().__init__("Ollama model server busy, try again later")
 
 
 class Ollama:
-    def __init__(self, ollama_host: str, ollama_port: int):
+    def __init__(self, ollama_host: str = DEFAULT_OLLAMA_HOST,
+                 ollama_port: int = DEFAULT_OLLAMA_PORT,
+                 max_concurrent_downloads: int = MAX_CONCURRENT_DOWNLOADS):
         """
         Init new task
 
         :param ollama_host: Host of ollama server (Default: localhost)
         :param ollama_port: Host of ollama port (Default: 11434)
+        :param max_concurrent_downloads: Maximum number of models allowed to be downloaded at once (Default: 3)
         """
         self._ollama_root = f"http://{ollama_host}:{ollama_port}"
         self._threadpool = ThreadPoolExecutor(max_workers=MAX_WORKERS)
         # todo - add purging system so old jobs don't take up so much space
         self._download_jobs: dict[str: DownloadModelJob] = {}
+        self._active_jobs = set()
+        self._max_concurrent_downloads = max_concurrent_downloads
+
+    def _remove_active_download(self, job_id: str) -> None:
+        """
+        Wrapper callback function for jobs to decrement as soon as they finish
+
+        :param job_id: The once active job to remove
+        """
+        self._active_jobs.discard(job_id)
 
     def model_downloaded(self, model_name: str, version: str = "latest") -> bool:
         """
@@ -59,12 +78,17 @@ class Ollama:
 
         :param model_name: Name of the model to download
         :param version: Optional version of the model to download
+        :raise OllamaServerBusyException: If max concurrent downloads exceeded
         :return: job id to check for updates
         """
-        # todo - add hard concurrent download limit
         # todo - prevent dup // pulls
+        # raise error if attempt to start more downloads than allowed
+        if len(self._active_jobs) >= self._max_concurrent_downloads:
+            raise OllamaServerBusyException()
+        # else start job
         job_id = _generate_uuid()
-        download_job = DownloadModelJob()
+        self._active_jobs.add(job_id)
+        download_job = DownloadModelJob(job_id, self._remove_active_download)
         self._threadpool.submit(download_job.download_model, self._ollama_root, model_name, version)
         self._download_jobs[job_id] = download_job
         return job_id
@@ -73,7 +97,8 @@ class Ollama:
         """
         Get the status of the downloaded model
 
-        :return: if the job is complete and ModelDownloadStatus if in progress, else ModelDownloadError if error, or None if job dne
+        :return: if the job is complete and ModelDownloadStatus if in progress,
+                 else ModelDownloadError if error, or None if job dne
         """
         job = self._download_jobs.get(job_id)
         if not job:
@@ -83,10 +108,15 @@ class Ollama:
 
 class DownloadModelJob:
 
-    def __init__(self):
+    def __init__(self, job_id: str, end_download_callback: Callable[[str], None]):
         """
         Create a new job
+
+        :param job_id: The ID of this job
+        :param end_download_callback: Callback function to indicate that the download is done
         """
+        self._job_id = job_id
+        self._end_download_callback = end_download_callback
         self._is_done = False
         self._exception = None
         self._ollama_status = "queued"
@@ -104,6 +134,7 @@ class DownloadModelJob:
         """
         # build payload
         payload = {"name": model_name, "version": version}
+        logger.info(f"Downloading model '{model_name}:{version}'")
         try:
             # download model
             with requests.post(f"{ollama_root}/{OLLAMA_MODEL_ENDPOINT}", json=payload, stream=True) as r:
@@ -125,12 +156,14 @@ class DownloadModelJob:
                         self._total = data["total"]
                         if self._total > 0:
                             self._progress = round(100 * self._completed / self._total, 2)
+            logger.info(f"Downloaded model '{model_name}:{version}'")
         except Exception as e:
             # catch just to ensure always reset
             logger.error_exp(e)
             self._exception = e
         finally:
             self._is_done = True
+            self._end_download_callback(self._job_id)
 
     def get_status(self) -> ModelDownloadStatus | ModelDownloadError:
         """

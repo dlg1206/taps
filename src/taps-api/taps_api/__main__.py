@@ -10,7 +10,8 @@ from flask import Flask, jsonify, request, Response
 from flask_cors import CORS
 
 from dto import ModelDownloadError
-from ollama import DEFAULT_OLLAMA_PORT, DEFAULT_OLLAMA_HOST, Ollama
+from logger import logger
+from ollama import DEFAULT_OLLAMA_PORT, DEFAULT_OLLAMA_HOST, Ollama, OllamaServerBusyException
 
 API_VERSION = "/api/v1"
 DEFAULT_FLASK_HOST = "localhost"
@@ -59,9 +60,10 @@ class TapsAPIServer:
                 model_name: Name of the model to download
                 version: Optional version or tag of model to download (Default: latest)
             Return codes
+                200: The model has already been downloaded
                 202: The job has been started
                 400: URL missing from body
-                503: Another model is already being downloaded
+                503: Server is at download capacity
             """
             data = request.get_json()  # Parses JSON body into Python dict
             if not data:
@@ -72,13 +74,17 @@ class TapsAPIServer:
             if self._ollama.model_downloaded(data.get('model_name'), data.get('version', "latest")):
                 return Response(status=200)  # todo - return model id
 
-            job_id = self._ollama.submit_model_download_job(data.get('model_name'), data.get('version', "latest"))
-            # return url
-            return jsonify(
-                {
-                    "status_url": f"{request.host_url.rstrip('/')}/{API_VERSION}/model/download/{job_id}/status",
-                    "job_id": job_id
-                }), 202
+            try:
+                job_id = self._ollama.submit_model_download_job(data.get('model_name'), data.get('version', "latest"))
+                # return url
+                return jsonify(
+                    {
+                        "status_url": f"{request.host_url.rstrip('/')}/{API_VERSION}/model/download/{job_id}/status",
+                        "job_id": job_id
+                    }), 202
+            except OllamaServerBusyException as e:
+                logger.error_exp(e)
+                return jsonify({"error_msg": str(e)}), 503
 
         @self._app.route(f"{API_VERSION}/model/download/<job_id>/status", methods=['GET'])
         def get_download_status(job_id: str):
