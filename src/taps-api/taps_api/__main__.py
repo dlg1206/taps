@@ -91,7 +91,7 @@ class TapsAPIServer:
             """
             Get the status of ollama model download
 
-            :params model_id: The ID of job
+            :params job_id: The ID of job
             Return codes
                 200: Status of model download
                 204: There is no queued download task
@@ -105,6 +105,16 @@ class TapsAPIServer:
                 return status[1].to_json(), 500
 
             return status[1].to_json(), 200 if status[0] else 202
+
+        @self._app.route(f"{API_VERSION}/model/list", methods=['GET'])
+        def list_available_models():
+            """
+            List all the available models and their IDs
+
+            Return codes
+                200: List of models and their IDs
+            """
+            return jsonify(self._ollama.list_downloaded_models()), 200
 
     def run(self):
         """

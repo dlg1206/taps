@@ -12,7 +12,7 @@ import os
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
-from typing import Tuple, Callable, Dict
+from typing import Tuple, Callable, Dict, List, Any
 
 import requests
 from taps_shared.logger import logger
@@ -115,6 +115,27 @@ class Ollama:
         if not job:
             return None
         return job.is_done, job.get_status()
+
+    def list_downloaded_models(self) -> List[Dict[Any, Any]]:
+        """
+        Get the list of all downloaded models and their details
+
+        todo - make proper DTOs
+        :raise HTTPError: if failed to access ollama API
+        :return: List of downloaded models and their details
+        """
+        response = requests.get(f"{self._ollama_root}/api/tags")
+        response.raise_for_status()
+        local_models = []
+        for model in response.json()['models']:
+            name, version = model['model'].split(':')
+            data = {
+                "name": name,
+                "version": version,
+                "model_id": _generate_model_id(name, version)  # model uid used by this api
+            }
+            local_models.append(data)
+        return local_models
 
 
 class DownloadModelJob:
