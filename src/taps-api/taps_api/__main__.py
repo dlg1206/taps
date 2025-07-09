@@ -107,7 +107,7 @@ class TapsAPIServer:
             return status[1].to_json(), 200 if status[0] else 202
 
         @self._app.route(f"{API_VERSION}/model/list", methods=['GET'])
-        def list_available_models():
+        def list_downloaded_models():
             """
             List all the available models and their IDs
 
@@ -116,14 +116,24 @@ class TapsAPIServer:
             """
             return jsonify(self._ollama.list_downloaded_models()), 200
 
+        @self._app.route(f"{API_VERSION}/model/<model_id>/details", methods=['GET'])
+        def get_model_details(model_id: str):
+            """
+            Get details of a specific model
+
+            :param model_id: The ID of the model
+            Return codes
+                200: The model details
+                404: Model not found
+            """
+            details = self._ollama.get_model_details(model_id)
+            if details:
+                return jsonify(details), 200
+            return Response(status=404)
+
     def run(self):
         """
         Launch the Flask application
         """
         self._app.run(host=self._host, port=self._port, debug=self._debug, use_reloader=False)
 
-
-if __name__ == '__main__':
-    logger.set_log_level('DEBUG')
-    foo = TapsAPIServer()
-    foo.run()

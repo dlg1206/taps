@@ -52,6 +52,7 @@ class Ollama:
         self._download_jobs: Dict[str: DownloadModelJob] = {}
         self._job_lock = Lock()
         self._active_model_downloads: Dict[str, str] = {}
+        self._model_lookup: Dict[str, Tuple[str, str]] = {}
         self._max_concurrent_downloads = max_concurrent_downloads
 
     def _remove_active_download(self, model_id: str) -> None:
@@ -62,6 +63,28 @@ class Ollama:
         """
         self._active_model_downloads.pop(model_id)
 
+    def _get_model_name_version(self, model_id: str) -> Tuple[str, str] | None:
+        """
+        Get the model name and version from the model ID
+
+        :param model_id: The model ID to inverse
+        :raise HTTPError: if failed to access ollama API
+        :return: The model name and version, None if not found
+        """
+        # return cached id if available
+        if model_id in self._model_lookup:
+            return self._model_lookup[model_id]
+        # else check api
+        response = requests.get(f"{self._ollama_root}/api/tags")
+        response.raise_for_status()
+        for model in response.json()['models']:
+            name_version = tuple(model['model'].split(':'))
+            if name_version not in self._model_lookup.values():
+                self._model_lookup[_generate_model_id(*name_version)] = name_version
+                return name_version
+        # no model found
+        return None
+
     def model_downloaded(self, model_name: str, version: str = "latest") -> bool:
         """
         Check if model downloaded
@@ -71,6 +94,7 @@ class Ollama:
         :raise HTTPError: if failed to access ollama API
         :return: True if model already downloaded, False otherwise
         """
+        # todo - can use /api/show
         response = requests.get(f"{self._ollama_root}/api/tags")
         response.raise_for_status()
         return f"{model_name}:{version}" in {m['model'] for m in response.json()['models']}
@@ -129,13 +153,35 @@ class Ollama:
         local_models = []
         for model in response.json()['models']:
             name, version = model['model'].split(':')
+            model_id = _generate_model_id(name, version)
             data = {
                 "name": name,
                 "version": version,
-                "model_id": _generate_model_id(name, version)  # model uid used by this api
+                "model_id": model_id  # model uid used by this api
             }
+            # add to lookup if not added
+            if model_id not in self._model_lookup:
+                self._model_lookup[model_id] = (name, version)
             local_models.append(data)
         return local_models
+
+    def get_model_details(self, model_id: str) -> Dict[Any, Any] | None:
+        """
+        Get the list of all downloaded models and their details
+
+        todo - make proper DTOs
+        :param model_id: The ID of the model
+        :raise HTTPError: if failed to access ollama API
+        :return: List of downloaded models and their details
+        """
+        name_version = self._get_model_name_version(model_id)
+        # dne
+        if not name_version:
+            return None
+        payload = {"name": name_version[0], "version": name_version[1]}
+        response = requests.post(f"{self._ollama_root}/api/show", json=payload)
+        response.raise_for_status()
+        return response.json()['details']
 
 
 class DownloadModelJob:
