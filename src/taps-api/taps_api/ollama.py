@@ -40,7 +40,20 @@ class Ollama:
         # todo - add purging system so old jobs don't take up so much space
         self._download_jobs: dict[str: DownloadModelJob] = {}
 
-    def submit_model_download_job(self, model_name: str, version: str | None) -> str:
+    def model_downloaded(self, model_name: str, version: str = "latest") -> bool:
+        """
+        Check if model downloaded
+
+        :param model_name: Name of the model to download
+        :param version: Optional version of the model to download (Default: "latest")
+        :raise HTTPError: if failed to access ollama API
+        :return: True if model already downloaded, False otherwise
+        """
+        response = requests.get(f"{self._ollama_root}/api/tags")
+        response.raise_for_status()
+        return f"{model_name}:{version}" in {m['model'] for m in response.json()['models']}
+
+    def submit_model_download_job(self, model_name: str, version: str) -> str:
         """
         Submit model for download
 
@@ -49,7 +62,6 @@ class Ollama:
         :return: job id to check for updates
         """
         # todo - add hard concurrent download limit
-        # todo - check if model already exists
         # todo - prevent dup // pulls
         job_id = _generate_uuid()
         download_job = DownloadModelJob()
@@ -82,18 +94,16 @@ class DownloadModelJob:
         self._total = 0
         self._progress = 0.0
 
-    def download_model(self, ollama_root: str, model_name: str, version: str | None) -> None:
+    def download_model(self, ollama_root: str, model_name: str, version: str = "latest") -> None:
         """
         Download a model from Ollama
 
         :param ollama_root: root url of Ollama server
         :param model_name: Name of model to download
-        :param version: Optional version to download
+        :param version: Optional version to download (Default: "latest")
         """
         # build payload
-        payload = {"name": model_name}
-        if version:
-            payload.update({"version": version})
+        payload = {"name": model_name, "version": version}
         try:
             # download model
             with requests.post(f"{ollama_root}/{OLLAMA_MODEL_ENDPOINT}", json=payload, stream=True) as r:

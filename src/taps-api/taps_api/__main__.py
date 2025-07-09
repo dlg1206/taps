@@ -6,7 +6,7 @@ Description: Flask API Server for interacting with the AI models and TAPS db
 @author Derek Garcia
 """
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, Response
 from flask_cors import CORS
 
 from dto import ModelDownloadError
@@ -57,7 +57,7 @@ class TapsAPIServer:
             Body Params
                 application/json
                 model_name: Name of the model to download
-                version: Optional version or tag of model to download (Default: None)
+                version: Optional version or tag of model to download (Default: latest)
             Return codes
                 202: The job has been started
                 400: URL missing from body
@@ -68,7 +68,11 @@ class TapsAPIServer:
                 return jsonify({"error": "Invalid JSON"}), 400
             if not data.get('model_name'):
                 return jsonify({"error": "Missing 'model_name' parameter"}), 400
-            job_id = self._ollama.submit_model_download_job(data.get('model_name'), data.get('version'))
+            # return model ID if already downloaded
+            if self._ollama.model_downloaded(data.get('model_name'), data.get('version', "latest")):
+                return Response(status=200)  # todo - return model id
+
+            job_id = self._ollama.submit_model_download_job(data.get('model_name'), data.get('version', "latest"))
             # return url
             return jsonify(
                 {
