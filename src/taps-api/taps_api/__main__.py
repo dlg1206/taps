@@ -80,7 +80,7 @@ class TapsAPIServer:
                 return jsonify(
                     {
                         "status_url": f"{request.host_url.rstrip('/')}/{API_VERSION}/model/download/{job_id}/status",
-                        "job_id": job_id
+                        "model_id": job_id
                     }), 202
             except OllamaServerBusyException as e:
                 logger.error_exp(e)
@@ -91,7 +91,7 @@ class TapsAPIServer:
             """
             Get the status of ollama model download
 
-            :params job_id: The ID of job
+            :params model_id: The ID of job
             Return codes
                 200: Status of model download
                 204: There is no queued download task
@@ -114,5 +114,6 @@ class TapsAPIServer:
 
 
 if __name__ == '__main__':
+    logger.set_log_level('DEBUG')
     foo = TapsAPIServer()
     foo.run()

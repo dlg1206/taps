@@ -6,11 +6,13 @@ Description:
 @author Derek Garcia
 """
 import base64
+import hashlib
 import json
 import os
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from typing import Tuple, Callable
+from threading import Lock
+from typing import Tuple, Callable, Dict
 
 import requests
 from taps_shared.logger import logger
@@ -47,17 +49,18 @@ class Ollama:
         self._ollama_root = f"http://{ollama_host}:{ollama_port}"
         self._threadpool = ThreadPoolExecutor(max_workers=MAX_WORKERS)
         # todo - add purging system so old jobs don't take up so much space
-        self._download_jobs: dict[str: DownloadModelJob] = {}
-        self._active_jobs = set()
+        self._download_jobs: Dict[str: DownloadModelJob] = {}
+        self._job_lock = Lock()
+        self._active_model_downloads: Dict[str, str] = {}
         self._max_concurrent_downloads = max_concurrent_downloads
 
-    def _remove_active_download(self, job_id: str) -> None:
+    def _remove_active_download(self, model_id: str) -> None:
         """
         Wrapper callback function for jobs to decrement as soon as they finish
 
-        :param job_id: The once active job to remove
+        :param model_id: The once model download job to remove
         """
-        self._active_jobs.discard(job_id)
+        self._active_model_downloads.pop(model_id)
 
     def model_downloaded(self, model_name: str, version: str = "latest") -> bool:
         """
@@ -74,21 +77,29 @@ class Ollama:
 
     def submit_model_download_job(self, model_name: str, version: str) -> str:
         """
-        Submit model for download
+        Submit model for download. If the model has already been submitted, the corresponding job id will
+        be returned instead
 
         :param model_name: Name of the model to download
         :param version: Optional version of the model to download
         :raise OllamaServerBusyException: If max concurrent downloads exceeded
         :return: job id to check for updates
         """
-        # todo - prevent dup // pulls
-        # raise error if attempt to start more downloads than allowed
-        if len(self._active_jobs) >= self._max_concurrent_downloads:
-            raise OllamaServerBusyException()
-        # else start job
-        job_id = _generate_uuid()
-        self._active_jobs.add(job_id)
-        download_job = DownloadModelJob(job_id, self._remove_active_download)
+        # return job id of model download if already running
+        model_id = _generate_model_id(model_name, version)
+        if model_id in self._active_model_downloads:
+            logger.debug_msg(f"Model '{model_id}:{version}' submitted for download, returning job id")
+            return self._active_model_downloads[model_id]
+
+        with self._job_lock:
+            # raise error if attempt to start more downloads than allowed
+            if len(self._active_model_downloads) >= self._max_concurrent_downloads:
+                raise OllamaServerBusyException()
+            # else start job
+            job_id = _generate_uuid()
+            self._active_model_downloads[model_id] = job_id  # mark job as active
+        # submit job
+        download_job = DownloadModelJob(model_id, self._remove_active_download)
         self._threadpool.submit(download_job.download_model, self._ollama_root, model_name, version)
         self._download_jobs[job_id] = download_job
         return job_id
@@ -108,14 +119,14 @@ class Ollama:
 
 class DownloadModelJob:
 
-    def __init__(self, job_id: str, end_download_callback: Callable[[str], None]):
+    def __init__(self, model_id: str, end_download_callback: Callable[[str], None]):
         """
         Create a new job
 
-        :param job_id: The ID of this job
+        :param model_id: The ID of this model
         :param end_download_callback: Callback function to indicate that the download is done
         """
-        self._job_id = job_id
+        self._model_id = model_id
         self._end_download_callback = end_download_callback
         self._is_done = False
         self._exception = None
@@ -163,7 +174,7 @@ class DownloadModelJob:
             self._exception = e
         finally:
             self._is_done = True
-            self._end_download_callback(self._job_id)
+            self._end_download_callback(self._model_id)
 
     def get_status(self) -> ModelDownloadStatus | ModelDownloadError:
         """
@@ -195,3 +206,15 @@ def _generate_uuid() -> str:
     """
     u = uuid.uuid4()
     return base64.urlsafe_b64encode(u.bytes).rstrip(b'=').decode('ascii').lower()[:7]
+
+
+def _generate_model_id(model_name: str, version: str) -> str:
+    """
+    Generate a 7 character unique and repeatable model id for a given model name and version
+
+    :param model_name: Name of model
+    :param version: Version of model
+    """
+    combined = f"{model_name}:{version}"
+    salt = combined[len(combined) // 3:][::-1]  # pseudo salt for security
+    return hashlib.md5(f"{combined}:{salt}".encode('utf-8')).hexdigest()[:7]
