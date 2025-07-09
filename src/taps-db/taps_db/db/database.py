@@ -3,10 +3,10 @@ import time
 
 from neo4j import GraphDatabase
 from neo4j.exceptions import ConstraintError, TransientError
+from taps_shared.logger import logger
 
 from db import _NODE_SCHEMA
 from db.entity import Node, Relationship
-from util.logger import logger
 
 """
 File: database.py

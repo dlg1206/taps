@@ -1,8 +1,5 @@
 # Threat Database Commands
 
-> [!WARNING]  
-> Docker is still experimental and may not be functioning
-
 ## Quickstart Guide
 
 > This will install the python module locally
@@ -25,22 +22,22 @@ python3 -m venv venv
 . venv/bin/activate
 ```
 
-3. Install the required dependencies
+3. Install the modules
 
 ```bash
-pip install . 
-```
-
-4. Run module
-
-```bash
-python3 threat_actor_db <commands>
+pip install .
 ```
 
 ## Commands
 
+The `taps-db` is the only module with a semi-stable cli. To run, use
+
+```bash
+python3 taps-db/taps_db -h
 ```
-usage: threat_actor_db [-h] [-l <log level>] [-s]
+
+```
+usage: taps [-h] [-l <log level>] [-s]
                        {update,load,load-csaf,load-advisory,load-attack} ...
 
 Neo4j Threat Actor Database
@@ -65,7 +62,7 @@ options:
 ### load
 
 ```
-usage: threat_actor_db load [-h] [-i] [-u] <path>
+usage: taps load [-h] [-i] [-u] <path>
 
 Load CSV data into the database based on configuration schema configuration. 
 
@@ -97,7 +94,7 @@ options:
 ### load-attack
 
 ```
-usage: threat_actor_db load-attack [-h] [-t {actor,tool}]
+usage: taps load-attack [-h] [-t {actor,tool}]
 
 Load the MITRE ATT&CK threat actors and tools into the db
 
@@ -110,7 +107,7 @@ options:
 ### load-csaf
 
 ```
-usage: threat_actor_db load-csaf [-h] [-u] [--update-repo] [-f] <path>
+usage: taps load-csaf [-h] [-u] [--update-repo] [-f] <path>
 
 Load the CISA CSAF database into the db
 
@@ -128,7 +125,7 @@ options:
 ### load-csaf
 
 ```
-usage: threat_actor_db load-csaf [-h] [-u] [--update-repo] [-f] <path>
+usage: taps load-csaf [-h] [-u] [--update-repo] [-f] <path>
 
 Load the CISA CSAF database into the db
 
@@ -146,7 +143,7 @@ options:
 ### update
 
 ```
-usage: threat_actor_db update [-h] [--of-interest] [-f]
+usage: taps update [-h] [--of-interest] [-f]
 
 Search NVD to update CVEs with data and add CWE data
 
@@ -159,14 +156,14 @@ options:
 
 ## Getting Started
 
-To rebuild all the data locally, the following is a simple one-liner to add all the data:
+To rebuild all the data locally, the following is a simple one-liner to add all the data from the root directory:
 
 ```bash
-python3 src/threat_actor_db load data/sources --init \
-&& python3 src/threat_actor_db load-attack -t tool \
-&& python3 src/threat_actor_db load-attack -t actor \
-&& python3 src/threat_actor_db load-csaf data/cisa_csaf \
-&& python3 src/threat_actor_db load-advisory -r advisory \
-&& python3 src/threat_actor_db load-advisory -r analysis \
-&& python3 src/threat_actor_db update --of-interest
+python3 src/taps-db/taps_db load data/sources --init \
+&& python3 src/taps-db/taps_db load-attack -t tool \
+&& python3 src/taps-db/taps_db load-attack -t actor \
+&& python3 src/taps-db/taps_db load-csaf data/cisa_csaf \
+&& python3 src/taps-db/taps_db load-advisory -r advisory \
+&& python3 src/taps-db/taps_db load-advisory -r analysis \
+&& python3 src/taps-db/taps_db update -c data/cwec_v4.17.xml --of-interest
 ```

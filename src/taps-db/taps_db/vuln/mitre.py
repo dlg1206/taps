@@ -6,21 +6,19 @@ Catalogs can be found here: https://cwe.mitre.org/data/downloads.html
 
 @author Derek Garcia
 """
-import os
 import xml.etree.ElementTree as et
 from datetime import datetime, timezone
 
+from taps_shared.logger import logger
+
 from db.threat_actor_database import ThreatActorDatabase
-from util.logger import logger
-from vuln_api.dto import CWE, Consequence, RelatedWeakness
+from vuln.dto import CWE, Consequence, RelatedWeakness
 
 CWE_NAMESPACE = {"cwe": "http://cwe.mitre.org/cwe-7"}
 
-CWE_CATALOG_PATH = f"{os.path.dirname(__file__)}/cwec_v4.17.xml"
-
 
 class Client:
-    def __init__(self, cwe_catalog_path: str = CWE_CATALOG_PATH):
+    def __init__(self, cwe_catalog_path: str):
         """
         Create a new MITRE Client
 
@@ -100,14 +98,15 @@ class Client:
         )
 
 
-def update_database(database: ThreatActorDatabase, force_update: bool = False) -> None:
+def update_database(database: ThreatActorDatabase, cwe_catalog_path: str, force_update: bool = False) -> None:
     """
     Update the database with CWE data
 
     :param database: The database to update
+    :cwe_catalog_path: Path to CWE catalog
     :param force_update: Overwrite existing data (Default: False)
     """
-    mitre_client = Client(CWE_CATALOG_PATH)  # todo - pass path
+    mitre_client = Client(cwe_catalog_path)
     # get cwes
     cwe_ids_to_update = database.get_all_cwes_ids(not force_update)  # if !forced, only get ids that need update
 

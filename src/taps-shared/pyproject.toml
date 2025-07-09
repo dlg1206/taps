@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taps-shared"
+version = "0.0.1"
+description = "Collection of shared modules used within TAPS"
+authors = [
+    { name = "Derek Garcia", email = "dgarcia2@hawaii.edu" }
+]
+license = { text = "MIT" }
+readme = "readme.md"
+dependencies = [
+    "tqdm==4.67.1"
+]
+
+[project.urls]
+Homepage = "https://github.com/dlg1206/taps/src/taps-shared"
+Source = "https://github.com/dlg1206/taps"
+Issues = "https://github.com/dlg1206/taps/issues"

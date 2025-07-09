@@ -2,7 +2,7 @@
 
 > [!NOTE]  
 > This project has changed _DRASTICALLY_ since the last release. If you are interested in the SQLite implementation
-> and / or Grounded Theory support, see [v1 release](https://github.com/dlg1206/threat-actor-database/tree/1.0.0).
+> and / or Grounded Theory support, see [v1 release](https://github.com/dlg1206/taps/tree/1.0.0).
 
 
 If you're the poor soul tasked with reusing this or moderating this for another project - I apologize in advance.
@@ -11,24 +11,33 @@ this your "guide" to this mess. If it's too much, feel free to reach out :)
 
 As previously mentioned, a LOT has changed since v1 (rewrote 80% at least), but if this is the only version you've seen
 lucky you!
-However, if you have, the rough layout and structure is still the same.
+However, if you have, the rough layout and structure ~~is~~ was still the same.
 
-# [src/threat_actor_db](../src/threat_actor_db)
+# Project layout
 
-This is the main part of the code - simple stuff first:
+There are 3 main modules:
 
-- [\_\_main\_\_.py](../src/threat_actor_db/__main__.py): CLI entrance
-- [cisa](../src/threat_actor_db/cisa): module for collection CISA vuln data
-- [threat_actor](../src/threat_actor_db/threat_actor): module for web scrapping for threat details
-- [util](../src/threat_actor_db/util): module with misc. util scripts
-- [vuln_api](../src/threat_actor_db/vuln_api): module with scripts to scrape for CVE and CWE data
+- [api](../src/taps-api): Flask API server for interacting with Ollama models and Neo4j Database
+- [db](../src/taps-db/taps_db)
+  This ~~is~~ was the true monster. I've gutted nearly all of it, replacing a million join tables with a graph database,
+  which makes things MUCH easier - hindsight is 20/20 _sigh_
 
-## [db](../src/threat_actor_db/db)
+This is the main part of the code:
 
-This ~~is~~ was the true monster. I've gutted nearly all of it, replacing a million join tables with a graph database,
-which makes things MUCH easier - hindsight is 20/20 _sigh_
+- [\_\_main\_\_.py](../src/taps-db/taps_db/__main__.py): CLI entrance
+- [cisa](../src/taps-db/taps_db/cisa): module for collection CISA vuln data
+- [recon](../src/taps-db/taps_db/recon): module for web scrapping for threat details
+- [util](../src/taps-db/taps_db/util): module with misc. util scripts
+- [vuln](../src/taps-db/taps_db/vuln): module with scripts to scrape for CVE and CWE data
 
-### Structure
+See the next [section](#working-with-neo4j-schema) for details on how to work with the custom schema
+
+- [shared](../src/taps-shared/taps_shared): Collection of util scripts shared between the api and db modules
+
+When developing the modules, I highly recommend creating separate virtual environments within the `taps-*` directory
+and installing only the dependencies for the given module.
+
+# Working with Neo4j Schema
 
 If you're looking to expand on this dataset, this is the section to focus on. Since graph databases are unstructured, I
 wrote a framework to ensure some consistency.
@@ -37,7 +46,7 @@ expand on the schema.
 
 #### The Schema
 
-I've created a "[schema.yaml](../src/threat_actor_db/db/ddl/schema.yaml)" file that is the main framework. The main
+I've created a "[schema.yaml](../src/taps-db/taps_db/db/ddl/schema.yaml)" file that is the main framework. The main
 entity structure is like so:
 
 ```yaml
@@ -97,9 +106,9 @@ relationships:
 
 #### Updating the Schema Workflow
 
-1. Update the "ddl" - make the desired changes to the [schema.yaml](../src/threat_actor_db/db/ddl/schema.yaml)
+1. Update the "ddl" - make the desired changes to the [schema.yaml](../src/taps-db/taps_db/db/ddl/schema.yaml)
 2. If adding any new Nodes or relationships (as opposed to additional properties), update the respective enum
-   in [entity.py](../src/threat_actor_db/db/entity.py) with the value matching the keyword name in the yaml file
+   in [entity.py](../src/taps-db/taps_db/db/entity.py) with the value matching the keyword name in the yaml file
 
 And that's it!
 

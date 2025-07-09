@@ -1,0 +1,167 @@
+type: collection.insomnia.rest/5.0
+name: TAPS
+meta:
+  id: wrk_003fa87740ce452ca740aaf404cd54a0
+  created: 1752065563907
+  modified: 1752065585001
+  description: ""
+collection:
+  - name: download
+    meta:
+      id: fld_9d6dceb37f834c3b97c245b74094c47b
+      created: 1752057494377
+      modified: 1752065813064
+      sortKey: -1752065800101
+      description: ""
+    children:
+      - url: http://localhost:5000/api/v1/model/download
+        name: Download model
+        meta:
+          id: req_99e921d60b2b45b083b6093b612cefad
+          created: 1750154442277
+          modified: 1752065938340
+          isPrivate: false
+          description: ""
+          sortKey: -1752057603549
+        method: POST
+        body:
+          mimeType: application/json
+          text: |-
+            {
+            	"model_name":"",
+            	"version":""
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+            id: pair_6fd1a79860c84cb0ba5d0a8c6ae852d2
+        scripts:
+          preRequest: ""
+          afterResponse: ""
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: http://localhost:5000/api/v1/model/download/:job_id/status
+        name: Get download status
+        meta:
+          id: req_32b7dd0cd4334156942c0e00e8239cbb
+          created: 1752065923270
+          modified: 1752065967164
+          isPrivate: false
+          description: ""
+          sortKey: -1752057603449
+        method: GET
+        headers:
+          - id: pair_8dd8910971bf452f801535044d7f8d58
+            name: ""
+            value: ""
+            description: ""
+            disabled: false
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+        pathParameters:
+          - name: job_id
+            value: ""
+    scripts:
+      afterResponse: ""
+      preRequest: ""
+  - name: details
+    meta:
+      id: fld_e3b5c6684cf84f8aa86b69f3351c307c
+      created: 1752065800001
+      modified: 1752065800001
+      sortKey: -1752065800001
+      description: ""
+    children:
+      - url: http://localhost:5000/api/v1/model/list
+        name: List local models
+        meta:
+          id: req_bd8f6486c1094e0abcbec7362f0b184f
+          created: 1752063271573
+          modified: 1752065849759
+          isPrivate: false
+          description: ""
+          sortKey: -1752065808907
+        method: GET
+        parameters:
+          - name: detailed
+            value: "false"
+            disabled: true
+            id: pair_ea5ca9ec2b8d42bb8f960485e6e44040
+        headers:
+          - id: pair_670ab88749134e00bb147addb4204bda
+            name: ""
+            value: ""
+            description: ""
+            disabled: false
+        scripts:
+          preRequest: ""
+          afterResponse: ""
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: http://localhost:5000/api/v1/model/:model_id/details
+        name: Get model details
+        meta:
+          id: req_70634b3e45254680a358820c73d581c5
+          created: 1752064834749
+          modified: 1752065913506
+          isPrivate: false
+          description: ""
+          sortKey: -1752065808807
+        method: GET
+        parameters:
+          - id: pair_942d9e666589431f9fd9a188354eda2c
+            name: ""
+            value: ""
+            description: ""
+            disabled: false
+        headers:
+          - id: pair_92267111936b4e6db60da91946fc32a1
+            name: ""
+            value: ""
+            description: ""
+            disabled: false
+        scripts:
+          preRequest: ""
+          afterResponse: ""
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+        pathParameters:
+          - name: model_id
+            value: ""
+cookieJar:
+  name: Default Jar
+  meta:
+    id: jar_f21750ba7e6fcba260db6dcb44d7c8b4cc5bc5e2
+    created: 1752065563916
+    modified: 1752065563916
+environments:
+  name: Base Environment
+  meta:
+    id: env_f21750ba7e6fcba260db6dcb44d7c8b4cc5bc5e2
+    created: 1752065563911
+    modified: 1752065563911
+    isPrivate: false

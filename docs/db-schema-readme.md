@@ -1,7 +1,7 @@
 # Database DDL
 
 > Rough DDL structure of the Neo4j Threat Actor Database. The YAML representation of each Entity can be found
-> in [`schema.yaml`](../src/threat_actor_db/db/ddl/schema.yaml)
+> in [`schema.yaml`](../src/taps/db/ddl/schema.yaml)
 
 ## Table of Contents
 
