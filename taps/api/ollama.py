@@ -15,9 +15,9 @@ from threading import Lock
 from typing import Tuple, Callable, Dict, List, Any
 
 import requests
-from taps_shared.logger import logger
 
 from dto import ModelDownloadStatus, ModelDownloadError
+from util.logger import logger
 
 # ollama details
 DEFAULT_OLLAMA_HOST = "localhost"

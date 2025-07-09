@@ -38,7 +38,12 @@ class CSAFRepoUpdateError(Exception):
 
 
 class CSAFLoader:
-    def __init__(self, database: ThreatActorDatabase, repo_root_path: str, commit_hash: str) -> None:
+
+    def __init__(
+        self,
+        database: ThreatActorDatabase,
+        repo_root_path: str,
+        commit_hash: str):
         """
         Create a new loader
 
@@ -179,7 +184,9 @@ def load_cisa_csaf_repo(database: ThreatActorDatabase,
     """
     try:
         # get local commit,
-        commit_hash = subprocess.run(['git', f'--git-dir={repo_root_path}/.git', 'rev-parse', '--short', '@'],
+        commit_hash = subprocess.run([
+            'git', f'--git-dir={repo_root_path}/.git',
+            'rev-parse', '--short', '@'],
                                      check=True,
                                      capture_output=True,
                                      text=True).stdout.strip()

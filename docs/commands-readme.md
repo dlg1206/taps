@@ -4,19 +4,13 @@
 
 > This will install the python module locally
 
-1. Change to [`src`](../src) directory
-
-```bash
-cd src
-```
-
-2. Create virtual python environment
+1. Create virtual python environment
 
 ```bash
 python3 -m venv venv 
 ```
 
-3. Activate virtual python environment
+2. Activate virtual python environment
 
 ```bash
 . venv/bin/activate
@@ -25,15 +19,15 @@ python3 -m venv venv
 3. Install the modules
 
 ```bash
-pip install .
+pip install -r requirements.txt
 ```
 
 ## Commands
 
-The `taps-db` is the only module with a semi-stable cli. To run, use
+The `taps` is the only module with a semi-stable cli. To run, use
 
 ```bash
-python3 taps-db/taps_db -h
+python3 taps -h
 ```
 
 ```
@@ -159,11 +153,11 @@ options:
 To rebuild all the data locally, the following is a simple one-liner to add all the data from the root directory:
 
 ```bash
-python3 src/taps-db/taps_db load data/sources --init \
-&& python3 src/taps-db/taps_db load-attack -t tool \
-&& python3 src/taps-db/taps_db load-attack -t actor \
-&& python3 src/taps-db/taps_db load-csaf data/cisa_csaf \
-&& python3 src/taps-db/taps_db load-advisory -r advisory \
-&& python3 src/taps-db/taps_db load-advisory -r analysis \
-&& python3 src/taps-db/taps_db update -c data/cwec_v4.17.xml --of-interest
+python3 taps load data/sources --init \
+&& python3 taps load-attack -t tool \
+&& python3 taps load-attack -t actor \
+&& python3 taps load-csaf data/cisa_csaf \
+&& python3 taps load-advisory -r advisory \
+&& python3 taps load-advisory -r analysis \
+&& python3 taps update -c data/cwec_v4.17.xml --of-interest
 ```

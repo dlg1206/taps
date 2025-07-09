@@ -9,6 +9,10 @@ from taps_shared.logger import logger
 
 from db.threat_actor_database import ThreatActorDatabase
 from util.filter import CountryFilter, Filter
+<<<<<<<< HEAD:taps-db/taps_db/vuln/nvd.py
+========
+from util.logger import logger
+>>>>>>>> 37342e3 (Merge branch 'feature/ollama-infra'):taps/vuln/nvd.py
 from vuln.dto import CVE
 
 """
@@ -107,7 +111,8 @@ def update_database(database: ThreatActorDatabase, of_interest: bool = False, fo
     Update the database with CVE data
 
     :param database: The database to update
-    :param of_interest: Only query for CVEs that have direct connection to a tool or threat actor (Default: False)
+    :param of_interest: Only query for CVEs that have direct connection
+    to a tool or threat actor (Default: False)
     :param force_update: Overwrite existing data (Default: False)
     """
     nvd_client = Client()

@@ -10,8 +10,8 @@ from flask import Flask, jsonify, request, Response
 from flask_cors import CORS
 
 from dto import ModelDownloadError
-from logger import logger
 from ollama import DEFAULT_OLLAMA_PORT, DEFAULT_OLLAMA_HOST, Ollama, OllamaServerBusyException
+from util.logger import logger
 
 API_VERSION = "/api/v1"
 DEFAULT_FLASK_HOST = "localhost"
