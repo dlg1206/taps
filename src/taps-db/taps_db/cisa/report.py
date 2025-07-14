@@ -62,9 +62,60 @@ class ReportLoader:
         page_title_fields = html_parser.find(class_='c-page-title__fields')
         # only care about the first one with timestamp
         last_revised = page_title_fields.find(class_='c-field__content').find('time').attrs.get('datetime')
-        # only care about the bulk data in the first one
-        # TODO - parse this content better, currently just load raw text
-        content = html_parser.find(class_='l-page-section__content').get_text(separator="\n", strip=True)
+        # Extract the main body of the article while ignoring unwanted sections such as
+        # contact information, tables, figures, and common disclaimers.
+        # The layout of CISA pages is fairly consistent - the bulk of the report lives
+        # inside a <div class="l-page-section__content"> element.  Children inside
+        # this container include headings, paragraphs, lists, tables, and figures.
+
+        def _extract_clean_content(section_root) -> str:
+            """Return a cleaned text body from a CISA article section."""
+            if section_root is None:
+                return ""
+
+            cleaned_lines: list[str] = []
+
+            # Tags that *usually* contain textual information we care about
+            VALID_TEXT_TAGS = {"p", "h2", "h3", "h4", "h5", "h6", "ul", "ol"}
+
+            # Skip entire sub-trees for these tags - they represent non-textual or noisy data
+            SKIP_TAGS = {"table", "figure", "pre", "code"}
+
+            # Common phrases that identify boiler-plate sections we want to drop
+            BANNED_PREFIXES = (
+                "contact",          # Contact information blocks
+                "for more information",  # Generic closing statements
+                "this product is provided",  # Standard CISA disclaimer
+                "authors",
+                "media inquiries",
+                "purpose",
+            )
+
+            for child in section_root.descendants:
+                if child.name is None:
+                    # Plain NavigableString
+                    continue
+
+                if child.name in SKIP_TAGS:
+                    # Skip entire subtree
+                    continue
+
+                if child.name in VALID_TEXT_TAGS:
+                    raw_text = child.get_text(" ", strip=True)
+                    if not raw_text:
+                        continue
+
+                    # Filter out banned prefixes (case-insensitive)
+                    lowered = raw_text.lower()
+                    if any(lowered.startswith(prefix) for prefix in BANNED_PREFIXES):
+                        continue
+
+                    cleaned_lines.append(raw_text)
+
+            return "\n".join(cleaned_lines)
+
+        section = html_parser.find(class_='l-page-section__content')
+        content = _extract_clean_content(section)
         # search for stix (assume no stix available)
         stix_url = None
         for download_div in html_parser.find_all('div', class_='c-file__download'):
