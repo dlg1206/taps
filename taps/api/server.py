@@ -9,8 +9,8 @@ Description: Flask API Server for interacting with the AI models and TAPS db
 from flask import Flask, jsonify, request, Response
 from flask_cors import CORS
 
-from dto import ModelDownloadError
-from ollama import DEFAULT_OLLAMA_PORT, DEFAULT_OLLAMA_HOST, Ollama, OllamaServerBusyException
+from api.dto import ModelDownloadError
+from api.ollama import DEFAULT_OLLAMA_PORT, DEFAULT_OLLAMA_HOST, Ollama, OllamaServerBusyException
 from util.logger import logger
 
 API_VERSION = "/api/v1"

@@ -3,6 +3,8 @@ from argparse import ArgumentParser, Namespace, RawDescriptionHelpFormatter
 from dotenv import load_dotenv
 from taps_shared.logger import logger, Level
 
+from api.ollama import DEFAULT_OLLAMA_HOST, DEFAULT_OLLAMA_PORT
+from api.server import DEFAULT_FLASK_HOST, DEFAULT_FLASK_PORT, TapsAPIServer
 from cisa.csaf import load_cisa_csaf_repo
 from cisa.report import load_cisa_reports, ReportType
 from db.load import CSVLoader
@@ -46,6 +48,8 @@ def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
         # Check for threat actor sources
         case 'load-attack':
             load_attack_details(database, ThreatType.create(args.threat_type))
+        case 'server':
+            TapsAPIServer(args.host, args.port, args.ollama_host, args.ollama_port, args.debug).run()
 
 
 def _create_parser() -> ArgumentParser:
@@ -160,6 +164,38 @@ Relationship Data
                                help="Determine which threat type to save",
                                choices=[ThreatType.ACTOR.name.lower(), ThreatType.TOOL.name.lower()])
 
+    # server command
+    # todo - add further ollama config
+    server = commands.add_parser('server', help="Launch API server")
+    server.add_argument('-H', '--host',
+                        metavar="<domain>",
+                        type=str,
+                        help=f"Host of API server (Default: {DEFAULT_FLASK_HOST})",
+                        default=DEFAULT_FLASK_HOST)
+
+    server.add_argument('-p', '--port',
+                        metavar="<port>",
+                        type=int,
+                        help=f"Port of API server (Default: {DEFAULT_FLASK_PORT})",
+                        default=DEFAULT_FLASK_PORT)
+
+    server.add_argument('-oH', '--ollama-host',
+                        metavar="<domain>",
+                        type=str,
+                        help=f"Host of Ollama API server (Default: {DEFAULT_OLLAMA_HOST})",
+                        default=DEFAULT_OLLAMA_HOST)
+
+    server.add_argument('-op', '--ollama-port',
+                        metavar="<port>",
+                        type=int,
+                        help=f"Port of Ollama API server (Default: {DEFAULT_OLLAMA_PORT})",
+                        default=DEFAULT_OLLAMA_PORT)
+
+    server.add_argument('-d', '--debug',
+                        action="store_true",
+                        help="Enable debug logging (Default: False)",
+                        default=False)
+
     return parser
 
 
@@ -177,6 +213,7 @@ def main() -> None:
         logger.set_log_level(args.log_level)
 
     # try:
+    # todo - args for where to access database
     with ThreatActorDatabase() as db:
         # Execute cli command
         _execute(db, args)

@@ -16,7 +16,7 @@ from typing import Tuple, Callable, Dict, List, Any
 
 import requests
 
-from dto import ModelDownloadStatus, ModelDownloadError
+from api.dto import ModelDownloadStatus, ModelDownloadError
 from util.logger import logger
 
 # ollama details
