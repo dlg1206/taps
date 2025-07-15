@@ -25,13 +25,15 @@ cd taps && git submodule update --init --recursive
 
 2. Create an `.env` file
 
-Create an `.env` file in this directory and copy the values below. Set any `<...-here>` with your credentials. The Optional can be changed if desired, otherwise can be safely excluded
+Create an `.env` file in this directory and copy the values below. Set any `<...-here>` with your credentials. 
+The Optional can be changed if desired, otherwise can be safely excluded
 
 ```
-# Requried
-NEO4J_AUTH=<user-pw-here>
+# Required
+NEO4J_AUTH=<username-here>/<pw-here>
+TAPSDB_USER=<username-here>
+TAPSDB_PW=<pw-here>
 # Optional
-NEO4J_USER=
 BOLT_URI=
 BOLT_PORT=
 NVD_API_KEY=

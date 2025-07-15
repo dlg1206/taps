@@ -59,14 +59,14 @@ class Neo4jDatabase:
         """
         Open database connection
 
-        'NEO4J_USER' env variable is used (Default: neo4j)
-        'NEO4J_AUTH' env variable MUST be set
+        'TAPSDB_USER' env variable is used (Default: neo4j)
+        'TAPSDB_PW' env variable MUST be set
 
         :return: Neo4jDatabase with open connection
         """
         self._driver = GraphDatabase.driver(
             self._uri,
-            auth=(os.getenv('NEO4J_USER', DEFAULT_USER), os.getenv('NEO4J_AUTH')))
+            auth=(os.getenv('TAPSDB_USER', DEFAULT_USER), os.getenv('TAPSDB_PW')))
         self._verify_connection()
 
         return self

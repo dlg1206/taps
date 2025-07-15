@@ -10,7 +10,7 @@ from cisa.report import load_cisa_reports, ReportType
 from db.load import CSVLoader
 from db.threat_actor_database import ThreatActorDatabase
 from recon.attack import load_attack_details, ThreatType
-from vuln import mitre
+from vuln import mitre, nvd
 
 PROG_NAME = 'taps'
 
@@ -37,7 +37,7 @@ def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
             CSVLoader(database).import_csv_data(args.csv_directory)
         # Update CVE details with data from NVD
         case 'update':
-            # nvd.update_database(database, args.of_interest, args.force)
+            nvd.update_database(database, args.of_interest, args.force)
             mitre.update_database(database, args.cwe_catalog_path, args.force)
         # load the cisa csaf directory
         case 'load-csaf':

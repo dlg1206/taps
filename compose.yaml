@@ -2,7 +2,7 @@
 # description: Host Neo4j Database for threat actor details
 #
 # @author Derek Garcia
-
+name: taps
 services:
   taps_db:
     image: neo4j:5.26.5
@@ -16,7 +16,7 @@ services:
       - "7474:7474"  # Neo4j Browser
       - "7687:7687"  # Bolt protocol
     environment:
-      NEO4J_AUTH: "${NEO4J_USER:-neo4j}/${NEO4J_AUTH}"
+      NEO4J_AUTH: ${NEO4J_AUTH:?Neo4j 'user/pw' must be set in the .env file}
     volumes:
       - taps_db:/data
       # temp volume for logs
@@ -30,14 +30,14 @@ services:
     ports:
       - "11434:11434"
     # allow access to GPU if available
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - capabilities: [ gpu ]
+#    deploy:
+#      resources:
+#        reservations:
+#          devices:
+#            - capabilities: [ gpu ]
     volumes:
-      - ollama_data:/root/.ollama   # tmp
+      - ollama_cache:/root/.ollama   # tmp
 
 volumes:
   taps_db:
-  ollama_data:
+  ollama_cache:
