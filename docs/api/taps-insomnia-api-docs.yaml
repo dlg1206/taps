@@ -46,7 +46,7 @@ collection:
             send: true
             store: true
           rebuildPath: true
-      - url: http://localhost:5000/api/v1/model/download/:job_id/status
+      - url: http://localhost:5000/api/v1/model/download/:job_id
         name: Get download status
         meta:
           id: req_32b7dd0cd4334156942c0e00e8239cbb

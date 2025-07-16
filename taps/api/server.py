@@ -86,7 +86,7 @@ class TapsAPIServer:
                 logger.error_exp(e)
                 return jsonify({"error_msg": str(e)}), 503
 
-        @self._app.route(f"{API_VERSION}/model/download/<job_id>/status", methods=['GET'])
+        @self._app.route(f"{API_VERSION}/model/download/<job_id>", methods=['GET'])
         def get_download_status(job_id: str):
             """
             Get the status of ollama model download
