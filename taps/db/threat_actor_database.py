@@ -376,3 +376,22 @@ class ThreatActorDatabase(Neo4jDatabase):
         with self._driver.session() as session:
             results = session.run(query)
             return [record["n.id"] for record in results]
+
+    def has(self, node_type: NodeType, node_id: str) -> bool:
+        """
+        Check if the given node id exists in the database
+
+        :param node_type: Node type to search for
+        :param node_id: id to search for
+        :raises RuntimeError: If attempt to insert using a closed connection
+        :return: True if node exists, False otherwise
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # build query
+        query = f"MATCH (n:{node_type.value}) WHERE n.id = $node_id RETURN count(n) > 0 AS exists"
+        # exe and return results
+        with self._driver.session() as session:
+            result = session.run(query, node_id=node_id)
+            return result.single()["exists"]

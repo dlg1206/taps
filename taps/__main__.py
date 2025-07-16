@@ -49,7 +49,7 @@ def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
         case 'load-attack':
             load_attack_details(database, ThreatType.create(args.threat_type))
         case 'server':
-            TapsAPIServer(args.host, args.port, args.ollama_host, args.ollama_port, args.debug).run()
+            TapsAPIServer(database, args.host, args.port, args.ollama_host, args.ollama_port, args.debug).run()
 
 
 def _create_parser() -> ArgumentParser:
@@ -212,13 +212,13 @@ def main() -> None:
         # else update if option
         logger.set_log_level(args.log_level)
 
-    # try:
-    # todo - args for where to access database
-    with ThreatActorDatabase() as db:
-        # Execute cli command
-        _execute(db, args)
-    # except Exception as e:
-    #     logger.fatal(e)
+    try:
+        # todo - args for where to access database
+        with ThreatActorDatabase() as db:
+            # Execute cli command
+            _execute(db, args)
+    except Exception as e:
+        logger.fatal(e)
 
 
 if __name__ == '__main__':

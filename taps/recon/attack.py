@@ -109,14 +109,15 @@ class AttackThreatActorLoader:
         # parse page details
         threat_table = html_parser.find(class_=THREAT_TABLE_CLASS).find('tbody')
         dtos = []
-        for row in threat_table.find_all('tr'):
+        for row in logger.get_data_queue(threat_table.find_all('tr'), f"Fetching {self._threat_type.name} details",
+                                         self._threat_type):
             cells = row.find_all(["td"])
             group_id = cells[0].get_text(strip=True)
             name = cells[1].get_text(strip=True)
             associated_groups = [g.strip() for g in cells[2].get_text(strip=True).split(',') if g.strip()]
             description = " ".join(p.get_text() for p in cells[3].find_all("p"))
 
-            logger.info(f"Parsed '{name}'")
+            # logger.info(f"Parsed '{name}'")
             if self._threat_type == ThreatType.ACTOR:
                 dtos.append(ThreatActor(group_id,
                                         name,

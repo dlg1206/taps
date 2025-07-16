@@ -11,6 +11,8 @@ from flask_cors import CORS
 
 from api.dto import ModelDownloadError
 from api.ollama import DEFAULT_OLLAMA_PORT, DEFAULT_OLLAMA_HOST, Ollama, OllamaServerBusyException
+from db.entity import NodeType
+from db.threat_actor_database import ThreatActorDatabase
 from util.logger import logger
 
 API_VERSION = "/api/v1"
@@ -20,6 +22,7 @@ DEFAULT_FLASK_PORT = 5000
 
 class TapsAPIServer:
     def __init__(self,
+                 database: ThreatActorDatabase,
                  host: str = DEFAULT_FLASK_HOST,
                  port: int = DEFAULT_FLASK_PORT,
                  ollama_host: str = DEFAULT_OLLAMA_HOST,
@@ -28,6 +31,7 @@ class TapsAPIServer:
         """
         Create a new Flask API Server for TAPS cli
 
+        :param database: Interface connection to TAPS database
         :param host: Host of flask server (Default: localhost)
         :param port: Port of flask server (Default: 5000)
         :param ollama_host: Host of ollama server (Default: localhost)
@@ -37,6 +41,8 @@ class TapsAPIServer:
         # flask setup
         self._app = Flask(__name__)
         CORS(self._app)
+        # threat actor db
+        self._database = database
         # ollama config
         self._ollama = Ollama(ollama_host, ollama_port)  # todo - health check to see if service is available
         # flask config
@@ -130,6 +136,55 @@ class TapsAPIServer:
             if details:
                 return jsonify(details), 200
             return Response(status=404)
+
+        @self._app.route(f"{API_VERSION}/profile", methods=['POST'])
+        def profile():
+            """
+            Create a threat profile for an actor or tool
+
+            Body Params
+                application/json
+                type: ['actor', 'tool'] | Either actor or tool profile
+                name: Name of actor or tool to profile
+                model_id: ID of the model to use to profile
+            Return codes
+                200: The profile has been created   todo - 'force' param to reload
+                202: The job has been started
+                400: Missing body or invalid / missing params
+                503: Server is at profile capacity
+            """
+            data = request.get_json()  # Parses JSON body into Python dict
+            if not data:
+                return jsonify({"error": "Invalid JSON"}), 400
+            # ensure all keys present
+            required_keys = {'type', 'name', 'model_id'}
+            missing_keys = required_keys - set(data.keys())
+            if missing_keys:
+                return jsonify({"error": "Missing body parameters", "parameters": list(missing_keys)}), 400
+            # validate 'type' param correct
+            if data.get('type') not in {'actor', 'tool'}:
+                return jsonify(
+                    {"error": f"Invalid type '{data.get('type')}' parameter. Must be 'actor' or 'tool'"}), 400
+            # check if model is valid
+            if not self._ollama.get_model_details(data.get('model_id')):
+                return jsonify({"error": "Model not found", "model_id": data.get('model_id')}), 404
+            # check if db has actor or tool
+            if not self._database.has(NodeType(data.get('type')), data.get('name')):
+                return jsonify(
+                    {"error": f"Database does not have data about {data.get('type')} '{data.get('name')}'"}), 404
+            # todo - all checks pass, start query
+            return Response(status=200)
+
+        @self._app.route(f"{API_VERSION}/profile/<job_id>", methods=['GET'])
+        def get_profile_status(job_id: str):
+            """
+            Get the status of profile
+
+            :params job_id: The ID of job
+            Return codes
+            """
+            # todo
+            return Response(status=501)
 
     def run(self):
         """
