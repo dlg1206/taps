@@ -148,9 +148,9 @@ nodes:
     relationships:
       REFERENCES:
         - "CVE"
+        - "Country"
         - "Actor"
         - "Tool"
-        - "Country"
 
   CISA_Analysis:
     required_properties:
@@ -164,9 +164,9 @@ nodes:
     relationships:
       REFERENCES:
         - "CVE"
+        - "Country"
         - "Actor"
         - "Tool"
-        - "Country"
 
 
 relationships:
@@ -227,3 +227,5 @@ relationships:
       - "view_id"
       - "ordinal"
   REFERENCES:
+    properties:
+      - "sources"
