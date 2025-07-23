@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  neo4j-test:
+    image: neo4j:5.12
+    container_name: taps-neo4j-test
+    environment:
+      - NEO4J_AUTH=neo4j/testpassword
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_apoc_export_file_enabled=true
+      - NEO4J_apoc_import_file_enabled=true
+    ports:
+      - "7475:7474"  # Different port for test instance
+      - "7688:7687"  # Different bolt port for test instance
+    volumes:
+      - neo4j-test-data:/data
+      - neo4j-test-logs:/logs
+
+volumes:
+  neo4j-test-data:
+  neo4j-test-logs: 

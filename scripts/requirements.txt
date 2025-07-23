@@ -1,0 +1,4 @@
+# Requirements for CISA test scripts
+requests
+beautifulsoup4
+lxml 
