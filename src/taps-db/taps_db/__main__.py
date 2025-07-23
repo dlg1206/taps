@@ -3,12 +3,12 @@ from argparse import ArgumentParser, Namespace, RawDescriptionHelpFormatter
 from dotenv import load_dotenv
 from taps_shared.logger import logger, Level
 
-from cisa.csaf import load_cisa_csaf_repo
-from cisa.report import load_cisa_reports, ReportType
-from db.load import CSVLoader
-from db.threat_actor_database import ThreatActorDatabase
-from recon.attack import load_attack_details, ThreatType
-from vuln import mitre
+from taps_db.cisa.csaf import load_cisa_csaf_repo
+from taps_db.cisa.report import load_cisa_reports, ReportType
+from taps_db.db.load import CSVLoader
+from taps_db.db.threat_actor_database import ThreatActorDatabase
+from taps_db.recon.attack import load_attack_details, ThreatType
+from taps_db.vuln import mitre
 
 PROG_NAME = 'taps'
 

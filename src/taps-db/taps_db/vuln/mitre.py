@@ -11,8 +11,8 @@ from datetime import datetime, timezone
 
 from taps_shared.logger import logger
 
-from db.threat_actor_database import ThreatActorDatabase
-from vuln.dto import CWE, Consequence, RelatedWeakness
+from taps_db.db.threat_actor_database import ThreatActorDatabase
+from taps_db.vuln.dto import CWE, Consequence, RelatedWeakness
 
 CWE_NAMESPACE = {"cwe": "http://cwe.mitre.org/cwe-7"}
 

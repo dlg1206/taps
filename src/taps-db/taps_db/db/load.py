@@ -3,8 +3,8 @@ import os
 
 from taps_shared.logger import logger
 
-from db.database import Neo4jDatabase
-from db.entity import Node, NodeType, Relationship
+from taps_db.db.database import Neo4jDatabase
+from taps_db.db.entity import Node, NodeType, Relationship
 
 """
 File: load.py

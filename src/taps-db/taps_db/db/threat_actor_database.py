@@ -9,11 +9,11 @@ import re
 from datetime import datetime
 from typing import List
 
-from cisa.dto import CSAF, CISAReport, ReportType
-from db.database import Neo4jDatabase
-from db.entity import Node, NodeType, RelationshipType, Relationship
-from recon.dto import ThreatSource, ThreatActor, Tool
-from vuln.dto import CWE, CVE
+from taps_db.cisa.dto import CSAF, CISAReport, ReportType
+from taps_db.db.database import Neo4jDatabase
+from taps_db.db.entity import Node, NodeType, RelationshipType, Relationship
+from taps_db.recon.dto import ThreatSource, ThreatActor, Tool
+from taps_db.vuln.dto import CWE, CVE
 
 
 class ThreatActorDatabase(Neo4jDatabase):

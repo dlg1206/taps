@@ -13,9 +13,9 @@ from aiohttp import ClientSession
 from bs4 import BeautifulSoup
 from taps_shared.logger import logger
 
-from db.threat_actor_database import ThreatActorDatabase
-from recon.dto import ThreatActor, ThreatSource, Tool
-from util.filter import CountryFilter
+from taps_db.db.threat_actor_database import ThreatActorDatabase
+from taps_db.recon.dto import ThreatActor, ThreatSource, Tool
+from taps_db.util.filter import CountryFilter
 
 MITRE_ATTACK_GROUP_ROOT_URL = "https://attack.mitre.org/groups"
 MITRE_ATTACK_TOOL_ROOT_URL = "https://attack.mitre.org/software"

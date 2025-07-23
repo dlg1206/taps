@@ -7,9 +7,9 @@ from dateutil import parser
 from requests import HTTPError
 from taps_shared.logger import logger
 
-from db.threat_actor_database import ThreatActorDatabase
-from util.filter import CountryFilter, Filter
-from vuln.dto import CVE
+from taps_db.db.threat_actor_database import ThreatActorDatabase
+from taps_db.util.filter import CountryFilter, Filter
+from taps_db.vuln.dto import CVE
 
 """
 file: nvd.py

@@ -16,9 +16,9 @@ from typing import List
 from dateutil import parser
 from taps_shared.logger import logger
 
-from cisa.dto import CSAF, CSAFType
-from db.threat_actor_database import ThreatActorDatabase
-from util.filter import CountryFilter, Filter
+from taps_db.cisa.dto import CSAF, CSAFType
+from taps_db.db.threat_actor_database import ThreatActorDatabase
+from taps_db.util.filter import CountryFilter, Filter
 
 RAW_CISA_CSAF_GITHUB = "https://raw.githubusercontent.com/cisagov/CSAF"
 
