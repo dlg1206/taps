@@ -140,7 +140,7 @@ class Neo4jDatabase:
         parameters.update(node.properties)
 
         # execute query
-        with self._driver.session() as session:
+                with self._driver.session() as session:
             try:
                 session.run(query, parameters=parameters)
             except TransientError as e:
