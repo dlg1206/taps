@@ -83,7 +83,7 @@ class Neo4jDatabase:
         else:
             # Fall back to separate NEO4J_USER and NEO4J_AUTH (password only)
             username = os.getenv('NEO4J_USER', DEFAULT_USER)
-            password = auth_env
+            password = os.getenv('NEO4J_PW') or os.getenv('NEO4J_AUTH')
 
         self._driver = GraphDatabase.driver(
             self._uri,
