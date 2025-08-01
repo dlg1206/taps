@@ -11,11 +11,13 @@ from typing import List
 
 
 class ThreatSource(Enum):
+    """Enumeration of different threat intelligence sources."""
     ATTACK = "attack"
 
 
 @dataclass
 class Tool:
+    """Data transfer object for threat actor tools and techniques."""
     id: str
     name: str
     aliases: List[str] | None
@@ -24,6 +26,7 @@ class Tool:
 
 @dataclass
 class ThreatActor:
+    """Data transfer object for threat actor information."""
     id: str
     name: str
     aliases: List[str] | None

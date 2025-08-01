@@ -48,13 +48,13 @@ def extract_clean_content(section_root) -> str:
     cleaned_lines: List[str] = []
 
     # Tags that *usually* contain textual information we care about
-    VALID_TEXT_TAGS = {"p", "h2", "h3", "h4", "h5", "h6", "ul", "ol"}
+    valid_text_tags = {"p", "h2", "h3", "h4", "h5", "h6", "ul", "ol"}
 
     # Skip entire sub-trees for these tags - they represent non-textual or noisy data
-    SKIP_TAGS = {"table", "figure", "pre", "code"}
+    skip_tags = {"table", "figure", "pre", "code"}
 
     # Common phrases that identify boiler-plate sections we want to drop
-    BANNED_PREFIXES = (
+    banned_prefixes = (
         "contact",          # Contact information blocks
         "for more information",  # Generic closing statements
         "this product is provided",  # Standard CISA disclaimer
@@ -68,18 +68,18 @@ def extract_clean_content(section_root) -> str:
             # Plain NavigableString
             continue
 
-        if child.name in SKIP_TAGS:
+        if child.name in skip_tags:
             # Skip entire subtree
             continue
 
-        if child.name in VALID_TEXT_TAGS:
+        if child.name in valid_text_tags:
             raw_text = child.get_text(" ", strip=True)
             if not raw_text:
                 continue
 
             # Filter out banned prefixes (case-insensitive)
             lowered = raw_text.lower()
-            if any(lowered.startswith(prefix) for prefix in BANNED_PREFIXES):
+            if any(lowered.startswith(prefix) for prefix in banned_prefixes):
                 continue
 
             cleaned_lines.append(raw_text)
@@ -88,6 +88,7 @@ def extract_clean_content(section_root) -> str:
 
 
 class ReportLoader:
+    """Handles loading CISA security reports into the database."""
     def __init__(self, database: ThreatActorDatabase, report_type: ReportType) -> None:
         """
         Create a new loader
@@ -112,14 +113,15 @@ class ReportLoader:
         url = f"{self._report_root_url}/{report_id}"
         logger.debug_msg(f"Fetching '{report_id}' | {url}")
         time.sleep(.5)  # sleep to prevent rate limits
-        response = requests.get(url)
+        response = requests.get(url, timeout=30)
         response.raise_for_status()
         logger.debug_msg(f"Fetched '{report_id}' | {url}")
         html_parser = BeautifulSoup(response.text, 'lxml')
         # parse page details
         page_title_fields = html_parser.find(class_='c-page-title__fields')
         # only care about the first one with timestamp
-        last_revised = page_title_fields.find(class_='c-field__content').find('time').attrs.get('datetime')
+        field_content = page_title_fields.find(class_='c-field__content')
+        last_revised = field_content.find('time').attrs.get('datetime')
         # Extract the main body of the article while ignoring unwanted sections such as
         # contact information, tables, figures, and common disclaimers.
         # The layout of CISA pages is fairly consistent - the bulk of the report lives
@@ -167,15 +169,21 @@ class ReportLoader:
         with ThreadPoolExecutor(max_workers=MAX_THREADS) as exe:
             # fetch all advisory details from the page
             futures = [exe.submit(self._save_report_task, aid) for aid in report_ids]
-            for future in logger.get_data_queue(futures, "Fetching CISA Report Details", "Report", is_threaded=True):
+            data_queue = logger.get_data_queue(
+                futures, "Fetching CISA Report Details", "Report", is_threaded=True
+            )
+            for future in data_queue:
                 try:
                     future.result()
                     reports_saved += 1
-                except Exception as e:
+                except (requests.RequestException, ValueError, RuntimeError) as e:
                     logger.error_exp(e)
                     errors += 1
 
-        logger.info(f"Parsed and saved {reports_saved} {self._report_type.name} Reports with {errors} errors")
+        logger.info(
+            f"Parsed and saved {reports_saved} {self._report_type.name} "
+            f"Reports with {errors} errors"
+        )
 
 
 def _fetch_page_count(report_type: ReportType) -> int:
@@ -185,7 +193,7 @@ def _fetch_page_count(report_type: ReportType) -> int:
     :param report_type: Report type to filter for
     :return: the page count of advisories
     """
-    response = requests.get(CISA_ADVISORIES_ROOT_URL, params=report_type.value)
+    response = requests.get(CISA_ADVISORIES_ROOT_URL, params=report_type.value, timeout=30)
     logger.debug_msg(f"Fetching page count | {response.url}")
     response.raise_for_status()
 
@@ -193,9 +201,20 @@ def _fetch_page_count(report_type: ReportType) -> int:
 
     # get last page eliminate
     last_page_element = html_parser.find(title="Go to last page")
-    # todo - some error checking
+    # TODO: some error checking
+    # Error checking implemented below
+    if not last_page_element:
+        raise RuntimeError("Could not find pagination element on CISA page")
+
     last_page_href = last_page_element.get('href')
-    page_count = int(PAGE_COUNT_RE.match(last_page_href)[1])
+    if not last_page_href:
+        raise RuntimeError("Could not find pagination href on CISA page")
+
+    match = PAGE_COUNT_RE.match(last_page_href)
+    if not match:
+        raise RuntimeError("Could not parse page count from CISA pagination")
+
+    page_count = int(match[1])
     logger.debug_msg(f"Found {page_count} pages | {response.url}")
     return page_count
 
@@ -207,7 +226,11 @@ def _fetch_ids_from_page(report_type: ReportType, page: int) -> List[str]:
     :param report_type: Report type to filter for
     :param page: The page number to get the advisories from
     """
-    response = requests.get(CISA_ADVISORIES_ROOT_URL, params={**report_type.value, 'page': page})
+    response = requests.get(
+        CISA_ADVISORIES_ROOT_URL,
+        params={**report_type.value, 'page': page},
+        timeout=30
+    )
     logger.debug_msg(f"Fetching {response.url}")
     response.raise_for_status()
 
@@ -234,15 +257,25 @@ def _fetch_all_report_ids(report_type: ReportType) -> List[str]:
     all_advisory_ids = set()
     # fetch all the ids from each page
     with ThreadPoolExecutor(max_workers=MAX_THREADS) as exe:
-        futures = [exe.submit(_fetch_ids_from_page, report_type, page) for page in range(page_count + 1)]
-        for future in logger.get_data_queue(futures, "Fetching CISA Advisory IDs", "Page", is_threaded=True):
+        page_futures = [
+            exe.submit(_fetch_ids_from_page, report_type, page)
+            for page in range(page_count + 1)
+        ]
+        id_queue = logger.get_data_queue(
+            page_futures, "Fetching CISA Advisory IDs", "Page", is_threaded=True
+        )
+        for future in id_queue:
             advisory_ids = future.result()
             all_advisory_ids.update(advisory_ids)
     # return total
     return list(all_advisory_ids)
 
 
-def load_cisa_reports(database: ThreatActorDatabase, report_type: ReportType, force: bool = False) -> None:
+def load_cisa_reports(
+    database: ThreatActorDatabase,
+    report_type: ReportType,
+    force: bool = False
+) -> None:
     """
     Load the CISA report data into the database
 

@@ -17,6 +17,7 @@ class FlaskJsonSerializable(ABC):
     """
 
     def to_json(self) -> Response:
+        """Convert the request object to JSON response."""
         return jsonify(asdict(self))
 
 

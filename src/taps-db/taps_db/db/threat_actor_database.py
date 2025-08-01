@@ -17,11 +17,9 @@ from taps_db.vuln.dto import CWE, CVE
 
 
 class ThreatActorDatabase(Neo4jDatabase):
+    """Database interface specialized for threat actor and vulnerability data."""
     def __init__(self):
-        """
-        Create new instance of the interface
-        """
-        super().__init__()
+        """Create new instance of the interface."""
 
     def _insert_references(self, root_node: Node, ref_node_type: NodeType, reference_ids: List[str],
                            rel_type: RelationshipType = RelationshipType.REFERENCES) -> None:
@@ -68,9 +66,10 @@ class ThreatActorDatabase(Neo4jDatabase):
         for cwe_id in cve.cwes:
             # insert cwe and relationship
             cwe_node = Node.create(NodeType.CWE, {'id': cwe_id})
-            self.insert_relationship(cve_node,
-                                     cve_node.create_relationship_to(cwe_node.type, RelationshipType.HAS_WEAKNESS),
-                                     cwe_node)
+            relationship = cve_node.create_relationship_to(
+                cwe_node.type, RelationshipType.HAS_WEAKNESS
+            )
+            self.insert_relationship(cve_node, relationship, cwe_node)
         # add references if any
         if referenced_countries:
             self._insert_references(cve_node, NodeType.COUNTRY, referenced_countries)
@@ -104,12 +103,15 @@ class ThreatActorDatabase(Neo4jDatabase):
             cc_node = Node.create(NodeType.CONSEQUENCE,
                                   {'id': hash(cc), 'scopes': cc.scopes, 'impacts': cc.impacts})
             # insert cwe and cc
-            self.insert_relationship(cwe_node,
-                                     cwe_node.create_relationship_to(cc_node.type, RelationshipType.HAS_CONSEQUENCE),
-                                     cc_node)
+            relationship = cwe_node.create_relationship_to(
+                cc_node.type, RelationshipType.HAS_CONSEQUENCE
+            )
+            self.insert_relationship(cwe_node, relationship, cc_node)
 
         # Add RW relationships
-        related_weaknesses = sorted(cwe.related_weaknesses, key=lambda x: (x.cwe_id, x.nature, x.view_id, x.ordinal))
+        def sort_key(x):
+            return (x.cwe_id, x.nature, x.view_id, x.ordinal)
+        related_weaknesses = sorted(cwe.related_weaknesses, key=sort_key)
         for rw in related_weaknesses:
             # convert to caps snake case
             rel_type_str = re.sub(r'(?<!^)(?=[A-Z])', '_', rw.nature).upper()
@@ -184,11 +186,16 @@ class ThreatActorDatabase(Neo4jDatabase):
         :param last_queried: Last queried from the url
         :param source: Link to CISA article
         :param referenced_cves: List of CVEs referenced in this advisory
-        :param referenced_countries: Optional list of countries referenced in the description
-        :param referenced_threat_actors: Optional list of Actors referenced in the description
+        :param referenced_countries: Optional list of countries referenced in the 
+                                     description
+        :param referenced_threat_actors: Optional list of Actors referenced in the 
+                                          description
         :param referenced_tools: Optional list of Tools referenced in the description
         """
-        node_type = NodeType.CISA_ADVISORY if report.type == ReportType.ADVISORY else NodeType.CISA_ANALYSIS
+        node_type = (
+            NodeType.CISA_ADVISORY if report.type == ReportType.ADVISORY
+            else NodeType.CISA_ANALYSIS
+        )
         advisory_node = Node.create(node_type, {
             'id': report.id,
             'last_updated': report.last_updated,
@@ -215,11 +222,13 @@ class ThreatActorDatabase(Neo4jDatabase):
                             last_queried: datetime,
                             source: str,
                             referenced_countries: List[str] = None,
-                            referenced_tools: List[str] = None) -> None:
+                            referenced_tools: List[str] = None
+                            ) -> None:
         """
         Insert a threat Actor or tool into the database
 
-        :param threat_source: Enum that maps to the corresponding source of the data (MITRE ATT&CK, Unit42, etc)
+        :param threat_source: Enum that maps to the corresponding source of the data 
+                                (MITRE ATT&CK, Unit42, etc)
         :param data: DTO with details
         :param last_queried: Last queried from the url
         :param source: Link to source report
@@ -239,13 +248,14 @@ class ThreatActorDatabase(Neo4jDatabase):
         self.insert_node(node, True)
 
         # add aliases
-        for alias in data.aliases if data.aliases else []:
+        aliases = data.aliases if data.aliases else []
+        for alias in aliases:
             alias_node = Node.create(node_type, {'id': alias})
             # insert cwe and cc
-            self.insert_relationship(node,
-                                     node.create_relationship_to(node_type, RelationshipType.ALSO_KNOWN_AS,
-                                                                 {'sources': source}),
-                                     alias_node)
+            relationship = node.create_relationship_to(
+                node_type, RelationshipType.ALSO_KNOWN_AS, {'sources': source}
+            )
+            self.insert_relationship(node, relationship, alias_node)
 
         # add Country relationships
         if referenced_countries:
@@ -270,7 +280,8 @@ class ThreatActorDatabase(Neo4jDatabase):
         # build query
         if of_interest:
             query = (f"MATCH (a:{NodeType.ACTOR.value}|{NodeType.TOOL.value})"
-                     f"-[r:{RelationshipType.EXPLOITED.value}|{RelationshipType.REFERENCES.value}]->"
+                     f"-[r:{RelationshipType.EXPLOITED.value}|"
+                     f"{RelationshipType.REFERENCES.value}]->"
                      f"(n:{NodeType.CVE.value})")
         else:
             query = f"MATCH (n:{NodeType.CVE.value})"
@@ -335,7 +346,10 @@ class ThreatActorDatabase(Neo4jDatabase):
         # ensure open connection
         if not self._driver:
             raise RuntimeError("Database driver is not initialized")
-        node_type = NodeType.CISA_ADVISORY if report_type == ReportType.ADVISORY else NodeType.CISA_ANALYSIS
+        node_type = (
+            NodeType.CISA_ADVISORY if report_type == ReportType.ADVISORY
+            else NodeType.CISA_ANALYSIS
+        )
         # build query
         query = f"MATCH (n:{node_type.value}) RETURN n.id"
         # exe and return results

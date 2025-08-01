@@ -38,6 +38,7 @@ class CVE:
 
 @dataclass(frozen=True)
 class Consequence:
+    """Data transfer object for vulnerability consequences."""
     scopes: List[str]
     impacts: List[str]
 
@@ -53,6 +54,7 @@ class Consequence:
 
 @dataclass(frozen=True)
 class RelatedWeakness:
+    """Data transfer object for related weakness information."""
     cwe_id: str
     nature: str
     view_id: int
@@ -70,19 +72,24 @@ class CWE:
     """
     Abstraction
     https://cwe.mitre.org/documents/cwe_usage/common_terms_cheatsheet.html
-    Pillar Weakness:    These are the highest-level weaknesses that cannot be made any more abstract.
+    Pillar Weakness:    These are the highest-level weaknesses that 
+                        cannot be made any more abstract.
 
     Class Weakness:     These are weaknesses that can be described abstractly, 
                         typically independent of any specific language or technology.
 
-    Base Weakness:      These weaknesses build on a Class weakness by providing lower-abstraction concepts for two to 
-                        three dimensions, although these concepts are still typically associated with groups of specific 
-                        languages, technologies, or resources.
+    Base Weakness:      These weaknesses build on a Class weakness by 
+                        providing lower-abstraction concepts for two to three 
+                        dimensions, although these concepts are still typically 
+                        associated with groups of specific languages, technologies, 
+                        or resources.
 
-    Variant Weakness:   These weaknesses build on a Base weakness by linking to an individual type of language, 
-                        technology, or resource. They typically cover three or more dimensions.
+    Variant Weakness:   These weaknesses build on a Base weakness by 
+                        linking to an individual type of language, technology, 
+                        or resource. They typically cover three or more dimensions.
 
-    Compound:           A weakness that results from two or more individual weaknesses being present together.
+    Compound:           A weakness that results from two or more individual weaknesses
+                        being present together.
     """
     abstraction: str
     """
@@ -92,8 +99,9 @@ class CWE:
     composite:  Combination of two or more separate weaknesses that can create a vulnerability, 
                 but only if they all occur all the same time
 
-    chain:      A sequence of two or more separate weaknesses that can be closely linked together within software,
-                CWE refers to X as "primary" to Y, and Y is "resultant" from X
+    chain:      A sequence of two or more separate weaknesses that can be 
+                closely linked together within software, CWE refers to X as 
+                "primary" to Y, and Y is "resultant" from X
 
     simple:     Self contained, not dependent on anything else
     """

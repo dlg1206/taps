@@ -14,6 +14,7 @@ CVE_RE = re.compile('CVE-\\d{4}-\\d*', flags=re.IGNORECASE)
 
 
 class Filter:
+    """Base class for text filtering operations."""
     def __init__(self, keywords: Set[str]):
         """
         Initialize the filter
@@ -38,10 +39,14 @@ class Filter:
 
 
 class CountryFilter(Filter):
+    """Filter for identifying country names in text."""
     def __init__(self):
         country_names = {country.name for country in pycountry.countries}
-        country_names.update(
-            {country.official_name for country in pycountry.countries if hasattr(country, 'official_name')})
+        official_names = {
+            country.official_name for country in pycountry.countries
+            if hasattr(country, 'official_name')
+        }
+        country_names.update(official_names)
         super().__init__(country_names)
 
 

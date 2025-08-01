@@ -1,20 +1,20 @@
-import os
-import time
-
-from neo4j import GraphDatabase
-from neo4j.exceptions import ConstraintError, TransientError
-from taps_shared.logger import logger
-
-from taps_db.db.schema import NODE_SCHEMA
-from taps_db.db.entity import Node, Relationship
-from typing import Self
-
 """
 File: database.py
 Description: neo4j database interface for handling threat actor data
 
 @author Derek Garcia
 """
+
+import os
+from typing import Self
+import time
+
+from neo4j import GraphDatabase
+from neo4j.exceptions import TransientError
+from taps_shared.logger import logger
+
+from taps_db.db.schema import NODE_SCHEMA
+from taps_db.db.entity import Node, Relationship
 DDL_PATH = f"{os.path.dirname(__file__)}/ddl/schema.yaml"
 DEFAULT_USER = "neo4j"
 DEFAULT_BOLT_URI = "bolt://localhost"
@@ -35,7 +35,9 @@ class Neo4jDatabase:
         'BOLT_URI' env variable is used (Default: bolt://localhost)
         'BOLT_PORT' env variable is used (Default: 7687)
         """
-        self._uri = f"{os.getenv('BOLT_URI', DEFAULT_BOLT_URI)}:{os.getenv('BOLT_PORT', DEFAULT_BOLT_PORT)}"
+        bolt_uri = os.getenv('BOLT_URI', DEFAULT_BOLT_URI)
+        bolt_port = os.getenv('BOLT_PORT', DEFAULT_BOLT_PORT)
+        self._uri = f"{bolt_uri}:{bolt_port}"
         self._driver = None
 
     def _verify_connection(self) -> None:
@@ -53,7 +55,7 @@ class Neo4jDatabase:
             with self._driver.session() as session:
                 session.run("RETURN 1")
         except Exception as e:
-            raise ConnectionError(e)
+            raise ConnectionError(e) from e
         logger.info("Connected Successfully")
 
     def __enter__(self) -> Self:
@@ -69,7 +71,7 @@ class Neo4jDatabase:
         auth_env = os.getenv('NEO4J_AUTH')
         if not auth_env:
             raise ValueError("NEO4J_AUTH environment variable must be set")
-        
+
         # Check if NEO4J_AUTH contains username/password format
         if '/' in auth_env:
             username, password = auth_env.split('/', 1)
@@ -77,7 +79,7 @@ class Neo4jDatabase:
             # Fall back to separate NEO4J_USER and NEO4J_AUTH (password only)
             username = os.getenv('NEO4J_USER', DEFAULT_USER)
             password = auth_env
-        
+
         self._driver = GraphDatabase.driver(
             self._uri,
             auth=(username, password))
@@ -106,7 +108,11 @@ class Neo4jDatabase:
             # enforce for unique keys
             for node_label in NODE_SCHEMA.keys():
                 # Create the constraint query dynamically
-                session.run(f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:{node_label}) REQUIRE n.match_id IS UNIQUE;")
+                constraint_query = (
+                    f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:{node_label}) "
+                    f"REQUIRE n.match_id IS UNIQUE;"
+                )
+                session.run(constraint_query)
         logger.info("Database initialized")
 
     def insert_node(self, node: Node, upsert: bool = True) -> None:
@@ -114,7 +120,8 @@ class Neo4jDatabase:
         Insert a node into the neo4j database
 
         :param node: Node to insert
-        :param upsert: If True, will update node if it already exists. If False, will create a new node
+        :param upsert: If True, will update node if it already exists. 
+        If False, will create a new node
         :raises RuntimeError: If attempt to insert using a closed connection
         """
         # ensure open connection
@@ -151,7 +158,12 @@ class Neo4jDatabase:
                 else:
                     raise  # re-raise other transient errors
 
-    def insert_relationship(self, start_node: Node, relationship: Relationship, end_node: Node) -> None:
+    def insert_relationship(
+        self,
+        start_node: Node,
+        relationship: Relationship,
+        end_node: Node
+    ) -> None:
         """
         Insert a relationship into the neo4j database. Will insert nodes to ensure they exist
 
@@ -169,13 +181,15 @@ class Neo4jDatabase:
         self.insert_node(end_node)
 
         # match by uids
-        start_match = "{" + ", ".join([f"{k}: $start_{k}" for k in start_node.required_properties]) + "}"
+        start_props = [f"{k}: $start_{k}" for k in start_node.required_properties]
+        start_match = "{" + ", ".join(start_props) + "}"
         end_match = "{" + ", ".join([f"{k}: $end_{k}" for k in end_node.required_properties]) + "}"
 
         # add relationship properties
         rel_set_clause = ""
         if relationship.properties:
-            rel_set_clause = "SET " + ", ".join([f"r.`{k}` = $rel_{k}" for k in relationship.properties])
+            rel_props = [f"r.`{k}` = $rel_{k}" for k in relationship.properties]
+            rel_set_clause = "SET " + ", ".join(rel_props)
 
         # generate query
         query = f"""

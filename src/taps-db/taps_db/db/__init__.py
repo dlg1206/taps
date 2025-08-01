@@ -1,3 +1,8 @@
+"""Database module for TAPS project.
+
+This module provides database connectivity and operations for the TAPS project.
+"""
+
 import os
 
 import yaml
@@ -9,11 +14,7 @@ from taps_db.db.entity import (
     RelationshipType
 )
 
-"""
-File: __init__.py
-Description: 
-@author: Derek Garcia
-"""
+
 
 __all__ = [
     'Node',

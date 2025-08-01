@@ -19,6 +19,7 @@ DEFAULT_FLASK_PORT = 5000
 
 
 class TapsAPIServer:
+    """Flask API server for TAPS threat intelligence operations."""
     def __init__(self,
                  host: str = DEFAULT_FLASK_HOST,
                  port: int = DEFAULT_FLASK_PORT,
@@ -38,7 +39,8 @@ class TapsAPIServer:
         self._app = Flask(__name__)
         CORS(self._app)
         # ollama config
-        self._ollama = Ollama(ollama_host, ollama_port)  # todo - health check to see if service is available
+        # TODO: health check to see if service is available
+        self._ollama = Ollama(ollama_host, ollama_port)
         # flask config
         self._host = host
         self._port = port
@@ -72,14 +74,20 @@ class TapsAPIServer:
                 return jsonify({"error": "Missing 'model_name' parameter"}), 400
             # return model ID if already downloaded
             if self._ollama.model_downloaded(data.get('model_name'), data.get('version', "latest")):
-                return Response(status=200)  # todo - return model id
+                return Response(status=200)  # TODO: return model id
 
             try:
-                job_id = self._ollama.submit_model_download_job(data.get('model_name'), data.get('version', "latest"))
+                job_id = self._ollama.submit_model_download_job(
+                    data.get('model_name'),
+                    data.get('version', "latest")
+                )
                 # return url
                 return jsonify(
                     {
-                        "status_url": f"{request.host_url.rstrip('/')}/{API_VERSION}/model/download/{job_id}/status",
+                        "status_url": (
+                            f"{request.host_url.rstrip('/')}"
+                            f"/{API_VERSION}/model/download/{job_id}/status"
+                        ),
                         "model_id": job_id
                     }), 202
             except OllamaServerBusyException as e:
@@ -136,4 +144,3 @@ class TapsAPIServer:
         Launch the Flask application
         """
         self._app.run(host=self._host, port=self._port, debug=self._debug, use_reloader=False)
-

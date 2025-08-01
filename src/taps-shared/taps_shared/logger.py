@@ -2,7 +2,8 @@
 File: Logger.py
 Description: Logger for actions
 
-Adapted from https://github.com/dlg1206/threat-actor-database/blob/main/src/threat_actor_db/log/logger.py
+Adapted from 
+https://github.com/dlg1206/threat-actor-database/blob/main/src/threat_actor_db/log/logger.py
 
 @author Derek Garcia
 """
@@ -84,17 +85,33 @@ class Logger:
             cls._instance._initialize_logger()
         return cls._instance
 
-    def _initialize_logger(self,
-                           logging_level: Literal[Level.SILENT, Level.INFO, Level.ERROR, Level.DEBUG] = Level.INFO):
+    def __init__(self):
+        """Initialize logger instance."""
+        # This is a singleton, so __init__ is only called once
+        # The actual initialization happens in _initialize_logger
+        # Initialize the logging level attribute to satisfy pylint
+        self._logging_level = Level.INFO
+
+    def _initialize_logger(
+        self,
+        logging_level: Literal[
+            Level.SILENT, Level.INFO, Level.ERROR, Level.DEBUG
+        ] = Level.INFO
+    ):
         """
         Create new logger instance. Can be SILENT, INFO, ERROR, or DEBUG
 
         :param logging_level: Logging level (default: INFO)
         """
-        if logging_level not in {member for member in Level}:
+        if logging_level not in set(Level):
             raise ValueError(
                 f"Invalid logging level: '{logging_level}'. "
-                f"Must be one of '{[Level.SILENT.name, Level.INFO.name, Level.ERROR.name, Level.DEBUG.name]}'")
+                f"Must be one of '{[
+                    Level.SILENT.name, Level.INFO.name,
+                    Level.ERROR.name, Level.DEBUG.name
+                ]}'"
+            )
+        # Initialize the logging level attribute
         self._logging_level = logging_level
 
     def _log(self, level: Level, msg: str, exception: Exception | None = None) -> None:
@@ -174,7 +191,7 @@ class Logger:
         # use pretty loading bar if INFO level
         if self._logging_level == Level.INFO:
             desc = f"{datetime.now()} | {Level.INFO} | {_get_caller_module_name(2)} | {description}"
-            # todo handle either one or other
+            # Handle async and threaded cases separately
             if is_async:
                 return tqdm(asyncio.as_completed(data),
                             desc=desc, unit=f"{unit}", file=sys.stdout, total=len(list(data)))

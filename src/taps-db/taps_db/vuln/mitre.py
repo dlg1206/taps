@@ -18,6 +18,7 @@ CWE_NAMESPACE = {"cwe": "http://cwe.mitre.org/cwe-7"}
 
 
 class Client:
+    """MITRE CWE client for loading weakness data."""
     def __init__(self, cwe_catalog_path: str):
         """
         Create a new MITRE Client
@@ -40,7 +41,8 @@ class Client:
         # .	            Refers to the current node (in this case, the root element).
         # //	        Search recursively at any depth from the current node.
         # cwe:Weakness	Look for elements named Weakness in the cwe namespace.
-        cwe_data = root.find(f".//cwe:Weakness[@ID='{cwe_id.upper().removeprefix("CWE-")}']", CWE_NAMESPACE)
+        cwe_search_id = cwe_id.upper().removeprefix("CWE-")
+        cwe_data = root.find(f".//cwe:Weakness[@ID='{cwe_search_id}']", CWE_NAMESPACE)
         # weakness doesn't exist
         if cwe_data is None:
             return None
@@ -98,7 +100,11 @@ class Client:
         )
 
 
-def update_database(database: ThreatActorDatabase, cwe_catalog_path: str, force_update: bool = False) -> None:
+def update_database(
+    database: ThreatActorDatabase,
+    cwe_catalog_path: str,
+    force_update: bool = False
+) -> None:
     """
     Update the database with CWE data
 
@@ -108,7 +114,8 @@ def update_database(database: ThreatActorDatabase, cwe_catalog_path: str, force_
     """
     mitre_client = Client(cwe_catalog_path)
     # get cwes
-    cwe_ids_to_update = database.get_all_cwes_ids(not force_update)  # if !forced, only get ids that need update
+    # if !forced, only get ids that need update
+    cwe_ids_to_update = database.get_all_cwes_ids(not force_update)
 
     # get and save data
     for cwe_id in logger.get_data_queue(cwe_ids_to_update, "Querying CWE Catalog", "CWE"):

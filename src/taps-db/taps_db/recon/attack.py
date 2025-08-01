@@ -9,6 +9,7 @@ import asyncio
 from datetime import datetime, timezone
 from enum import Enum
 
+import requests
 from aiohttp import ClientSession
 from bs4 import BeautifulSoup
 from taps_shared.logger import logger
@@ -26,6 +27,7 @@ THREAT_SOFTWARE_ID = "software"
 
 
 class ThreatType(Enum):
+    """Enumeration of MITRE ATT&CK threat types."""
     ACTOR = MITRE_ATTACK_GROUP_ROOT_URL
     TOOL = MITRE_ATTACK_TOOL_ROOT_URL
 
@@ -47,7 +49,9 @@ class ThreatType(Enum):
                 raise ValueError(f"'{threat_name}' is unrecognized threat type")
 
 
+# pylint: disable=duplicate-code
 class AttackThreatActorLoader:
+    """Handles loading MITRE ATT&CK threat actor data into the database."""
     def __init__(self, database: ThreatActorDatabase, threat_type: ThreatType) -> None:
         """
         Create a new loader
@@ -60,7 +64,9 @@ class AttackThreatActorLoader:
         self._threat_root_url = threat_type.value
         self._country_filter = CountryFilter()
 
-    async def _save_actor_software_task(self, session: ClientSession, threat_actor: ThreatActor) -> None:
+    async def _save_actor_software_task(
+        self, session: ClientSession, threat_actor: ThreatActor
+    ) -> None:
         """
         Fetch and save the related software to the threat actor
 
@@ -113,7 +119,8 @@ class AttackThreatActorLoader:
             cells = row.find_all(["td"])
             group_id = cells[0].get_text(strip=True)
             name = cells[1].get_text(strip=True)
-            associated_groups = [g.strip() for g in cells[2].get_text(strip=True).split(',') if g.strip()]
+            groups_text = cells[2].get_text(strip=True).split(',')
+            associated_groups = [g.strip() for g in groups_text if g.strip()]
             description = " ".join(p.get_text() for p in cells[3].find_all("p"))
 
             logger.info(f"Parsed '{name}'")
@@ -140,15 +147,21 @@ class AttackThreatActorLoader:
         futures = [self._save_actor_software_task(session, dto) for dto in dtos]
         reports_saved = 0
         errors = 0
-        for future in logger.get_data_queue(futures, "Fetching Threat Actor tooling details", "Actor", is_async=True):
+        data_queue = logger.get_data_queue(
+            futures, "Fetching Threat Actor tooling details", "Actor", is_async=True
+        )
+        for future in data_queue:
             try:
                 await future
                 reports_saved += 1
-            except Exception as e:
+            except (requests.RequestException, ValueError, RuntimeError) as e:
                 logger.error_exp(e)
                 errors += 1
 
-        logger.info(f"Parsed and saved {reports_saved} {self._threat_type.name} Reports with {errors} errors")
+        logger.info(
+            f"Parsed and saved {reports_saved} {self._threat_type.name} "
+            f"Reports with {errors} errors"
+        )
 
     async def load(self) -> None:
         """

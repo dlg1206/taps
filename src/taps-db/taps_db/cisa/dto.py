@@ -14,6 +14,7 @@ CYBERSECURITY_ANALYSIS_FILTER = {"f[0]": "advisory_type:65"}
 
 
 class ReportType(Enum):
+    """Enumeration of different CISA report types."""
     ADVISORY = CYBERSECURITY_ADVISORY_FILTER
     ANALYSIS = CYBERSECURITY_ANALYSIS_FILTER
 
@@ -36,6 +37,7 @@ class ReportType(Enum):
 
 
 class CSAFType(Enum):
+    """Enumeration of different CSAF document types."""
     VEX = 'vex'
     ICSA = 'icsa'
     ICSMA = 'icsma'
@@ -57,6 +59,7 @@ class CSAFType(Enum):
 
 @dataclass
 class CSAF:
+    """Data transfer object for CISA CSAF (Common Security Advisory Framework) data."""
     type: CSAFType
     id: str
     title: str
@@ -67,6 +70,7 @@ class CSAF:
 
 @dataclass
 class CISAReport:
+    """Data transfer object for CISA security reports."""
     type: ReportType
     id: str
     last_updated: datetime

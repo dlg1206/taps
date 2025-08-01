@@ -1,3 +1,13 @@
+"""
+file: nvd.py
+Description: Pull CVE data from NVD
+Documentation: https://nvd.nist.gov/developers/vulnerabilities
+
+Adapted from https://github.com/dlg1206/graven/blob/main/graven/graven/worker/vuln_fetcher.py 
+
+@author Derek Garcia
+"""
+
 import os
 import time
 from datetime import datetime, timezone
@@ -10,16 +20,6 @@ from taps_shared.logger import logger
 from taps_db.db.threat_actor_database import ThreatActorDatabase
 from taps_db.util.filter import CountryFilter, Filter
 from taps_db.vuln.dto import CVE
-
-"""
-file: nvd.py
-Description: Pull CVE data from NVD
-Documentation: https://nvd.nist.gov/developers/vulnerabilities
-
-Adapted from https://github.com/dlg1206/graven/blob/main/graven/graven/worker/vuln_fetcher.py 
-
-@author Derek Garcia
-"""
 # prevent rate limiting
 PUBLIC_RATE_LIMIT_SLEEP_SECONDS = 6
 API_RATE_LIMIT_SLEEP_SECONDS = 0.6
@@ -44,6 +44,7 @@ class CVENotFoundError(IOError):
 
 
 class Client:
+    """NVD client for loading CVE vulnerability data."""
     def __init__(self):
         """
         Create a new NVD Client
@@ -52,7 +53,10 @@ class Client:
         """
         # determine sleep if key is available
         self._api_key_available = bool(os.getenv('NVD_API_KEY'))
-        self._sleep = API_RATE_LIMIT_SLEEP_SECONDS if self._api_key_available else PUBLIC_RATE_LIMIT_SLEEP_SECONDS
+        self._sleep = (
+            API_RATE_LIMIT_SLEEP_SECONDS if self._api_key_available
+            else PUBLIC_RATE_LIMIT_SLEEP_SECONDS
+        )
         if self._api_key_available:
             logger.info("Using NVD API Key")
         else:
@@ -102,12 +106,17 @@ class Client:
             cwes=cwe_ids)
 
 
-def update_database(database: ThreatActorDatabase, of_interest: bool = False, force_update: bool = False) -> None:
+def update_database(
+    database: ThreatActorDatabase,
+    of_interest: bool = False,
+    force_update: bool = False
+) -> None:
     """
     Update the database with CVE data
 
     :param database: The database to update
-    :param of_interest: Only query for CVEs that have direct connection to a tool or threat actor (Default: False)
+    :param of_interest: Only query for CVEs that have direct connection 
+    to a tool or threat actor (Default: False)
     :param force_update: Overwrite existing data (Default: False)
     """
     nvd_client = Client()

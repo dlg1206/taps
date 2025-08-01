@@ -1,3 +1,10 @@
+"""
+File: __main__.py
+Description: Main Program that loads env vars and launches database
+
+@author Derek Garcia
+"""
+
 from argparse import ArgumentParser, Namespace, RawDescriptionHelpFormatter
 
 from dotenv import load_dotenv
@@ -11,13 +18,6 @@ from taps_db.recon.attack import load_attack_details, ThreatType
 from taps_db.vuln import mitre
 
 PROG_NAME = 'taps'
-
-"""
-File: __main.py__
-Description: Main Program that loads env vars and launches database
-
-@author Derek Garcia
-"""
 
 
 def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
@@ -39,7 +39,10 @@ def _execute(database: ThreatActorDatabase, args: Namespace) -> None:
             mitre.update_database(database, args.cwe_catalog_path, args.force)
         # load the cisa csaf directory
         case 'load-csaf':
-            load_cisa_csaf_repo(database, args.cisa_csaf_directory, args.update_repo, args.update, args.force)
+            load_cisa_csaf_repo(
+                database, args.cisa_csaf_directory,
+                args.update_repo, args.update, args.force
+            )
         # Check for CISA advisories and load them into the database
         case 'load-advisory':
             load_cisa_reports(database, ReportType.create(args.report_type), args.force)
@@ -63,7 +66,10 @@ def _create_parser() -> ArgumentParser:
     parser.add_argument('-l', '--log-level',
                         metavar="<log level>",
                         choices=[Level.INFO.name, Level.DEBUG.name, Level.ERROR.name],
-                        help=f"Set log level (Default: INFO) ({[Level.INFO.name, Level.DEBUG.name, Level.ERROR.name]})",
+                        help=(
+                            f"Set log level (Default: INFO) "
+                            f"({[Level.INFO.name, Level.DEBUG.name, Level.ERROR.name]})"
+                        ),
                         default=Level.INFO.name)
     parser.add_argument('-s', '--silent',
                         action='store_true',
@@ -82,7 +88,10 @@ def _create_parser() -> ArgumentParser:
                         required=True
                         )
     update.add_argument('--of-interest',
-                        help="Only query for CVEs that have direct connection to a tool or threat actor",
+                        help=(
+                            "Only query for CVEs that have direct connection "
+                            "to a tool or threat actor"
+                        ),
                         action='store_true',
                         default=False)
     update.add_argument('-f', '--force',
@@ -118,7 +127,10 @@ Relationship Data
                       help="Root directory of the csvs to load")
     load.add_argument('-i', '--init',
                       action='store_true',
-                      help="First time init of database - Load constraints into database before data")
+                      help=(
+                          "First time init of database - Load constraints "
+                          "into database before data"
+                      ))
 
     # load_csaf command
     load_csaf = commands.add_parser('load-csaf',
@@ -130,7 +142,10 @@ Relationship Data
                            help="Root directory of local clone of the CISA CSAF repo")
 
     load_csaf.add_argument('-u', '--update',
-                           help="Update CSAFs in the database even if they match the CSAF repo commit",
+                           help=(
+                               "Update CSAFs in the database even if they "
+                               "match the CSAF repo commit"
+                           ),
                            action='store_true')
 
     load_csaf.add_argument('--update-repo',
@@ -147,18 +162,30 @@ Relationship Data
                                         description="Load the CISA advisory database into the db")
     load_advisory.add_argument('-r', '--report-type',
                                help="Determine which report type to save",
-                               choices=[ReportType.ADVISORY.name.lower(), ReportType.ANALYSIS.name.lower()])
+                               choices=[
+                                   ReportType.ADVISORY.name.lower(),
+                                   ReportType.ANALYSIS.name.lower()
+                               ])
     load_advisory.add_argument('-f', '--force',
                                help="Overwrite existing data",
                                action='store_true')
 
     # load attack command
     load_advisory = commands.add_parser('load-attack',
-                                        help="Load the MITRE ATT&CK threat actors and tools into the db",
-                                        description="Load the MITRE ATT&CK threat actors and tools into the db")
+                                        help=(
+                                            "Load the MITRE ATT&CK threat actors "
+                                            "and tools into the db"
+                                        ),
+                                        description=(
+                                            "Load the MITRE ATT&CK threat actors "
+                                            "and tools into the db"
+                                        ))
     load_advisory.add_argument('-t', '--threat-type',
                                help="Determine which threat type to save",
-                               choices=[ThreatType.ACTOR.name.lower(), ThreatType.TOOL.name.lower()])
+                               choices=[
+                                   ThreatType.ACTOR.name.lower(),
+                                   ThreatType.TOOL.name.lower()
+                               ])
 
     return parser
 

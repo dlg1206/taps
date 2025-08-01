@@ -32,13 +32,20 @@ MAX_THREADS = os.cpu_count()
 
 
 class CSAFRepoUpdateError(Exception):
+    """Exception raised when CSAF repository update fails."""
     def __init__(self, repo_path: str):
         super().__init__(f"Failed to update the CISA CSAF repository at '{repo_path}'")
         self.repo_path = repo_path
 
 
 class CSAFLoader:
-    def __init__(self, database: ThreatActorDatabase, repo_root_path: str, commit_hash: str) -> None:
+    """Handles loading CSAF data into the database."""
+    def __init__(
+        self,
+        database: ThreatActorDatabase,
+        repo_root_path: str,
+        commit_hash: str
+    ) -> None:
         """
         Create a new loader
 
@@ -68,11 +75,14 @@ class CSAFLoader:
         doc = data.get('document', {})
         tracking = doc.get('tracking', {})
         # combine all summaries into single string
-        # todo - add more detailed note tracking?
-        summary = '\n'.join([n['text'] for n in doc.get('notes', []) if n['category'] == 'summary']).strip()
+        # TODO: add more detailed note tracking?
+        summary_notes = [
+            n['text'] for n in doc.get('notes', []) if n['category'] == 'summary'
+        ]
+        summary = '\n'.join(summary_notes).strip()
         referenced_cves = [v['cve'] for v in data.get('vulnerabilities', [])]
         logger.debug_msg(f"Parsed '{csaf_file_name}'")
-        # todo - add link to csaf report cisa website
+        # TODO: add link to csaf report cisa website
         csaf = CSAF(
             CSAFType.create(csaf_file_name),
             tracking.get('id'),
@@ -84,7 +94,11 @@ class CSAFLoader:
         article_url = None
         # vex don't have articles
         if csaf.type != CSAFType.VEX:
-            article_url = f"{CISA_ICSA_REPORT_ROOT_URL if csaf.type == CSAFType.ICSA else CISA_ICSM_REPORT_ROOT_URL}/{csaf.id.lower()}"
+            base_url = (
+                CISA_ICSA_REPORT_ROOT_URL if csaf.type == CSAFType.ICSA
+                else CISA_ICSM_REPORT_ROOT_URL
+            )
+            article_url = f"{base_url}/{csaf.id.lower()}"
         # save
         ref_country = self._country_filter.find_keywords(csaf.summary)
         ref_tool = self._tool_filter.find_keywords(csaf.summary)
@@ -92,7 +106,10 @@ class CSAFLoader:
         self._database.insert_csaf(csaf,
                                    self._commit_hash,
                                    datetime.now(timezone.utc),
-                                   f"{RAW_CISA_CSAF_GITHUB}/{self._commit_hash}/{rel_csaf_file_path}",
+                                   (
+                                       f"{RAW_CISA_CSAF_GITHUB}/{self._commit_hash}/"
+                                       f"{rel_csaf_file_path}"
+                                   ),
                                    article_url,
                                    referenced_cves,
                                    ref_country,
@@ -115,7 +132,7 @@ class CSAFLoader:
                 try:
                     future.result()
                     csafs_saved += 1
-                except Exception as e:
+                except (ValueError, RuntimeError, KeyError) as e:
                     logger.error_exp(e)
                     errors += 1
 
@@ -131,29 +148,44 @@ def _check_for_csaf_repo_updates(repo_root_path: str, local_commit: str) -> str:
     :param local_commit: Commit hash of the local repo
     :return: The commit hash of the updated repo
     """
-    logger.info(f"Checking for updates. . .")
+    logger.info("Checking for updates. . .")
     git_dir = f"{repo_root_path}/.git"
     work_tree = repo_root_path
 
     try:
         # check for updates via fetch
-        subprocess.run(['git', f'--git-dir={git_dir}', f'--work-tree={work_tree}', 'fetch'],
-                       check=True,
-                       stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL)
+        fetch_cmd = [
+            'git', f'--git-dir={git_dir}', f'--work-tree={work_tree}', 'fetch'
+        ]
+        subprocess.run(
+            fetch_cmd,
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
+        )
         # remote commit hash
-        remote_commit = subprocess.run(['git', f'--git-dir={git_dir}', 'rev-parse', '--short', '@{u}'],
-                                       check=True,
-                                       capture_output=True,
-                                       text=True).stdout.strip()
+        remote_cmd = [
+            'git', f'--git-dir={git_dir}', 'rev-parse', '--short', '@{u}'
+        ]
+        remote_commit = subprocess.run(
+            remote_cmd,
+            check=True,
+            capture_output=True,
+            text=True
+        ).stdout.strip()
         logger.debug_msg(f"local: {local_commit} | remote: {remote_commit}")
         # if diff, update
         if local_commit != remote_commit:
             logger.info("Update available, pulling. . .")
-            subprocess.run(['git', f'--git-dir={git_dir}', f'--work-tree={work_tree}', 'pull'],
-                           check=True,
-                           stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL)
+            pull_cmd = [
+                'git', f'--git-dir={git_dir}', f'--work-tree={work_tree}', 'pull'
+            ]
+            subprocess.run(
+                pull_cmd,
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL
+            )
 
         logger.info("CISA CSAF repo up to date")
         return remote_commit  # remote now == local
@@ -163,11 +195,13 @@ def _check_for_csaf_repo_updates(repo_root_path: str, local_commit: str) -> str:
         raise CSAFRepoUpdateError(repo_root_path) from e
 
 
-def load_cisa_csaf_repo(database: ThreatActorDatabase,
-                        repo_root_path: str,
-                        update_repo: bool = False,
-                        update_csaf: bool = False,
-                        force: bool = False) -> None:
+def load_cisa_csaf_repo(
+    database: ThreatActorDatabase,
+    repo_root_path: str,
+    update_repo: bool = False,
+    update_csaf: bool = False,
+    force: bool = False
+) -> None:
     """
     Load the CISA CSAF repo into the database
 
@@ -179,10 +213,16 @@ def load_cisa_csaf_repo(database: ThreatActorDatabase,
     """
     try:
         # get local commit,
-        commit_hash = subprocess.run(['git', f'--git-dir={repo_root_path}/.git', 'rev-parse', '--short', '@'],
-                                     check=True,
-                                     capture_output=True,
-                                     text=True).stdout.strip()
+        git_cmd = [
+            'git', f'--git-dir={repo_root_path}/.git', 
+            'rev-parse', '--short', '@'
+        ]
+        commit_hash = subprocess.run(
+            git_cmd,
+            check=True,
+            capture_output=True,
+            text=True
+        ).stdout.strip()
         # update if requested
         if update_repo:
             commit_hash = _check_for_csaf_repo_updates(repo_root_path, commit_hash)
@@ -193,9 +233,13 @@ def load_cisa_csaf_repo(database: ThreatActorDatabase,
 
     # if not updating everything
     if not force:
-        # if updating CSAFs, only skip stored CSAFs that match the local hash (we know they are identical)
+        # if updating CSAFs, only skip stored CSAFs that match the local hash
+        # (we know they are identical)
         # else skip CSAFs already in the db
-        csaf_ids_for_skip = set(database.get_all_csaf_ids(commit_hash) if update_csaf else database.get_all_csaf_ids())
+        if update_csaf:
+            csaf_ids_for_skip = set(database.get_all_csaf_ids(commit_hash))
+        else:
+            csaf_ids_for_skip = set(database.get_all_csaf_ids())
         logger.debug_msg(f"Found {len(csaf_ids_for_skip)} CSAFs to skip")
     else:
         # else add everything
@@ -212,7 +256,9 @@ def load_cisa_csaf_repo(database: ThreatActorDatabase,
                     csaf_files.append(str(p.relative_to(repo_root_path)))
                     logger.debug_msg(f"Added '{p.name}' to queue")
                 else:
-                    logger.debug_msg(f"Found '{p.name}', but already in the database, skipping. . .")
+                    logger.debug_msg(
+                        f"Found '{p.name}', but already in the database, skipping. . ."
+                    )
     logger.debug_msg(f"Found {len(csaf_files)} CSAFs to parse")
 
     # load csafs in parallel
