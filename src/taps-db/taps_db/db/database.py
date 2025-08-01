@@ -10,7 +10,7 @@ from typing import Self
 import time
 
 from neo4j import GraphDatabase
-from neo4j.exceptions import TransientError
+from neo4j.exceptions import TransientError, ConstraintError
 from taps_shared.logger import logger
 
 from taps_db.db.schema import NODE_SCHEMA
@@ -62,13 +62,18 @@ class Neo4jDatabase:
         """
         Open database connection
 
-        'NEO4J_USER' env variable is used (Default: neo4j)
-        'NEO4J_AUTH' env variable MUST be set
+        'NEO4J_USER' env variable provides username (default: neo4j).
+        Preferred secret is 'NEO4J_PW' (password only).
+        For backward-compatibility we also accept legacy 'NEO4J_AUTH' which may
+        contain either just a password or the "user/password" form.
+        The secret is read via os.getenv and used immediately to create the
+        Neo4j driver; it is not stored on the class after that.
 
         :return: Neo4jDatabase with open connection
         """
         # Parse NEO4J_AUTH which can be in format "username/password" or just "password"
-        auth_env = os.getenv('NEO4J_AUTH')
+        # Prefer dedicated password var then fallback to legacy NEO4J_AUTH
+        auth_env = os.getenv('NEO4J_PW') or os.getenv('NEO4J_AUTH')
         if not auth_env:
             raise ValueError("NEO4J_AUTH environment variable must be set")
 
@@ -115,7 +120,7 @@ class Neo4jDatabase:
                 session.run(constraint_query)
         logger.info("Database initialized")
 
-    def insert_node(self, node: Node, upsert: bool = True) -> None:
+    def insert_node(self, node: Node, upsert: bool = False) -> bool:
         """
         Insert a node into the neo4j database
 
@@ -148,15 +153,22 @@ class Neo4jDatabase:
 
         # execute query
         with self._driver.session() as session:
-            try:
-                session.run(query, parameters=parameters)
-            except TransientError as e:
-                if "DeadlockDetected" in str(e):
-                    # Retry on deadlock
-                    time.sleep(0.1)
-                    session.run(query, parameters=parameters)
-                else:
-                    raise  # re-raise other transient errors
+            for attempt in range(MAX_ATTEMPTS):
+                try:
+                    result = session.run(query, parameters=parameters)
+                    created = result.consume().counters.nodes_created > 0
+                    return created
+                except ConstraintError:
+                    # Node already exists when using CREATE; return False
+                    return False
+                except TransientError as e:
+                    if "DeadlockDetected" in str(e):
+                        # Exponential back-off and retry
+                        time.sleep(0.1 * (attempt + 1))
+                        continue
+                    raise
+            # If we exhausted all attempts without success
+            raise RuntimeError("Failed to insert node after retries")
 
     def insert_relationship(
         self,

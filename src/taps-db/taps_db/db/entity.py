@@ -214,14 +214,17 @@ class Relationship(Entity):
                 f"for relationship '{relationship_type.value}' on node '{start_node_type.value}'"
             )
     @classmethod
-    def create(cls,
-               start_node_type: NodeType,
-               relationship_type: RelationshipType,
-               end_node_type: NodeType,
-               properties: Dict[str, Any] = None) -> 'Relationship':
+    def create(
+        cls,
+        start_node_type: NodeType,
+        relationship_type: RelationshipType,
+        end_node_type: NodeType,
+        properties: Dict[str, Any] | None = None,
+    ) -> 'Relationship':
+        """Factory method to create a Relationship instance."""
         return cls(
             start_node_type,
             relationship_type,
             end_node_type,
-            properties if properties else {}
+            properties or {}
         )

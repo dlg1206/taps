@@ -201,7 +201,7 @@ def _fetch_page_count(report_type: ReportType) -> int:
 
     # get last page eliminate
     last_page_element = html_parser.find(title="Go to last page")
-    # TODO: some error checking
+
     # Error checking implemented below
     if not last_page_element:
         raise RuntimeError("Could not find pagination element on CISA page")

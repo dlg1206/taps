@@ -16,7 +16,7 @@ services:
       - "7474:7474"  # Neo4j Browser
       - "7687:7687"  # Bolt protocol
     environment:
-      NEO4J_AUTH: "${NEO4J_AUTH:-neo4j/password}"
+            NEO4J_AUTH: "${NEO4J_AUTH:-}"
     volumes:
       - taps_db:/data
       # temp volume for logs
