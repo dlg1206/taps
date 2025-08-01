@@ -28,65 +28,6 @@ PAGE_COUNT_RE = re.compile('.*?page=(\\d*)')
 
 MAX_THREADS = os.cpu_count()
 
-
-def extract_clean_content(section_root) -> str:
-    """
-    Extract cleaned text body from a CISA article section.
-    
-    Filters out:
-    - Tables and figures
-    - Contact information blocks
-    - Standard disclaimers
-    - Boilerplate sections
-    
-    :param section_root: BeautifulSoup element containing article content
-    :return: Cleaned article text
-    """
-    if section_root is None:
-        return ""
-
-    cleaned_lines: List[str] = []
-
-    # Tags that *usually* contain textual information we care about
-    valid_text_tags = {"p", "h2", "h3", "h4", "h5", "h6", "ul", "ol"}
-
-    # Skip entire sub-trees for these tags - they represent non-textual or noisy data
-    skip_tags = {"table", "figure", "pre", "code"}
-
-    # Common phrases that identify boiler-plate sections we want to drop
-    banned_prefixes = (
-        "contact",          # Contact information blocks
-        "for more information",  # Generic closing statements
-        "this product is provided",  # Standard CISA disclaimer
-        "authors",
-        "media inquiries",
-        "purpose",
-    )
-
-    for child in section_root.descendants:
-        if child.name is None:
-            # Plain NavigableString
-            continue
-
-        if child.name in skip_tags:
-            # Skip entire subtree
-            continue
-
-        if child.name in valid_text_tags:
-            raw_text = child.get_text(" ", strip=True)
-            if not raw_text:
-                continue
-
-            # Filter out banned prefixes (case-insensitive)
-            lowered = raw_text.lower()
-            if any(lowered.startswith(prefix) for prefix in banned_prefixes):
-                continue
-
-            cleaned_lines.append(raw_text)
-
-    return "\n".join(cleaned_lines)
-
-
 class ReportLoader:
     """Handles loading CISA security reports into the database."""
     def __init__(self, database: ThreatActorDatabase, report_type: ReportType) -> None:
@@ -129,7 +70,7 @@ class ReportLoader:
         # this container include headings, paragraphs, lists, tables, and figures.
 
         section = html_parser.find(class_='l-page-section__content')
-        content = extract_clean_content(section)
+        content = _extract_clean_content(section)
         # search for stix (assume no stix available)
         stix_url = None
         for download_div in html_parser.find_all('div', class_='c-file__download'):
@@ -294,3 +235,61 @@ def load_cisa_reports(
 
     # parse and save
     ReportLoader(database, report_type).load(report_ids)
+
+
+def _extract_clean_content(section_root) -> str:
+    """
+    Extract cleaned text body from a CISA article section.
+
+    Filters out:
+    - Tables and figures
+    - Contact information blocks
+    - Standard disclaimers
+    - Boilerplate sections
+
+    :param section_root: BeautifulSoup element containing article content
+    :return: Cleaned article text
+    """
+    if section_root is None:
+        return ""
+
+    cleaned_lines: List[str] = []
+
+    # Tags that *usually* contain textual information we care about
+    valid_text_tags = {"p", "h2", "h3", "h4", "h5", "h6", "ul", "ol"}
+
+    # Skip entire sub-trees for these tags - they represent non-textual or noisy data
+    skip_tags = {"table", "figure", "pre", "code"}
+
+    # Common phrases that identify boiler-plate sections we want to drop
+    banned_prefixes = (
+        "contact",  # Contact information blocks
+        "for more information",  # Generic closing statements
+        "this product is provided",  # Standard CISA disclaimer
+        "authors",
+        "media inquiries",
+        "purpose",
+    )
+
+    for child in section_root.descendants:
+        if child.name is None:
+            # Plain NavigableString
+            continue
+
+        if child.name in skip_tags:
+            # Skip entire subtree
+            continue
+
+        if child.name in valid_text_tags:
+            raw_text = child.get_text(" ", strip=True)
+            if not raw_text:
+                continue
+
+            # Filter out banned prefixes (case-insensitive)
+            lowered = raw_text.lower()
+            if any(lowered.startswith(prefix) for prefix in banned_prefixes):
+                continue
+
+            cleaned_lines.append(raw_text)
+
+    return "\n".join(cleaned_lines)

@@ -1,20 +1,19 @@
+import os
+import time
+
+from db.entity import Node, Relationship
+from neo4j import GraphDatabase
+from neo4j.exceptions import ConstraintError, TransientError
+from taps_shared.logger import logger
+
+from db import _NODE_SCHEMA
+
 """
 File: database.py
 Description: neo4j database interface for handling threat actor data
 
 @author Derek Garcia
 """
-
-import os
-from typing import Self
-import time
-
-from neo4j import GraphDatabase
-from neo4j.exceptions import TransientError, ConstraintError
-from taps_shared.logger import logger
-
-from taps_db.db.schema import NODE_SCHEMA
-from taps_db.db.entity import Node, Relationship
 DDL_PATH = f"{os.path.dirname(__file__)}/ddl/schema.yaml"
 DEFAULT_USER = "neo4j"
 DEFAULT_BOLT_URI = "bolt://localhost"
@@ -35,9 +34,7 @@ class Neo4jDatabase:
         'BOLT_URI' env variable is used (Default: bolt://localhost)
         'BOLT_PORT' env variable is used (Default: 7687)
         """
-        bolt_uri = os.getenv('BOLT_URI', DEFAULT_BOLT_URI)
-        bolt_port = os.getenv('BOLT_PORT', DEFAULT_BOLT_PORT)
-        self._uri = f"{bolt_uri}:{bolt_port}"
+        self._uri = f"{os.getenv('BOLT_URI', DEFAULT_BOLT_URI)}:{os.getenv('BOLT_PORT', DEFAULT_BOLT_PORT)}"
         self._driver = None
 
     def _verify_connection(self) -> None:
@@ -55,39 +52,21 @@ class Neo4jDatabase:
             with self._driver.session() as session:
                 session.run("RETURN 1")
         except Exception as e:
-            raise ConnectionError(e) from e
+            raise ConnectionError(e)
         logger.info("Connected Successfully")
 
-    def __enter__(self) -> Self:
+    def __enter__(self) -> "Neo4jDatabase":
         """
         Open database connection
 
-        'NEO4J_USER' env variable provides username (default: neo4j).
-        Preferred secret is 'NEO4J_PW' (password only).
-        For backward-compatibility we also accept legacy 'NEO4J_AUTH' which may
-        contain either just a password or the "user/password" form.
-        The secret is read via os.getenv and used immediately to create the
-        Neo4j driver; it is not stored on the class after that.
+        'NEO4J_USER' env variable is used (Default: neo4j)
+        'NEO4J_AUTH' env variable MUST be set
 
         :return: Neo4jDatabase with open connection
         """
-        # Parse NEO4J_AUTH which can be in format "username/password" or just "password"
-        # Prefer dedicated password var then fallback to legacy NEO4J_AUTH
-        auth_env = os.getenv('NEO4J_PW') or os.getenv('NEO4J_AUTH')
-        if not auth_env:
-            raise ValueError("NEO4J_AUTH environment variable must be set")
-
-        # Check if NEO4J_AUTH contains username/password format
-        if '/' in auth_env:
-            username, password = auth_env.split('/', 1)
-        else:
-            # Fall back to separate NEO4J_USER and NEO4J_AUTH (password only)
-            username = os.getenv('NEO4J_USER', DEFAULT_USER)
-            password = os.getenv('NEO4J_PW') or os.getenv('NEO4J_AUTH')
-
         self._driver = GraphDatabase.driver(
             self._uri,
-            auth=(username, password))
+            auth=(os.getenv('NEO4J_USER', DEFAULT_USER), os.getenv('NEO4J_AUTH')))
         self._verify_connection()
 
         return self
@@ -111,71 +90,63 @@ class Neo4jDatabase:
         logger.info("Initializing database")
         with self._driver.session() as session:
             # enforce for unique keys
-            for node_label in NODE_SCHEMA.keys():
+            for node_label in _NODE_SCHEMA.keys():
                 # Create the constraint query dynamically
-                constraint_query = (
-                    f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:{node_label}) "
-                    f"REQUIRE n.match_id IS UNIQUE;"
-                )
-                session.run(constraint_query)
+                session.run(f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:{node_label}) REQUIRE n.match_id IS UNIQUE;")
         logger.info("Database initialized")
 
     def insert_node(self, node: Node, upsert: bool = False) -> bool:
         """
         Insert a node into the neo4j database
 
-        :param node: Node to insert
-        :param upsert: If True, will update node if it already exists. 
-        If False, will create a new node
+        :param node: Node to insert into the database
+        :param upsert: Update the data if match is found (Default: False)
         :raises RuntimeError: If attempt to insert using a closed connection
+        :return True if inserted or updated, False if not
         """
         # ensure open connection
         if not self._driver:
             raise RuntimeError("Database driver is not initialized")
 
-        # Use parameterized query for match_id to handle special characters
-        query = f"{'MERGE' if upsert else 'CREATE'} (n:{node.type.value} {{match_id: $match_id}})"
+        # query = f"{'MERGE' if upsert else 'CREATE'} (n:{node.type.value}"
+        # always use match id
+        query = f"{'MERGE' if upsert else 'CREATE'} (n:{node.type.value} {{match_id: '{node.match_id}'}})"
+        # add constraints
+        # if node.required_properties:
+        #     # append keys
+        #     composite_key = "{" + ", ".join([f"{k}: ${k}" for k in node.required_properties]) + "}"
+        #     query += f" {composite_key})"
+        # else:
+        #     query += ")"
+        # add properties
+        set_expressions = set()
+        if node.required_properties:
+            set_expressions.update([f"n.{k} = ${k}" for k in node.required_properties])
+        if node.properties:
+            set_expressions.update([f"n.{k} = ${k}" for k in node.properties])
 
-        # set all properties
-        if node.required_properties or node.properties:
-            query += " SET "
-            set_clauses = []
-            for key in node.required_properties:
-                set_clauses.append(f"n.{key} = ${key}")
-            for key in node.properties:
-                set_clauses.append(f"n.{key} = ${key}")
-            query += ", ".join(set_clauses)
-
-        # Prepare parameters - include match_id
-        parameters = {'match_id': node.match_id}
-        parameters.update(node.required_properties)
-        parameters.update(node.properties)
+        set_clause = ", ".join(set_expressions)
+        if upsert:
+            query = f"{query} ON CREATE SET {set_clause} ON MATCH SET {set_clause}"
+        else:
+            query = f"{query} SET {set_clause}"
 
         # execute query
-        with self._driver.session() as session:
-            for attempt in range(MAX_ATTEMPTS):
-                try:
-                    result = session.run(query, parameters=parameters)
-                    created = result.consume().counters.nodes_created > 0
-                    return created
-                except ConstraintError:
-                    # Node already exists when using CREATE; return False
-                    return False
-                except TransientError as e:
-                    if "DeadlockDetected" in str(e):
-                        # Exponential back-off and retry
-                        time.sleep(0.1 * (attempt + 1))
-                        continue
-                    raise
-            # If we exhausted all attempts without success
-            raise RuntimeError("Failed to insert node after retries")
+        for attempt in range(MAX_ATTEMPTS):
+            try:
+                with self._driver.session() as session:
+                    session.run(query, parameters={**node.required_properties, **node.properties})
+                return True
+            except ConstraintError:
+                # already inserted
+                return False
+            except TransientError as e:
+                if "DeadlockDetected" in str(e):
+                    time.sleep(0.1 * (attempt + 1))  # backoff
+                else:
+                    raise  # re-raise other transient errors
 
-    def insert_relationship(
-        self,
-        start_node: Node,
-        relationship: Relationship,
-        end_node: Node
-    ) -> None:
+    def insert_relationship(self, start_node: Node, relationship: Relationship, end_node: Node) -> None:
         """
         Insert a relationship into the neo4j database. Will insert nodes to ensure they exist
 
@@ -193,15 +164,13 @@ class Neo4jDatabase:
         self.insert_node(end_node)
 
         # match by uids
-        start_props = [f"{k}: $start_{k}" for k in start_node.required_properties]
-        start_match = "{" + ", ".join(start_props) + "}"
+        start_match = "{" + ", ".join([f"{k}: $start_{k}" for k in start_node.required_properties]) + "}"
         end_match = "{" + ", ".join([f"{k}: $end_{k}" for k in end_node.required_properties]) + "}"
 
         # add relationship properties
         rel_set_clause = ""
         if relationship.properties:
-            rel_props = [f"r.`{k}` = $rel_{k}" for k in relationship.properties]
-            rel_set_clause = "SET " + ", ".join(rel_props)
+            rel_set_clause = "SET " + ", ".join([f"r.`{k}` = $rel_{k}" for k in relationship.properties])
 
         # generate query
         query = f"""

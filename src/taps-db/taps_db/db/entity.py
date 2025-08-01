@@ -1,3 +1,10 @@
+import hashlib
+from abc import ABC
+from enum import Enum
+from typing import List, Set, Dict, Any
+
+from db import _NODE_SCHEMA, _RELATIONSHIP_SCHEMA
+
 """
 File: entity.py
 Description: Node construction and generation from yaml schema
@@ -5,226 +12,343 @@ Description: Node construction and generation from yaml schema
 @author Derek Garcia
 """
 
-from __future__ import annotations
-import hashlib
-
-from enum import Enum
-from typing import List, Dict, Any
-
-from taps_db.db.schema import NODE_SCHEMA, RELATIONSHIP_SCHEMA
-
 
 class NodeType(Enum):
-    """Enumeration of different node types in the database."""
-    # CISA Advisories
-    CISA_ADVISORY = "CISA_Advisory"
-    CISA_ANALYSIS = "CISA_Analysis"
-    CISA_CSAF = "CISA_CSAF"
-    # CVE and CWE
+    ACTOR = "Actor"
+    CAMPAIGN = "Campaign"
+    COUNTRY = "Country"
     CVE = "CVE"
     CWE = "CWE"
-    CONSEQUENCE = "Consequence"
-    # Threat Actor
-    ACTOR = "Actor"
-    COUNTRY = "Country"
     TOOL = "Tool"
-    def get_required_properties(self) -> List[str]:
-        """Get list of required properties for this node type."""
-        node_schema = NODE_SCHEMA.get(self.value)
-        return node_schema.get('required_properties', [])
+    CONSEQUENCE = "Consequence"
+    CISA_CSAF = "CISA_CSAF"
+    CISA_ADVISORY = "CISA_Advisory"
+    CISA_ANALYSIS = "CISA_Analysis"
 
-    def get_relations_to(self, end_node_type: 'NodeType') -> List['RelationshipType']:
+    def get_relations_to(self, other_node_type: "NodeType") -> List["RelationshipType"]:
         """
-        Get all relationship types that connect this node type to the given end node type.
-        
-        :param end_node_type: The target node type
-        :return: List of RelationshipType enums that connect to the end node type
+        Get the relation to another node
+        # todo - assumes only one type of relation to other node
+
+        :param other_node_type: Other node to get the relation to
+        :return: RelationType or None if none exists
         """
-        node_schema = NODE_SCHEMA.get(self.value)
-        relationships = node_schema.get('relationships', {})
-
-        matching_relationships = []
-        for rel_type_str, end_nodes in relationships.items():
-            if end_node_type.value in end_nodes:
-                # Convert string to RelationshipType enum
-                for rel_type in RelationshipType:
-                    if rel_type.value == rel_type_str:
-                        matching_relationships.append(rel_type)
-                        break
-
-        return matching_relationships
-
-    def get_relationship_to(self, rel_type: 'RelationshipType') -> 'NodeType' | None:
-        """Get the target node type for a given relationship type."""
-        node_schema = NODE_SCHEMA.get(self.value)
+        node_schema = _NODE_SCHEMA.get(self.value)
         relationships = node_schema.get('relationships')
         # no relationships
         if not relationships:
-            return None
-        # find relationship that matches
-        for rel, end_nodes in relationships.items():
-            if rel == rel_type.value:
-                # get first for now
-                # TODO: better handling of multiple end nodes
-                return NodeType(end_nodes[0])
-        # no relationship found
-        return None
+            return []
+        # check each relationship to see if one exists to the given node
+        return [next((RelationshipType(k) for k, v in relationships.items() if other_node_type.value in v), None)]
 
 
 class RelationshipType(Enum):
-    """Enumeration of different relationship types between nodes."""
-    # generic
-    REFERENCES = "REFERENCES"
     ALSO_KNOWN_AS = "ALSO_KNOWN_AS"
-    # CVE
-    HAS_WEAKNESS = "HAS_WEAKNESS"
+    PART_OF = "PART_OF"
+    ASSOCIATED_WITH = "ASSOCIATED_WITH"
     EXPLOITED = "EXPLOITED"
-    # CWE
-    HAS_CONSEQUENCE = "HAS_CONSEQUENCE"
-    # CWE to CWE
-    PEER_OF = "PEER_OF"
-    PARENT_OF = "PARENT_OF"
-    CHILD_OF = "CHILD_OF"
-    # Threat Actor
+    EXPLOITED_BY = "EXPLOITED_BY"
     USED = "USED"
+    USED_BY = "USED_BY"
+    HAS_CONSEQUENCE = "HAS_CONSEQUENCE"
+    HAS_WEAKNESS = "HAS_WEAKNESS"
+    WEAKNESS_OF = "WEAKNESS_OF"
+    REQUIRES = "REQUIRES"
+    CAN_ALSO_BE = "CAN_ALSO_BE"
+    STARTS_WITH = "STARTS_WITH"
+    CAN_PRECEDE = "CAN_PRECEDE"
+    CHILD_OF = "CHILD_OF"
+    PEER_OF = "PEER_OF"
+    REFERENCES = "REFERENCES"
 
 
-class InvalidPropertyKeyError(Exception):
-    """Exception raised when an invalid property key is used for an entity."""
-    def __init__(self, key: str, entity_type: 'NodeType' | 'RelationshipType'):
-        super().__init__(f"'{key}' is an unsupported key for entity '{entity_type.value}'")
-class MissingRequiredPropertiesError(Exception):
-    """Exception raised when required properties are missing from an entity."""
-    def __init__(self, key: str, entity_type: 'NodeType' | 'RelationshipType'):
-        super().__init__(f"'{key}' is a required key for entity '{entity_type.value}'")
-class MissingEntityError(Exception):
-    """Exception raised when a required entity is missing from the schema."""
-    def __init__(self, entity_type: 'NodeType'):
-        super().__init__(f"'{entity_type.value}' is not a defined node in the schema")
+class MissingEntityError(ValueError):
+    """
+    Entity is not found in schema
+    """
+
+    def __init__(self, entity: NodeType | RelationshipType):
+        """
+        Entity is not found in schema
+
+        :param entity: Entity attempted to create
+        """
+        super().__init__(f"'{entity.value}' is an unsupported entity")
 
 
-class Entity:
-    """Base class for database entities (nodes and relationships)."""
+class InvalidPropertyKeyError(KeyError):
+    """
+    One or more keys are not found in the schema
+    """
+
+    def __init__(self, entity: NodeType | RelationshipType, unknown_keys: List[str]):
+        """
+        One or more keys are not found in the schema
+
+        :param entity: Entity accessed
+        :param unknown_keys: List of unknown keys
+        """
+        # Construct the error message
+        if len(unknown_keys) == 1:
+            message = f"'{unknown_keys[0]}' is an unsupported key for entity '{entity.value}'"
+        else:
+            message = f"{', '.join(f"'{k}'" for k in unknown_keys)} are unsupported keys for entity '{entity.value}'"
+
+        super().__init__(message)
+
+
+class MissingRequiredPropertyKeyError(KeyError):
+    """
+    One or more required keys are missing
+    """
+
+    def __init__(self, entity: NodeType | RelationshipType, missing_keys: List[str]):
+        """
+        One or more required keys are missing
+
+        :param entity: Entity accessed
+        :param missing_keys: List of missing keys
+        """
+        # Construct the error message
+        if len(missing_keys) == 1:
+            message = f"'{missing_keys[0]}' required key is missing for entity '{entity.value}'"
+        else:
+            message = f"{', '.join(f"'{k}'" for k in missing_keys)} are required keys are missing for entity '{entity.value}'"
+
+        super().__init__(message)
+
+
+class NoRelationshipsError(ValueError):
+    """
+    Attempt to access a relationship of node with no relationships
+    """
+
+    def __init__(self, node: NodeType):
+        """
+        Attempt to access a relationship of node with no relationships
+
+        :param node: Attempted node
+        """
+        super().__init__(f"'{node.value}' does not have relationships")
+
+
+class MissingRelationshipError(KeyError):
+    """
+    Attempt to access a relationship of node that does not exist
+    """
+
+    def __init__(self, node: NodeType, relationship: RelationshipType):
+        """
+        Attempt to access a relationship of node that does not exist
+
+        :param node: Attempted node
+        :param relationship: Attempted relationship
+        """
+        super().__init__(f"'{node.value}' does not have relationship type of type '{relationship.value}'")
+
+
+class InvalidRelationshipError(ValueError):
+    """
+    Attempt to create relationship to node that does not exist
+    """
+
+    def __init__(self, start_node: NodeType, relationship: RelationshipType, end_node: NodeType):
+        """
+        Attempt to create relationship to node that does not exist
+
+        :param start_node: Attempted start node
+        :param relationship: Attempted relationship
+        :param end_node: Attempted end node
+        """
+        super().__init__(
+            f"'{start_node.value}' does not have relationship type of type '{relationship.value}' to node '{end_node.value}'")
+
+
+class Entity(ABC):
     def __init__(self, entity_type: NodeType | RelationshipType, properties: Dict[str, Any]):
         if isinstance(entity_type, NodeType):
-            entity_schema = NODE_SCHEMA.get(entity_type.value)
+            entity_schema = _NODE_SCHEMA.get(entity_type.value)
         else:
-            entity_schema = RELATIONSHIP_SCHEMA.get(entity_type.value)
+            entity_schema = _RELATIONSHIP_SCHEMA.get(entity_type.value)
         # entity has no properties - common with relationships
         if not entity_schema:
             entity_schema = {}
-        # validate props
-        allowed_keys = set(entity_schema.get('properties', []))
-        required_keys = set(entity_schema.get('required_properties', []))
-        allowed_keys.update(required_keys)
-        # check for invalid props
-        for key in properties.keys():
-            if key not in allowed_keys:
-                raise InvalidPropertyKeyError(key, entity_type)
-        # check for missing required props
-        for key in required_keys:
-            if key not in properties:
-                raise MissingRequiredPropertiesError(key, entity_type)
-        self.type = entity_type
-        # split props into req and optional
-        self.required_properties = {k: v for k, v in properties.items() if k in required_keys}
-        self.properties = {
-            k: v for k, v in properties.items()
-            if k in allowed_keys and k not in required_keys
-        }
-    @classmethod
-    def create(
-        cls,
-        entity_type: 'NodeType' | 'RelationshipType',
-        properties: Dict[str, Any]
-    ) -> 'Entity':
-        """Factory method to create an entity instance."""
-        return cls(entity_type, properties)
+        # params are valid
+        self._type: NodeType | RelationshipType = entity_type
+        # split between required and properties
+        required_property_keys = set(entity_schema.get('required_properties', []))
+        self._required_properties: Dict[str, str | int] = {k: properties.get(k) for k in required_property_keys}
+        self._properties: Dict[str, Any] = {k: v for k, v in properties.items() if k not in required_property_keys}
+        # build a semi unique id for matching
+        match_id = ""
+        for key in sorted(self._required_properties):
+            value = self._required_properties[key]
+            match_id += str(value)
+        self._match_id = hashlib.md5(match_id.lower().encode('utf-8')).hexdigest()
 
-
-class Node(Entity):
-    """Represents a node in the database graph."""
     @classmethod
-    def create(cls, entity_type: NodeType, properties: Dict[str, Any]) -> 'Node':
-        """Create a new Node instance."""
+    def _create(cls, entity_type: NodeType | RelationshipType, properties: Dict[str, Any] = None) -> "Entity":
+        """
+        Create new instance of an entity with properties
+
+        :param entity_type: Entity that this object is an instance of
+        :param properties: Optional Properties of the node
+        """
+        _validate_entity(entity_type, set(properties.keys()) if properties else set())
         return cls(entity_type, properties)
 
     @property
-    def match_id(self) -> str:
-        """
-        Generate a unique match_id for the node based on its required properties.
-        For all node types, the 'id' field is the primary identifier.
-        """
-        # Use the 'id' field as the match_id since it's the primary identifier for all node types
-        if 'id' in self.required_properties:
-            return str(self.required_properties['id'])
-        # Fallback: create a hash of all required properties
-        props_str = "|".join([f"{k}={v}" for k, v in sorted(self.required_properties.items())])
-        return hashlib.md5(props_str.encode()).hexdigest()
+    def match_id(self):
+        return self._match_id
 
-    def create_relationship_to(self,
-                               end_node_type: NodeType,
-                               relationship_type: RelationshipType,
-                               properties: Dict[str, Any] = None) -> 'Relationship':
-        """Create a relationship from this node to another node type."""
-        return Relationship.create(self.type, relationship_type, end_node_type, properties)
+    @property
+    def type(self):
+        return self._type
+
+    @property
+    def required_properties(self):
+        return self._required_properties
+
+    @property
+    def properties(self):
+        return self._properties
 
 
 class Relationship(Entity):
-    """Represents a relationship between nodes in the database graph."""
-    def __init__(self,
-                 start_node_type: NodeType,
-                 relationship_type: RelationshipType,
-                 end_node_type: NodeType,
-                 properties: Dict[str, Any]):
+    def __init__(self, relationship_type: RelationshipType, properties: Dict[str, Any]):
         super().__init__(relationship_type, properties)
         # save the inverse if one is defined
-        entity_schema = RELATIONSHIP_SCHEMA.get(relationship_type.value, {})
+        entity_schema = _RELATIONSHIP_SCHEMA.get(relationship_type.value, {})
         # get inverse if properties
         if entity_schema:
-            inverse = entity_schema.get('inverse')
-            self.inverse = RelationshipType(inverse) if inverse else None
+            inverse_name = entity_schema.get('inverse', None)
+            self._inverse_rel_type = RelationshipType(inverse_name) if inverse_name else None
         else:
-            self.inverse = None
-        # validate relationship can exist
-        Relationship._validate(start_node_type, relationship_type, end_node_type)
-    @staticmethod
-    def _validate(start_node_type: NodeType,
-                  relationship_type: RelationshipType,
-                  end_node_type: NodeType) -> None:
-        # verify the staring node schema exists
-        node_start_schema = NODE_SCHEMA.get(start_node_type.value)
-        if not node_start_schema:
-            raise MissingEntityError(start_node_type)
-        # verify the end schema exists
-        if not NODE_SCHEMA.get(end_node_type.value):
-            raise MissingEntityError(end_node_type)
-        # check if relationship is defined for start node
-        relationships = node_start_schema.get('relationships', {})
-        if 'relationships' not in node_start_schema or relationship_type.value not in relationships:
-            raise ValueError(
-                f"Relationship '{relationship_type.value}' is not defined "
-                f"for node type '{start_node_type.value}'"
-            )
-        # Check if the end node type is in the list of allowed end nodes for this relationship
-        allowed_end_nodes = node_start_schema['relationships'][relationship_type.value]
-        if end_node_type.value not in allowed_end_nodes:
-            raise ValueError(
-                f"Node type '{end_node_type.value}' is not an allowed end node "
-                f"for relationship '{relationship_type.value}' on node '{start_node_type.value}'"
-            )
+            self._inverse_rel_type = None
+
     @classmethod
-    def create(
-        cls,
-        start_node_type: NodeType,
-        relationship_type: RelationshipType,
-        end_node_type: NodeType,
-        properties: Dict[str, Any] | None = None,
-    ) -> 'Relationship':
-        """Factory method to create a Relationship instance."""
-        return cls(
-            start_node_type,
-            relationship_type,
-            end_node_type,
-            properties or {}
-        )
+    def create(cls, start_node_type: NodeType,
+               rel_type: RelationshipType,
+               end_node_type: NodeType,
+               properties: Dict[str, Any] = None) -> "Relationship":
+        """
+        Create new instance of a relationship with properties
+
+        :param start_node_type: Starting Node type
+        :param rel_type: Relationship type
+        :param end_node_type: Ending Node type
+        :param properties: Properties of the relationship
+        """
+        _validate_relationship(start_node_type, rel_type, end_node_type)
+        return cls._create(rel_type, properties or {})
+
+    @property
+    def inverse_rel_type(self):
+        return self._inverse_rel_type
+
+
+class Node(Entity):
+    def __init__(self, node_type: NodeType, properties: Dict[str, Any]):
+        """
+        Create new instance of a node with properties
+
+        :param node_type: Node that this object is an instance of
+        :param properties: Properties of the node
+        """
+        super().__init__(node_type, properties)
+
+    @classmethod
+    def create(cls, node_type: NodeType, properties: Dict[str, Any] = None) -> "Node":
+        """
+        Factory method to create a node using the shared _create method from Entity.
+
+        :param node_type: Node that this object is an instance of
+        :param properties: Optional Properties of the node
+        :return: A new Node instance
+        """
+        return cls._create(node_type, properties)
+
+    def create_relationship_to(self,
+                               other_node: NodeType,
+                               rel_type: RelationshipType,
+                               rel_properties: Dict[str, Any] = None) -> Relationship:
+        """
+        Attempt to create a relationship to another node, will raise an error if invalid
+
+        :param other_node: Other node type to get the relationship to
+        :param rel_type: Type of relationship to make
+        :param rel_properties: Optional properties of the relationship
+        """
+        return Relationship.create(self._type, rel_type, other_node, rel_properties)
+
+
+def _validate_entity(entity_type: NodeType | RelationshipType, property_keys: Set[str]) -> None:
+    """
+    Validate the entry has data matching the schema
+
+    :param entity_type: Type of entity to attempt to construct
+    :param property_keys: set of keys being used
+    :raises InvalidEntityError: If the given entity doesn't have a defined schema
+    :raises MissingRequiredPropertyKeyError: If one or more required keys are missing
+    :raises InvalidPropertyKeyError: If one or more property keys are not found in the schema
+    """
+    schema_dict = _NODE_SCHEMA if isinstance(entity_type, NodeType) else _RELATIONSHIP_SCHEMA
+    # verify the schema exists
+    if entity_type.value not in schema_dict:
+        raise MissingEntityError(entity_type)
+
+    entity_schema = schema_dict.get(entity_type.value)
+    # if no properties to verify, return true
+    if not entity_schema:
+        return
+    # verify all required keys are present
+    required_properties = entity_schema.get('required_properties')
+    if required_properties:
+        missing_keys = list(set(required_properties) - property_keys)
+        if missing_keys:
+            raise MissingRequiredPropertyKeyError(entity_type, missing_keys)
+
+    # verify provided keys have no unknown keys
+    properties = entity_schema.get('properties')
+    if properties:
+        # remove accepted and required
+        unknown_keys = list(property_keys - set(properties) - set(entity_schema.get('required_properties', {})))
+        if unknown_keys:
+            raise InvalidPropertyKeyError(entity_type, unknown_keys)
+    # entity is valid
+
+
+def _validate_relationship(start_node_type: NodeType, relationship_type: RelationshipType,
+                           end_node_type: NodeType) -> None:
+    """
+    Validate the relationship between two node types
+
+    :param start_node_type: Starting Node type
+    :param relationship_type: Relationship type
+    :param end_node_type: Ending Node type
+    :raises NoRelationshipsError: If the starting node doesn't have any relationships
+    :raises MissingRelationshipError: If the starting node doesn't have the requested relationship
+    :raises InvalidRelationshipError: If the requested relationship doesn't exist between the start and end node
+    """
+    # verify the staring node schema exists
+    node_start_schema = _NODE_SCHEMA.get(start_node_type.value)
+    if not node_start_schema:
+        raise MissingEntityError(start_node_type)
+
+    # verify the end schema exists
+    if not _NODE_SCHEMA.get(end_node_type.value):
+        raise MissingEntityError(end_node_type)
+
+    # verify starting node has relationships
+    relationships = node_start_schema.get('relationships')
+    if not relationships:
+        raise NoRelationshipsError(start_node_type)
+
+    # verify this node has the provided relationship type
+    if relationship_type.value not in relationships:
+        raise MissingRelationshipError(start_node_type, relationship_type)
+
+    # verify this node has the provided relationship type with the end node
+    if end_node_type.value not in relationships.get(relationship_type.value):
+        raise InvalidRelationshipError(start_node_type, relationship_type, end_node_type)
+    # relationship exists

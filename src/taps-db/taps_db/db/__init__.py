@@ -1,24 +1,20 @@
-"""Database module for TAPS project.
-
-This module provides database connectivity and operations for the TAPS project.
-"""
-
 import os
 
 import yaml
 
-from taps_db.db.entity import (
-    Node,
-    NodeType,
-    Relationship,
-    RelationshipType
-)
+"""
+File: __init__.py
+Description: 
 
+@author Derek Garcia
+"""
 
+# Load the schema.yaml file when db is imported
+# todo - not hardcoded path
+_DDL_SCHEMA_PATH = f"{os.path.dirname(__file__)}/ddl/schema.yaml"
 
-__all__ = [
-    'Node',
-    'NodeType',
-    'Relationship',
-    'RelationshipType'
-]
+with open(_DDL_SCHEMA_PATH, 'r') as f:
+    full_schema = yaml.safe_load(f)
+# todo - handle no defined nodes or relationships
+_NODE_SCHEMA = full_schema['nodes']
+_RELATIONSHIP_SCHEMA = full_schema['relationships']

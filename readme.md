@@ -29,7 +29,7 @@ Create an `.env` file in this directory and copy the values below. Set any `<...
 
 ```
 # Requried
-NEO4J_AUTH=<user-pw-here>
+NEO4J_PW=<user-pw-here>
 # Optional
 NEO4J_USER=
 BOLT_URI=

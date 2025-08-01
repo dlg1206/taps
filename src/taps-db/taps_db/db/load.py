@@ -1,126 +1,378 @@
 """
-File: load.py
-Description: Import data from a csv file to the database
+File: threat_actor_database.py
 
-Requirements for Importing Node CSV
-- Filename: <node-label>.csv (Case Sensitive!)
-- First row must indicate properties
-    - node_prop_1, ..., node_prop_n
-
-Requirements for Importing Relationship CSV
-- Filename: <node-label-a>__<node-label-b>.csv (Case Sensitive!)
-- First row must indicate ids of nodes, then properties of relationship
-    - id_a, id_b, rel_prop_1, ..., rel_prop_n
+Description: Specialized interface for abstracting Neo4j commands to the database
 
 @author Derek Garcia
 """
+import re
+from datetime import datetime
+from typing import List
 
-import csv
-import os
-
-from taps_shared.logger import logger
-
-from taps_db.db.database import Neo4jDatabase
-from taps_db.db.entity import Node, NodeType, Relationship
-
-RELATIONSHIP_DELIMITER = "__"
+from cisa.dto import CSAF, CISAReport, ReportType
+from db.database import Neo4jDatabase
+from db.entity import Node, NodeType, RelationshipType, Relationship
+from recon.dto import ThreatSource, ThreatActor, Tool
+from vuln.dto import CWE, CVE
 
 
-class CSVLoader:
-    """Handles loading CSV data into the database."""
-    def __init__(self, database: Neo4jDatabase):
+class ThreatActorDatabase(Neo4jDatabase):
+    def __init__(self):
         """
-        Create new CSV loader to import data to the database
-
-        :param database: Neo4j database to load data into
+        Create new instance of the interface
         """
-        self._database = database
+        super().__init__()
 
-    def _import_node_data(self, node_label: str, node_source_path: str) -> None:
+    def _insert_references(self, root_node: Node, ref_node_type: NodeType, reference_ids: List[str],
+                           rel_type: RelationshipType = RelationshipType.REFERENCES) -> None:
         """
-        Import node data
+        Insert a collection of reference relationships between a node and another
 
-        :param node_label: Label of node to import data for
-        :param node_source_path: Path to CSV to load data from
+        :param root_node: Node that made the reference
+        :param ref_node_type: Type of node the root references
+        :param reference_ids: List of IDs from the reference node
+        :param rel_type: Optional relationship type (Default: REFERENCES)
         """
-        node_type = NodeType(node_label)  # will err if invalid label
-        logger.debug_msg(f"Loading {node_type.value} node from '{node_source_path}'")
-        # open CSV and add data
-        with open(node_source_path, mode='r', encoding='utf-8') as file:
-            csv_reader = csv.reader(file)
-            property_keys = next(csv_reader)
-            csv_data = list(csv_reader)
-            for row in logger.get_data_queue(csv_data, f"Importing '{node_source_path}'", "line"):
-                node = Node.create(node_type, dict(zip(property_keys, row)))
-                self._database.insert_node(node, True)
-        logger.debug_msg(f"Loaded {node_type.value} node from '{node_source_path}'")
+        for ref_id in reference_ids:
+            # insert node and reference to id
+            ref_node = Node.create(ref_node_type, {'id': ref_id})
+            self.insert_relationship(root_node,
+                                     root_node.create_relationship_to(ref_node_type, rel_type),
+                                     ref_node)
 
-    def _import_relationship(
-        self,
-        start_node_label: str,
-        end_node_label: str,
-        relationship_source_path: str
-    ) -> None:
+    def insert_cve(self,
+                   cve: CVE,
+                   last_queried: datetime,
+                   referenced_countries: List[str] = None,
+                   referenced_threat_actors: List[str] = None,
+                   referenced_tools: List[str] = None) -> None:
         """
-        Import relationship data
+        Insert a CVE into the database and any associated CWEs
 
-        :param start_node_label: Start Node Label
-        :param end_node_label: End Node Label
-        :param relationship_source_path: Path to CSV to load data from
+        :param cve: CVE DTO with data from NVD
+        :param last_queried: Time last queried NVD to get this data
+        :param referenced_countries: Optional list of countries referenced in the description
+        :param referenced_threat_actors: Optional list of Actors referenced in the description
+        :param referenced_tools: Optional list of Tools referenced in the description
         """
-        start_node_type = NodeType(start_node_label)
-        end_node_type = NodeType(end_node_label)
-        rel_type = start_node_type.get_relations_to(end_node_type)[0]  # TODO: assumes just 1
-        logger.debug_msg(
-            f"Loading {start_node_label}-{rel_type.value}->{end_node_label} "
-            f"relationship from '{relationship_source_path}'"
-        )
-        # open CSV and add data
-        with open(relationship_source_path, mode='r', encoding='utf-8') as file:
-            csv_reader = csv.reader(file)
-            line = next(csv_reader)
-            start_node_id_key, end_node_id_key, rel_property_keys = line[0], line[1], line[2:]
-            for row in logger.get_data_queue(list(csv_reader),
-                                             f"Importing '{relationship_source_path}'",
-                                             "line"):
-                start_node = Node.create(start_node_type, {start_node_id_key: row[0]})
-                end_node = Node.create(end_node_type, {end_node_id_key: row[1]})
-                rel = Relationship.create(start_node_type, rel_type, end_node_type,
-                                          dict(zip(rel_property_keys, row[2:])))
-                self._database.insert_relationship(start_node, rel, end_node)
+        cve_node = Node.create(NodeType.CVE, {
+            'id': cve.id,
+            'cvss': cve.cvss,
+            'publish_date': cve.publish_date,
+            'description': cve.description,
+            'source': cve.source,
+            'last_queried': last_queried})
+        self.insert_node(cve_node, True)
 
-        logger.debug_msg(
-            f"Loaded {start_node_label}-{rel_type.value}->{end_node_label} "
-            f"relationship from '{relationship_source_path}'"
-        )
+        # Add CWE relationships
+        for cwe_id in cve.cwes:
+            # insert cwe and relationship
+            cwe_node = Node.create(NodeType.CWE, {'id': cwe_id})
+            self.insert_relationship(cve_node,
+                                     cve_node.create_relationship_to(cwe_node.type, RelationshipType.HAS_WEAKNESS),
+                                     cwe_node)
+        # add references if any
+        if referenced_countries:
+            self._insert_references(cve_node, NodeType.COUNTRY, referenced_countries)
+        if referenced_threat_actors:
+            self._insert_references(cve_node, NodeType.ACTOR, referenced_threat_actors)
+        if referenced_tools:
+            self._insert_references(cve_node, NodeType.TOOL, referenced_tools)
 
-    def import_csv_data(self, root_dir: str) -> None:
+    def insert_cwe(self, cwe: CWE, last_queried: datetime) -> None:
         """
-        Import data from CSV files
+        Insert a CWE into the database
 
-        :param root_dir: Root directory of CSV data
+        :param cwe: CWE DTO with data to insert
+        :param last_queried: Time last queried catalog to get this data
         """
-        logger.info("Importing CSV data. . .")
-        logger.debug_msg(f"Processing {root_dir}")
-        n_csvs = 0
-        for current_dir, _, files in os.walk(root_dir):
-            for file in files:
-                # skip non csvs
-                if not file.endswith('.csv'):
-                    continue
-                try:
-                    labels = tuple(file.removesuffix('.csv').split(RELATIONSHIP_DELIMITER))
-                    # if only 1 value, is node csv
-                    if len(labels) == 1:
-                        self._import_node_data(labels[0], os.path.join(root_dir, file))
-                    # else relationship
-                    else:
-                        file_path = os.path.join(current_dir, file)
-                        self._import_relationship(labels[0], labels[1], file_path)
-                    n_csvs += 1
-                except ValueError:
-                    logger.error_msg(
-                        f"'{file}' is an unrecognized, skipping",
-                        exception=ValueError()
-                    )
-        logger.info(f"Imported data from {n_csvs} CSV files")
+
+        cwe_node = Node.create(NodeType.CWE, {
+            'id': cwe.id,
+            'name': cwe.name,
+            'description': cwe.description,
+            'abstraction': cwe.abstraction,
+            'structure': cwe.structure,
+            'modes_of_introduction': sorted(cwe.modes_of_introduction),
+            'likelihood_of_exploit': cwe.likelihood_of_exploit,
+            'last_queried': last_queried})
+        self.insert_node(cwe_node, True)
+
+        # Add CC relationships
+        common_consequences = sorted(cwe.common_consequences, key=lambda x: (x.scopes, x.impacts))
+        for cc in common_consequences:
+            cc_node = Node.create(NodeType.CONSEQUENCE,
+                                  {'id': hash(cc), 'scopes': cc.scopes, 'impacts': cc.impacts})
+            # insert cwe and cc
+            self.insert_relationship(cwe_node,
+                                     cwe_node.create_relationship_to(cc_node.type, RelationshipType.HAS_CONSEQUENCE),
+                                     cc_node)
+
+        # Add RW relationships
+        related_weaknesses = sorted(cwe.related_weaknesses, key=lambda x: (x.cwe_id, x.nature, x.view_id, x.ordinal))
+        for rw in related_weaknesses:
+            # convert to caps snake case
+            rel_type_str = re.sub(r'(?<!^)(?=[A-Z])', '_', rw.nature).upper()
+            rel = Relationship.create(NodeType.CWE,
+                                      RelationshipType(rel_type_str),
+                                      NodeType.CWE,
+                                      {'view_id': rw.view_id, 'ordinal': rw.ordinal})
+            # insert cwe and rw
+            self.insert_relationship(cwe_node, rel, Node.create(NodeType.CWE, {'id': rw.cwe_id}))
+
+    def insert_csaf(self,
+                    csaf: CSAF,
+                    git_commit: str,
+                    last_queried: datetime,
+                    source: str,
+                    article: str,
+                    referenced_cves: List[str] = None,
+                    referenced_countries: List[str] = None,
+                    referenced_threat_actors: List[str] = None,
+                    referenced_tools: List[str] = None) -> None:
+        """
+        Insert a CISA CSAF into the database
+
+
+        :param csaf: DTO with CSAF details
+        :param git_commit: Commit of CISA CSAF repo this CSAF was sourced from
+        :param last_queried: Last queried from the repo
+        :param source: GitHub URL of the CSAF
+        :param article: URL of CISA article about the CSAF
+        :param referenced_cves: List of CVEs referenced in this CSAF
+        :param referenced_countries: Optional list of countries referenced in the description
+        :param referenced_threat_actors: Optional list of Actors referenced in the description
+        :param referenced_tools: Optional list of Tools referenced in the description
+        """
+
+        csaf_node = Node.create(NodeType.CISA_CSAF, {
+            'id': csaf.id,
+            'type': csaf.type.value,
+            'title': csaf.title,
+            'initial_release_date': csaf.initial_release_date,
+            'current_release_date': csaf.current_release_date,
+            'summary': csaf.summary,
+            'git_commit': git_commit,
+            'last_queried': last_queried,
+            'source': source,
+            'article': article
+        })
+        self.insert_node(csaf_node, True)
+
+        # add references if any
+        if referenced_cves:
+            self._insert_references(csaf_node, NodeType.CVE, referenced_cves)
+        if referenced_countries:
+            self._insert_references(csaf_node, NodeType.COUNTRY, referenced_countries)
+        if referenced_threat_actors:
+            self._insert_references(csaf_node, NodeType.ACTOR, referenced_threat_actors)
+        if referenced_tools:
+            self._insert_references(csaf_node, NodeType.TOOL, referenced_tools)
+
+    def insert_report(self,
+                      report: CISAReport,
+                      last_queried: datetime,
+                      source: str,
+                      referenced_cves: List[str],
+                      referenced_countries: List[str] = None,
+                      referenced_threat_actors: List[str] = None,
+                      referenced_tools: List[str] = None) -> None:
+        """
+        Insert a CISA Advisory or Analysis into the database
+
+        :param report: DTO with report details
+        :param last_queried: Last queried from the url
+        :param source: Link to CISA article
+        :param referenced_cves: List of CVEs referenced in this advisory
+        :param referenced_countries: Optional list of countries referenced in the description
+        :param referenced_threat_actors: Optional list of Actors referenced in the description
+        :param referenced_tools: Optional list of Tools referenced in the description
+        """
+        node_type = NodeType.CISA_ADVISORY if report.type == ReportType.ADVISORY else NodeType.CISA_ANALYSIS
+        advisory_node = Node.create(node_type, {
+            'id': report.id,
+            'last_updated': report.last_updated,
+            'stix_json_url': report.stix_json_url,
+            'content': report.content,
+            'last_queried': last_queried,
+            'source': source
+        })
+        self.insert_node(advisory_node, True)
+
+        # add references if any
+        if referenced_cves:
+            self._insert_references(advisory_node, NodeType.CVE, referenced_cves)
+        if referenced_countries:
+            self._insert_references(advisory_node, NodeType.COUNTRY, referenced_countries)
+        if referenced_threat_actors:
+            self._insert_references(advisory_node, NodeType.ACTOR, referenced_threat_actors)
+        if referenced_tools:
+            self._insert_references(advisory_node, NodeType.TOOL, referenced_tools)
+
+    def insert_threat_group(self,
+                            threat_source: ThreatSource,
+                            data: ThreatActor | Tool,
+                            last_queried: datetime,
+                            source: str,
+                            referenced_countries: List[str] = None,
+                            referenced_tools: List[str] = None) -> None:
+        """
+        Insert a threat Actor or tool into the database
+
+        :param threat_source: Enum that maps to the corresponding source of the data (MITRE ATT&CK, Unit42, etc)
+        :param data: DTO with details
+        :param last_queried: Last queried from the url
+        :param source: Link to source report
+        :param referenced_countries: List of countries referenced in the description
+        :param referenced_tools: List of tools referenced in the description
+        """
+        node_type = NodeType.ACTOR if isinstance(data, ThreatActor) else NodeType.TOOL
+
+        node = Node.create(node_type, {
+            'id': data.name,
+            f'{threat_source.value}_id': data.id,
+            f'{threat_source.value}_description': data.description,
+            f'{threat_source.value}_source': source,
+            f'{threat_source.value}_last_queried': last_queried,
+        })
+
+        self.insert_node(node, True)
+
+        # add aliases
+        for alias in data.aliases if data.aliases else []:
+            alias_node = Node.create(node_type, {'id': alias})
+            # insert cwe and cc
+            self.insert_relationship(node,
+                                     node.create_relationship_to(node_type, RelationshipType.ALSO_KNOWN_AS,
+                                                                 {'sources': source}),
+                                     alias_node)
+
+        # add Country relationships
+        if referenced_countries:
+            self._insert_references(node, NodeType.COUNTRY, referenced_countries)
+
+        # add Tool relationships
+        if isinstance(data, ThreatActor) and referenced_tools:
+            self._insert_references(node, NodeType.TOOL, referenced_tools, RelationshipType.USED)
+
+    def get_all_cves_ids(self, never_queried: bool = False, of_interest: bool = False) -> List[str]:
+        """
+        Get all CVE ids from the database
+
+        :param never_queried: Only get the CVEs that have never been queried from the NVD API
+        :param of_interest: Only get the CVEs that have been exploited or referenced
+        :raises RuntimeError: If attempt to insert using a closed connection
+        :return: list of CVE ids
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # build query
+        if of_interest:
+            query = (f"MATCH (a:{NodeType.ACTOR.value}|{NodeType.TOOL.value})"
+                     f"-[r:{RelationshipType.EXPLOITED.value}|{RelationshipType.REFERENCES.value}]->"
+                     f"(n:{NodeType.CVE.value})")
+        else:
+            query = f"MATCH (n:{NodeType.CVE.value})"
+        if never_queried:
+            query += " WHERE n.last_queried IS NULL"
+        query += " RETURN n.id"
+        # exe and return results
+        with self._driver.session() as session:
+            results = session.run(query)
+            return [record["n.id"] for record in results]
+
+    def get_all_cwes_ids(self, never_queried: bool = False) -> List[str]:
+        """
+        Get all CWE ids from the database
+
+        :param never_queried: Only get the CWEs that have never been queried from the CWE catalog
+        :raises RuntimeError: If attempt to insert using a closed connection
+        :return: list of CWE ids
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # build query
+        query = f"MATCH (n:{NodeType.CWE.value})"
+        if never_queried:
+            query += " WHERE n.last_queried IS NULL"
+        query += " RETURN n.id"
+        # exe and return results
+        with self._driver.session() as session:
+            results = session.run(query)
+            return [record["n.id"] for record in results]
+
+    def get_all_csaf_ids(self, commit: str = None) -> List[str]:
+        """
+        Get all CSAF ids from the database
+
+        :param commit: Get all CSAF IDs that match this commit (Default: None)
+        :raises RuntimeError: If attempt to insert using a closed connection
+        :return: list of CSAF ids
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # build query
+        query = f"MATCH (n:{NodeType.CISA_CSAF.value})"
+        if commit:
+            query += f" WHERE n.git_commit = '{commit}'"
+        query += " RETURN n.id"
+        # exe and return results
+        with self._driver.session() as session:
+            results = session.run(query)
+            return [record["n.id"] for record in results]
+
+    def get_all_cisa_report_ids(self, report_type: ReportType) -> List[str]:
+        """
+        Get all CISA report ids from the database
+
+        :param report_type: Type of report to get
+        :raises RuntimeError: If attempt to insert using a closed connection
+        :return: list of CSAF ids
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        node_type = NodeType.CISA_ADVISORY if report_type == ReportType.ADVISORY else NodeType.CISA_ANALYSIS
+        # build query
+        query = f"MATCH (n:{node_type.value}) RETURN n.id"
+        # exe and return results
+        with self._driver.session() as session:
+            results = session.run(query)
+            return [record["n.id"] for record in results]
+
+    def get_all_threat_actor_names(self) -> List[str]:
+        """
+        Get all Threat actor names from the database
+
+        :raises RuntimeError: If attempt to insert using a closed connection
+        :return: list of threat actor ids
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # build query
+        query = f"MATCH (n:{NodeType.ACTOR.value}) RETURN n.id"
+        # exe and return results
+        with self._driver.session() as session:
+            results = session.run(query)
+            return [record["n.id"] for record in results]
+
+    def get_all_tool_names(self) -> List[str]:
+        """
+        Get all tool names from the database
+
+        :raises RuntimeError: If attempt to insert using a closed connection
+        :return: list of tool  ids
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # build query
+        query = f"MATCH (n:{NodeType.TOOL.value}) RETURN n.id"
+        # exe and return results
+        with self._driver.session() as session:
+            results = session.run(query)
+            return [record["n.id"] for record in results]
