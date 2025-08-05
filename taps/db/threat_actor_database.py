@@ -7,7 +7,7 @@ Description: Specialized interface for abstracting Neo4j commands to the databas
 """
 import re
 from datetime import datetime
-from typing import List
+from typing import List, Tuple
 
 from cisa.dto import CSAF, CISAReport, ReportType
 from db.database import Neo4jDatabase
@@ -376,6 +376,39 @@ class ThreatActorDatabase(Neo4jDatabase):
         with self._driver.session() as session:
             results = session.run(query)
             return [record["n.id"] for record in results]
+
+    def get_related_cves_cwes(self, node_type: NodeType, node_id: str) -> Tuple[
+        List[Tuple[str, str]], List[Tuple[str, str]]]:
+        """
+        Get CVEs and CWEs associated with the provided node type
+
+        :param node_type: Node type to search for
+        :param node_id: id to search for
+        :return: 2 lists of CVEs and CWEs and their descriptions
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # build query
+        node = Node.create(node_type, {'id': node_id})  # todo - better use of match_id instead of dummy node
+        query = f"""
+            MATCH (a:{node_type.value})
+            -[:{RelationshipType.EXPLOITED.value}|{RelationshipType.REFERENCES.value}]->
+            (cv:{NodeType.CVE.value})
+            WHERE a.match_id = $node_id
+            OPTIONAL MATCH (cv)-[:{RelationshipType.HAS_WEAKNESS.value}]->(cw:{NodeType.CWE.value})
+            RETURN cv.id, cv.description, cw.id, cw.description;
+            """
+        # exe and return results
+        cve_tuples = set()
+        cwe_tuples = set()
+        with self._driver.session() as session:
+            results = session.run(query, node_id=node.match_id)
+            for record in results:
+                cve_tuples.add((record["cv.id"], record["cv.description"]))
+                if record["cw.id"]:
+                    cwe_tuples.add((record["cw.id"], record["cw.description"]))
+        return list(cve_tuples), list(cwe_tuples)
 
     def has(self, node_type: NodeType, node_id: str) -> bool:
         """
