@@ -377,22 +377,20 @@ class ThreatActorDatabase(Neo4jDatabase):
             results = session.run(query)
             return [record["n.id"] for record in results]
 
-    def get_related_cves_cwes(self, node_type: NodeType, node_id: str) -> Tuple[
+    def get_related_cves_cwes(self, node: Node) -> Tuple[
         List[Tuple[str, str]], List[Tuple[str, str]]]:
         """
-        Get CVEs and CWEs associated with the provided node type
+        Get CVEs and CWEs associated with the provided node
 
-        :param node_type: Node type to search for
-        :param node_id: id to search for
+        :param node: Node to get the related CVEs and CWEs for
         :return: 2 lists of CVEs and CWEs and their descriptions
         """
         # ensure open connection
         if not self._driver:
             raise RuntimeError("Database driver is not initialized")
         # build query
-        node = Node.create(node_type, {'id': node_id})  # todo - better use of match_id instead of dummy node
         query = f"""
-            MATCH (a:{node_type.value})
+            MATCH (a:{node.type.value})
             -[:{RelationshipType.EXPLOITED.value}|{RelationshipType.REFERENCES.value}]->
             (cv:{NodeType.CVE.value})
             WHERE a.match_id = $node_id
@@ -409,6 +407,29 @@ class ThreatActorDatabase(Neo4jDatabase):
                 if record["cw.id"]:
                     cwe_tuples.add((record["cw.id"], record["cw.description"]))
         return list(cve_tuples), list(cwe_tuples)
+
+    def get_related_nodes(self, node: Node, other_node_type: NodeType, fields: List[str]) -> List[Tuple[str, ...]]:
+        """
+        Get nodes associated with the provided node
+
+        :param node: Node to get the related nodes for
+        :param other_node_type: Type of the other node
+        :param fields: List of field ids to get the content for
+        :return: List of other node ids and their descriptions
+        """
+        # ensure open connection
+        if not self._driver:
+            raise RuntimeError("Database driver is not initialized")
+        # build query
+        query = f"""
+            MATCH (a:{node.type.value})<-[]->(n:{other_node_type.value})
+            WHERE a.match_id = $node_id
+            RETURN {", ".join([f'n.{f}' for f in fields])};
+            """
+        # exe and return results
+        with self._driver.session() as session:
+            results = session.run(query, node_id=node.match_id)
+            return list({tuple(r) for r in results})
 
     def has(self, node_type: NodeType, node_id: str) -> bool:
         """

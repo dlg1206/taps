@@ -5,13 +5,15 @@ Description: Flask API Server for interacting with the AI models and TAPS db
 
 @author Derek Garcia
 """
+from datetime import datetime
+from io import StringIO
 
 from flask import Flask, jsonify, request, Response
 from flask_cors import CORS
 
 from api.dto import ModelDownloadError
 from api.ollama import DEFAULT_OLLAMA_PORT, DEFAULT_OLLAMA_HOST, Ollama, OllamaServerBusyException
-from db.entity import NodeType
+from db.entity import NodeType, Node
 from db.threat_actor_database import ThreatActorDatabase
 from util.logger import logger
 
@@ -21,6 +23,7 @@ DEFAULT_FLASK_PORT = 5000
 
 
 class TapsAPIServer:
+    """Flask API server for TAPS threat intelligence operations."""
     def __init__(self,
                  database: ThreatActorDatabase,
                  host: str = DEFAULT_FLASK_HOST,
@@ -144,7 +147,7 @@ class TapsAPIServer:
 
             Body Params
                 application/json
-                type: ['actor', 'tool'] | Either actor or tool profile
+                type: ['actor'] | just actor # todo - support other types
                 name: Name of actor or tool to profile
                 model_id: ID of the model to use to profile
             Return codes
@@ -162,18 +165,36 @@ class TapsAPIServer:
             if missing_keys:
                 return jsonify({"error": "Missing body parameters", "parameters": list(missing_keys)}), 400
             # validate 'type' param correct
-            if data.get('type') not in {'actor', 'tool'}:
+            if data.get('type') not in {'actor'}:
                 return jsonify(
-                    {"error": f"Invalid type '{data.get('type')}' parameter. Must be 'actor' or 'tool'"}), 400
+                    {"error": f"Invalid type '{data.get('type')}' parameter. Must be 'actor'"}), 400
             # check if model is valid
             if not self._ollama.get_model_details(data.get('model_id')):
                 return jsonify({"error": "Model not found", "model_id": data.get('model_id')}), 404
             # check if db has actor or tool
-            if not self._database.has(NodeType(data.get('type')), data.get('name')):
+            if not self._database.has(NodeType(data.get('type').capitalize()), data.get('name')):
                 return jsonify(
                     {"error": f"Database does not have data about {data.get('type')} '{data.get('name')}'"}), 404
-            # todo - all checks pass, start query
-            return Response(status=200)
+            # fetch data from the database
+            logger.debug_msg("Validated profile request")
+            threat_actor = Node.create(NodeType.ACTOR, {'id': data.get('name')})
+            cves, cwes = self._database.get_related_cves_cwes(threat_actor)
+            tools = self._database.get_related_nodes(threat_actor, NodeType.TOOL, ['id', 'attack_description'])
+            csafs = self._database.get_related_nodes(threat_actor, NodeType.CISA_CSAF, ['id', 'summary'])
+            advisories = self._database.get_related_nodes(threat_actor, NodeType.CISA_ADVISORY, ['id', 'content'])
+            analyses = self._database.get_related_nodes(threat_actor, NodeType.CISA_ANALYSIS, ['id', 'content'])
+            # save results to file
+            profile_results = self._ollama.profile(data.get('model_id'), data.get('name'),
+                                                   cves + cwes + tools + csafs + advisories + analyses)
+            buffer = StringIO()
+            buffer.write(profile_results)
+            buffer.seek(0)
+            # return results
+            return Response(buffer.getvalue(),
+                            mimetype='text/plain',
+                            headers={
+                                "Content-Disposition": f"attachment; filename={datetime.now()}-{data.get('model_id')}-{data.get('name')}-profile.txt"
+                            }), 200
 
         @self._app.route(f"{API_VERSION}/profile/<job_id>", methods=['GET'])
         def get_profile_status(job_id: str):

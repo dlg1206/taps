@@ -25,17 +25,22 @@ DEFAULT_OLLAMA_PORT = 11434
 # endpoints
 OLLAMA_LIBRARY = "https://ollama.com/library"
 OLLAMA_MODEL_ENDPOINT = "api/pull"
+OLLAMA_PROFILE_ENDPOINT = "api/generate"
 
 MAX_WORKERS = os.cpu_count()
 MAX_CONCURRENT_DOWNLOADS = 3
 
 
 class OllamaServerBusyException(Exception):
+    """Exception raised when Ollama server is busy with other requests."""
+
     def __init__(self):
         super().__init__("Ollama model server busy, try again later")
 
 
 class Ollama:
+    """Client interface for interacting with Ollama LLM service."""
+
     def __init__(self, ollama_host: str = DEFAULT_OLLAMA_HOST,
                  ollama_port: int = DEFAULT_OLLAMA_PORT,
                  max_concurrent_downloads: int = MAX_CONCURRENT_DOWNLOADS):
@@ -128,7 +133,55 @@ class Ollama:
         self._download_jobs[job_id] = download_job
         return job_id
 
-    def get_download_status(self, job_id: str) -> Tuple[bool, ModelDownloadStatus | ModelDownloadError] | None:
+    # todo - replace with job
+    def profile(self, model_id: str, threat_actor: str, context: List[Tuple[str, ...]]) -> str:
+        """
+        Generate a threat profile based off data provided
+
+        :param model_id: ID of the model to use for profile
+        :param threat_actor: ID of the threat actor to use for profile
+        :param context: List of context to provide the model
+        :return: profile of actor
+        """
+        # build prompt
+        prompt = "[BEGIN CONTEXT]\n"
+        for row in context:
+            prompt += f"===\n{row[0]}\n{row[1]}\n==="
+        prompt += "[END CONTEXT]"
+
+        # build payload
+        model_name, version = self._model_lookup[model_id]
+        payload = {
+            "model": model_name,
+            "version": version,
+            "system": "You are an expert security analyst for threat intelligence",
+            "prompt": f"{prompt}\nUsing the provided context, create a detailed threat profile for {threat_actor}, "
+                      f"complete with common behaviors and traits unique to {threat_actor}.",
+            "stream": False
+        }
+
+        # send to ollama
+        endpoint_url = f"{self._ollama_root}/{OLLAMA_PROFILE_ENDPOINT}"
+        response = requests.post(endpoint_url, json=payload)
+        response.raise_for_status()
+        return response.json()["response"]
+
+    def _purge_completed_jobs(self) -> None:
+        """
+        Remove completed download jobs to free up memory.
+        This prevents old jobs from accumulating indefinitely.
+        """
+        with self._job_lock:
+            completed_jobs = [
+                job_id for job_id, job in self._download_jobs.items()
+                if job.is_done
+            ]
+            for job_id in completed_jobs:
+                self._download_jobs.pop(job_id, None)
+
+    def get_download_status(
+            self, job_id: str
+    ) -> Tuple[bool, ModelDownloadStatus | ModelDownloadError] | None:
         """
         Get the status of the downloaded model
 
